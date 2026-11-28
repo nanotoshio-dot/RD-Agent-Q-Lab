@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# guardar_maquina.sh  (versao 3)
+# guardar_maquina.sh  (versao 4)
 # Guarda no GitHub (neste mesmo repositorio) o que esta na maquina e ainda falta no git.
 #
 # DESENHO (por que e seguro):
@@ -18,7 +18,8 @@
 # Uso:    PRIVATE_RE='termo1|termo2' bash guardar_maquina.sh     (palavras simples; nada de regex)
 #         SIMULAR=1 PRIVATE_RE='...' bash guardar_maquina.sh     (so mostra o plano)
 # Variaveis: REPO, REMOTE, BASE_BRANCH, OUT_BRANCH, EXTRAS (pastas separadas por :), MAX_KB,
-#            MAX_TOTAL_KB, LIBERAR (nomes separados por virgula que VOCE olhou e quer enviar), PUBLICAR=S
+#            MAX_TOTAL_KB, LIBERAR (nomes separados por virgula que VOCE olhou e quer enviar), PUBLICAR=S,
+#            EXCLUIR (nomes de pastas ou arquivos que NAO devem subir, separados por virgula; vale em qualquer nivel do caminho)
 set -u
 export LC_ALL=C GIT_LITERAL_PATHSPECS=1
 
@@ -32,12 +33,25 @@ PUBLICAR="${PUBLICAR:-N}"
 MAX_KB="${MAX_KB:-400}"
 MAX_TOTAL_KB="${MAX_TOTAL_KB:-20480}"
 LIBERAR="${LIBERAR:-}"
+EXCLUIR="${EXCLUIR:-}"
 
 say() { printf '%s\n' "$*"; }
 die() { say "$*"; exit 1; }
 case "$MAX_KB$MAX_TOTAL_KB" in *[!0-9]*|"") die "MAX_KB e MAX_TOTAL_KB devem ser numeros. Nada foi feito." ;; esac
 TMP="$(mktemp -d)" || die "Nao consegui criar pasta temporaria."
 trap 'rm -rf "$TMP"' EXIT
+
+# ---------------- EXCLUIR: pastas/arquivos que voce NAO quer publicar (casa com qualquer parte do caminho) ----------------
+EXCL_TOK=(); EXCL_COUNT=0; TYPE_COUNT=0
+if [ -n "$EXCLUIR" ]; then
+  while IFS= read -r _t || [ -n "$_t" ]; do
+    _t="$(printf '%s' "$_t" | tr -d '\r' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' | tr 'A-Z' 'a-z')"
+    [ -z "$_t" ] && continue
+    case "$_t" in .|..) die "EXCLUIR: '$_t' nao e um nome valido. Nada foi feito." ;; esac
+    [[ "$_t" =~ ^[a-z0-9._\ -]+$ ]] || die "EXCLUIR so aceita nomes de pasta ou arquivo (letras, numeros, ponto, hifen, sublinhado), separados por virgula. Nada foi feito."
+    EXCL_TOK+=("$_t")
+  done < <(printf '%s' "$EXCLUIR" | tr ',' '\n')
+fi
 
 # ---------------- termos privados (nomes de corretora e de outros projetos seus) ----------------
 # Eles NAO ficam neste script (que e publico): vem de PRIVATE_RE ou de ~/.rd_termos_privados.
@@ -104,8 +118,9 @@ count_hits() {   # $1=arquivo $2=regex ; imprime a contagem ; retorna 2 se o gre
   printf '%s' "${n:-0}"
 }
 
-norm_digits() {  # tira datas exatas, timestamps e 1000000; junta numeros escritos em grupos (1234 5678 90, 123.456.789-09, 123456-7, 1_234_567, 1,234,567)
+norm_digits() {  # tira datas exatas, timestamps, 1000000 e as casas decimais (0.0123456789); junta numeros escritos em grupos (1234 5678 90, 123.456.789-09, 123456-7, 1_234_567, 1,234,567)
   sed -E 's/(^|[^0-9])(19|20)[0-9]{2}[-_\/.]?(0[1-9]|1[0-2])[-_\/.]?(0[1-9]|[12][0-9]|3[01])([-_ T:]?[0-9]{2}[-_:]?[0-9]{2}([-_:]?[0-9]{2})?)?([^0-9]|$)/\1 \7/g; s/(^|[^0-9])(19|20)[0-9]{2}-(19|20)?[0-9]{2}([^0-9]|$)/\1 \4/g; s/(^|[^0-9])1(0{6,}|(_?000){2,})([^0-9]|$)/\1 \4/g' \
+    | sed -E ':e;s/(^|[^0-9.])([0-9]+)[.][0-9]{4,}([.]?([^0-9.]|$))/\1\2.F\3/g;te' \
     | sed -E ':a;s/([0-9]{3,4})[ .-]([0-9]{2,4})/\1\2/;ta' | sed -E ':b;s/([0-9]{1,3})[.]([0-9]{3})/\1\2/;tb' \
     | sed -E ':c;s/([0-9]{1,3}),([0-9]{3})/\1\2/;tc' | sed -E ':d;s/([0-9]{1,3})_([0-9]{3})/\1\2/;td' | sed -E 's/([0-9]{5,})-([0-9])/\1\2/g' | sed -E 's/([0-9]{2})-([0-9]{2})-([0-9]{2})-([0-9]{2})(-[0-9]{2})*/\1\2\3\4\5/g'
 }
@@ -149,14 +164,22 @@ is_liberado() { case ",$LIBERAR," in *",$1,"*) return 0 ;; esac; return 1; }
 
 # gate_file SRC NAME KIND   (KIND = novo | alterado) -> 0 aprovado (copia em SNAPS), 1 barrado
 gate_file() {
-  local src="$1" name="$2" kind="$3" lname base ext kb snap txt n
+  local src="$1" name="$2" kind="$3" lname base ext kb snap txt n lp t
   case "$name" in *$'\n'*|*$'\r'*) SKIPPED+=("(nome com quebra de linha)  nao enviado"); return 1 ;; esac
+  if [ "${#EXCL_TOK[@]}" -gt 0 ]; then
+    lp="/$(printf '%s' "$name" | tr 'A-Z' 'a-z')/"
+    for t in "${EXCL_TOK[@]}"; do case "$lp" in *"/$t/"*) EXCL_COUNT=$(( EXCL_COUNT + 1 )); return 1 ;; esac; done
+  fi
   if [ -L "$src" ]; then SKIPPED+=("$name  (link simbolico)"); return 1; fi
   [ -f "$src" ] || return 1
   lname="$(printf '%s' "$name" | tr 'A-Z' 'a-z')"; base="${lname##*/}"
   if printf '%s\n' "$lname" | grep -a -q -E -e "$NAME_HARD_RE"; then SKIPPED+=("$name  (nome de arquivo de credencial ou pasta oculta: nunca vai)"); return 1; fi
   ext="${base##*.}"
-  if [ "$ext" = "$base" ] || ! [[ "$ext" =~ ^($OK_EXT)$ ]]; then SKIPPED+=("$name  (tipo de arquivo nao previsto)"); return 1; fi
+  if [ "$ext" = "$base" ] || ! [[ "$ext" =~ ^($OK_EXT)$ ]]; then
+    TYPE_COUNT=$(( TYPE_COUNT + 1 ))
+    if [ "$ext" = "$base" ]; then printf '%s\n' "(sem extensao)" >> "$TMP/ext.list"; else printf '.%s\n' "$ext" | tr -cd '[:alnum:]._\n' | cut -c1-12 >> "$TMP/ext.list"; fi
+    return 1
+  fi
   kb=$(( ( $(wc -c < "$src") + 1023 ) / 1024 ))
   if [ "$kb" -gt "$MAX_KB" ]; then SKIPPED+=("$name  (grande demais: ${kb} KB)"); return 1; fi
   for n in "${SEEN[@]:-}"; do [ "$n" = "$name" ] && { SKIPPED+=("$name  (nome repetido)"); return 1; }; done
@@ -202,9 +225,20 @@ case "$(printf '%s' "$url" | tr 'A-Z' 'a-z')" in
 esac
 git fetch -q "$REMOTE" || die "Nao consegui falar com o GitHub (git fetch falhou). Nada foi feito."
 
-say "== Guardar a maquina no git (versao 2) =="
+say "== Guardar a maquina no git (versao 4) =="
 [ -z "$PRIV" ] && say "AVISO: sem lista de termos privados; so confiro segredos, e-mails e numeros longos."
 [ "$SIMULAR" = 1 ] && say "(MODO SIMULACAO: nada sera enviado)"
+[ "${#EXCL_TOK[@]}" -gt 0 ] && say "Fora da publicacao por pedido seu (EXCLUIR): ${EXCL_TOK[*]}"
+# So testa o login (git push --dry-run: nao cria nada no GitHub). Se falhar, avisa ANTES de gastar tempo.
+if [ "$SIMULAR" != 1 ]; then
+  if GIT_TERMINAL_PROMPT=0 git push -q --dry-run --no-verify "$REMOTE" "HEAD:refs/heads/zz-teste-de-acesso-nunca-sera-criada" > "$TMP/pushcheck" 2>&1; then
+    say "Login no GitHub: ok (so testei, nada foi enviado)."
+  else
+    say "O git deste computador NAO conseguiu entrar no GitHub para enviar:"
+    sed 's/^/   /' "$TMP/pushcheck" | tail -5
+    die "Sem esse login nao da para guardar nada la. Faca o login (por exemplo:  gh auth login ) e rode de novo. Nada foi feito."
+  fi
+fi
 say ""
 
 # ---------------- 1) pasta do projeto ----------------
@@ -268,8 +302,13 @@ for n in "${NAMES[@]:-}"; do [ -n "$n" ] && say "   + $n"; done
 say "   + LEIA-ME.txt (gerado pelo script)"
 say "Barrados (${#SKIPPED[@]}):"
 for s in "${SKIPPED[@]:-}"; do [ -n "$s" ] && say "   - $s"; done
+if [ "$TYPE_COUNT" -gt 0 ]; then
+  say "Tipos que nunca sobem (binarios, logs, dados, modelos): $TYPE_COUNT arquivo(s). Mais comuns: $(sort "$TMP/ext.list" | uniq -c | sort -rn | head -6 | sed -E 's/^ *([0-9]+) (.*)$/\2 \1/' | paste -sd',' - | sed 's/,/, /g')"
+fi
+[ "$EXCL_COUNT" -gt 0 ] && say "Deixados de fora por pedido seu (EXCLUIR): $EXCL_COUNT arquivo(s)"
 if [ "${#LIB_HINT[@]}" -gt 0 ]; then
-  say "Se VOCE olhou algum destes e quer enviar mesmo assim, rode de novo com:  LIBERAR='$(IFS=,; echo "${LIB_HINT[*]}")'"
+  say "Os arquivos marcados com ! acima foram barrados por parecer ter segredo, e-mail, termo privado ou numero longo."
+  say "Se VOCE abriu um deles, conferiu o conteudo e quer enviar mesmo assim, rode de novo com LIBERAR='caminho' (so os que voce conferiu, separados por virgula; nunca todos de uma vez)."
 fi
 [ "${#NAMES[@]}" -gt 0 ] || { say "Nada a publicar."; exit 0; }
 [ "$SIMULAR" = 1 ] && { say "(simulacao: nada foi enviado)"; exit 0; }
@@ -313,7 +352,7 @@ if [ -n "$parent" ] && [ "$tree" = "$(git rev-parse "$parent^{tree}")" ]; then s
 } > "$TMP/msg"
 commit="$(git commit-tree "$tree" ${parent:+-p "$parent"} -F "$TMP/msg")" || die "Falha ao criar o commit (o git sabe quem voce e? git config user.name / user.email). Nada foi enviado."
 unset GIT_INDEX_FILE
-if git push -q "$REMOTE" "$commit:refs/heads/$OUT_BRANCH" 2>&1; then
+if git push -q --no-verify "$REMOTE" "$commit:refs/heads/$OUT_BRANCH" 2>&1; then
   say ""
   say "PRONTO: ${OKN} arquivo(s) guardados na branch $OUT_BRANCH."
   say "Ver:  https://github.com/nanotoshio-dot/RD-Agent-Q-Lab/tree/$OUT_BRANCH"

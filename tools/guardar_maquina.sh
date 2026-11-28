@@ -111,9 +111,11 @@ SNAPS=(); NAMES=(); MODES=(); SIZES=()
 TOTAL_KB=0; NSNAP=0
 mkdir -p "$TMP/snap" "$TMP/work"
 
+TEMPO_MAX="${TEMPO_MAX:-60}"; case "$TEMPO_MAX" in ""|*[!0-9]*|0|00*) die "TEMPO_MAX deve ser um numero de segundos maior que zero. Nada foi feito." ;; esac
+TO=""; command -v timeout >/dev/null 2>&1 && TO="timeout $TEMPO_MAX"   # estourou o tempo = erro = o arquivo NAO sobe
 count_hits() {   # $1=arquivo $2=regex ; imprime a contagem ; retorna 2 se o grep deu erro
   local n rc
-  n="$(grep -a -c -i -E -e "$2" -- "$1" 2>/dev/null)"; rc=$?
+  n="$($TO grep -a -c -i -E -e "$2" -- "$1" 2>/dev/null)"; rc=$?
   [ "$rc" -ge 2 ] && return 2
   printf '%s' "${n:-0}"
 }
@@ -121,9 +123,10 @@ count_hits() {   # $1=arquivo $2=regex ; imprime a contagem ; retorna 2 se o gre
 norm_digits() {  # tira datas exatas, timestamps, 1000000 e as casas decimais (0.0123456789); junta numeros escritos em grupos (1234 5678 90, 123.456.789-09, 123456-7, 1_234_567, 1,234,567)
   sed -E 's/(^|[^0-9])(19|20)[0-9]{2}[-_\/.]?(0[1-9]|1[0-2])[-_\/.]?(0[1-9]|[12][0-9]|3[01])([-_ T:]?[0-9]{2}[-_:]?[0-9]{2}([-_:]?[0-9]{2})?)?([^0-9]|$)/\1 \7/g; s/(^|[^0-9])(19|20)[0-9]{2}-(19|20)?[0-9]{2}([^0-9]|$)/\1 \4/g; s/(^|[^0-9])1(0{6,}|(_?000){2,})([^0-9]|$)/\1 \4/g' \
     | sed -E ':e;s/(^|[^0-9.])([0-9]+)[.][0-9]{4,}([.]?([^0-9.]|$))/\1\2.F\3/g;te' \
-    | sed -E ':a;s/([0-9]{3,4})[ .-]([0-9]{2,4})/\1\2/;ta' | sed -E ':b;s/([0-9]{1,3})[.]([0-9]{3})/\1\2/;tb' \
-    | sed -E ':c;s/([0-9]{1,3}),([0-9]{3})/\1\2/;tc' | sed -E ':d;s/([0-9]{1,3})_([0-9]{3})/\1\2/;td' | sed -E 's/([0-9]{5,})-([0-9])/\1\2/g' | sed -E 's/([0-9]{2})-([0-9]{2})-([0-9]{2})-([0-9]{2})(-[0-9]{2})*/\1\2\3\4\5/g'
+    | sed -E ':a;s/([0-9]{3,4})[ .-]([0-9]{2,4})/\1\2/g;ta' | sed -E ':b;s/([0-9]{1,3})[.]([0-9]{3})/\1\2/g;tb' \
+    | sed -E ':c;s/([0-9]{1,3}),([0-9]{3})/\1\2/g;tc' | sed -E ':d;s/([0-9]{1,3})_([0-9]{3})/\1\2/g;td' | sed -E 's/([0-9]{5,})-([0-9])/\1\2/g' | sed -E 's/([0-9]{2})-([0-9]{2})-([0-9]{2})-([0-9]{2})(-[0-9]{2})*/\1\2\3\4\5/g'
 }
+export -f norm_digits   # para rodar com limite de tempo (timeout bash -c norm_digits)
 
 scan_text() {    # $1=arquivo de texto ; $2=rotulo ; 0 = limpo, 1 = sensivel OU erro (fail-closed)
   local f="$1" label="$2" bad=0 n s
@@ -142,7 +145,8 @@ scan_text() {    # $1=arquivo de texto ; $2=rotulo ; 0 = limpo, 1 = sensivel OU 
     if [ "$n" -eq 0 ]; then tr '\n' ' ' < "$f.pv" > "$f.pj"; n="$(count_hits "$f.pj" "$PRIV_RE")" || { say "      ! $label: erro no filtro de termos privados"; return 1; }; fi
     [ "$n" -gt 0 ] && { say "      ! $label: termo privado (corretora/outro projeto) em $n linha(s)"; bad=1; }
   fi
-  norm_digits < "$f" > "$f.n" 2>/dev/null || { say "      ! $label: erro ao normalizar"; return 1; }
+  # pipefail: se QUALQUER etapa da normalizacao falhar ou estourar o tempo, o arquivo NAO sobe
+  if [ -n "$TO" ]; then $TO bash -c 'set -o pipefail; norm_digits' < "$f" > "$f.n" 2>/dev/null; else ( set -o pipefail; norm_digits < "$f" > "$f.n" 2>/dev/null ); fi || { say "      ! $label: erro ou demora demais ao conferir os numeros (barrado por seguranca)"; return 1; }
   n="$(count_hits "$f.n" "$LONGNUM_RE")" || { say "      ! $label: erro no filtro de numeros"; return 1; }
   [ "$n" -gt 0 ] && { say "      ! $label: numero longo (talvez conta, CPF, telefone) em $n linha(s)"; bad=1; }
   return "$bad"

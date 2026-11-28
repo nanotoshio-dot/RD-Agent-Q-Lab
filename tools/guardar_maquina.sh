@@ -1,252 +1,306 @@
 #!/usr/bin/env bash
-# guardar_maquina.sh
+# guardar_maquina.sh  (versao 2)
 # Guarda no GitHub (neste mesmo repositorio) o que esta na maquina e ainda falta no git.
-#  - So envia em "fast-forward": nunca usa --force e nunca apaga nada.
-#  - Pula e avisa tudo o que parecer segredo, numero de conta ou termo privado seu
-#    (o repositorio e PUBLICO). Nao imprime o valor achado, so a categoria e a quantidade.
-#  - Nao altera nenhum arquivo seu.
-# O que ele guarda:
-#   1) arquivos alterados/novos da pasta do projeto  -> commit na branch atual (development)
-#   2) branches locais e stashes que nao existem no GitHub -> branches de backup
-#   3) pastas de fora do projeto (EXTRAS, padrao ~/rdagent-verificacao) -> branch propria
-#      "maquina-arquivos" (historico separado, sem workflows: nao dispara CI nem lint)
-# Uso:    PRIVATE_RE='termo1|termo2' bash guardar_maquina.sh
-#         SIMULAR=1 PRIVATE_RE='...' bash guardar_maquina.sh     (so mostra o que faria)
-# Variaveis: REPO, BRANCH, REMOTE, EXTRAS (pastas separadas por :), EXTRAS_BRANCH, MAX_KB,
-#            MAX_TOTAL_KB, LIBERAR (caminhos separados por virgula que VOCE ja olhou e quer enviar)
+#
+# DESENHO (por que e seguro):
+#  * Uma unica via de publicacao: o script COPIA cada arquivo, CONFERE a copia e publica a copia,
+#    numa branch propria (maquina-arquivos), com historico proprio e sem workflows (nao dispara CI).
+#  * NAO mexe na sua development, NAO faz commit na sua pasta, NAO empurra branches nem stashes
+#    existentes. Commits locais, branches e stashes viram arquivos .patch de texto, que passam
+#    pelo mesmo filtro dos demais arquivos.
+#  * O filtro FALHA PARA O LADO SEGURO: erro, arquivo binario ou ilegivel, regex invalida ou
+#    qualquer duvida = o arquivo NAO sobe. O que voce ve na lista e exatamente o que sobe.
+#  * Nunca usa --force, nunca apaga nada, nao altera nenhum arquivo seu.
+#  * Voce confirma a lista com S/N antes de enviar (PUBLICAR=S pula a pergunta).
+# AVISO HONESTO: um filtro por padroes nao garante achar tudo. Por isso a lista final e mostrada
+# e confirmada por voce, e por isso o repositorio nunca deve receber arquivos que voce nao quer publicos.
+#
+# Uso:    PRIVATE_RE='termo1|termo2' bash guardar_maquina.sh     (palavras simples; nada de regex)
+#         SIMULAR=1 PRIVATE_RE='...' bash guardar_maquina.sh     (so mostra o plano)
+# Variaveis: REPO, REMOTE, BASE_BRANCH, OUT_BRANCH, EXTRAS (pastas separadas por :), MAX_KB,
+#            MAX_TOTAL_KB, LIBERAR (nomes separados por virgula que VOCE olhou e quer enviar), PUBLICAR=S
 set -u
+export LC_ALL=C GIT_LITERAL_PATHSPECS=1
 
 REPO="${REPO:-$HOME/Projetos/RD-Agent-Q-Lab}"
-BRANCH="${BRANCH:-development}"
 REMOTE="${REMOTE:-origin}"
+BASE_BRANCH="${BASE_BRANCH:-development}"
+OUT_BRANCH="${OUT_BRANCH:-maquina-arquivos}"
+EXTRAS="${EXTRAS-$HOME/rdagent-verificacao}"
 SIMULAR="${SIMULAR:-0}"
+PUBLICAR="${PUBLICAR:-N}"
 MAX_KB="${MAX_KB:-400}"
 MAX_TOTAL_KB="${MAX_TOTAL_KB:-20480}"
-EXTRAS="${EXTRAS-$HOME/rdagent-verificacao}"
-EXTRAS_BRANCH="${EXTRAS_BRANCH:-maquina-arquivos}"
 LIBERAR="${LIBERAR:-}"
 
-SECRET_RE="sk-[A-Za-z0-9_-]{16,}|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{30,}|xox[baprs]-[A-Za-z0-9-]{10,}|BEGIN [A-Z ]*PRIVATE KEY|eyJ[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}\.[A-Za-z0-9_-]{5,}|bearer[[:space:]]+[A-Za-z0-9._~+/=-]{20,}|(api[_-]?key|secret|passw(or)?d|pwd|senha|chave|segredo|token)[\"']?[[:space:]]*[:=][[:space:]]*[\"']?[A-Za-z0-9_./+=-]{8,}"
-# Termos privados (corretora, outros projetos) NAO ficam neste script, que e publico.
-# Defina PRIVATE_RE='termo1|termo2' ou grave uma linha em ~/.rd_termos_privados (termos separados por |).
-if [ -z "${PRIVATE_RE:-}" ] && [ -f "$HOME/.rd_termos_privados" ]; then PRIVATE_RE="$(head -n1 "$HOME/.rd_termos_privados")"; fi
-PRIVATE_RE="${PRIVATE_RE:-}"
-if [ -z "$PRIVATE_RE" ] && [ "${SEM_LISTA:-0}" != 1 ]; then
-  echo "Falta a lista de termos privados (nomes de corretora e de outros projetos seus)."
-  echo "Sem ela eu nao sei o que nao pode ficar num repositorio publico. Nada foi feito."
-  echo "Rode assim:  PRIVATE_RE='termo1|termo2' bash $0"
-  echo "ou grave uma linha em ~/.rd_termos_privados. (Para ignorar: SEM_LISTA=1)"
+say() { printf '%s\n' "$*"; }
+die() { say "$*"; exit 1; }
+case "$MAX_KB$MAX_TOTAL_KB" in *[!0-9]*|"") die "MAX_KB e MAX_TOTAL_KB devem ser numeros. Nada foi feito." ;; esac
+TMP="$(mktemp -d)" || die "Nao consegui criar pasta temporaria."
+trap 'rm -rf "$TMP"' EXIT
+
+# ---------------- termos privados (nomes de corretora e de outros projetos seus) ----------------
+# Eles NAO ficam neste script (que e publico): vem de PRIVATE_RE ou de ~/.rd_termos_privados.
+PRIV="${PRIVATE_RE:-}"
+if [ -z "$PRIV" ] && [ -f "$HOME/.rd_termos_privados" ]; then
+  PRIV="$(tr -d '\r' < "$HOME/.rd_termos_privados" | sed '1s/^\xEF\xBB\xBF//' | sed '/^[[:space:]]*$/d' | paste -sd'|' -)"
+fi
+PRIV="$(printf '%s' "$PRIV" | tr -d '\r')"
+if [ -z "$PRIV" ] && [ "${SEM_LISTA:-0}" != 1 ]; then
+  say "Falta a lista de termos privados (nomes de corretora e de outros projetos seus)."
+  say "Sem ela eu nao sei o que nao pode ficar num repositorio publico. Nada foi feito."
+  say "Rode assim:  PRIVATE_RE='termo1|termo2' bash $0"
+  say "ou grave os termos (um por linha ou separados por |) em ~/.rd_termos_privados. (Ignorar: SEM_LISTA=1)"
   exit 1
 fi
-ACCOUNT_RE="(^|[^0-9.])[0-9]{7,12}([^0-9]|$)"
-OK_EXT="py|sh|md|ps1|txt|rst|yaml|yml|toml|cfg|ini|mq5|mqh|json"
+PRIV_RE=""
+if [ -n "$PRIV" ]; then
+  _out=""
+  while IFS= read -r _t; do
+    _t="$(printf '%s' "$_t" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')"
+    [ -z "$_t" ] && continue
+    [[ "$_t" =~ ^[A-Za-z0-9\ ._-]+$ ]] || die "Termo invalido na lista privada: '$_t'. Use so letras, numeros e espacos (nada de regex). Nada foi feito."
+    _l="$(printf '%s' "$_t" | tr 'A-Z' 'a-z' | tr -cd 'a-z0-9')"
+    [ "${#_l}" -ge 2 ] || die "Termo muito curto na lista privada: '$_t'. Nada foi feito."
+    _re=""; _k=0
+    while [ "$_k" -lt "${#_l}" ]; do _re="${_re}${_l:$_k:1}"; _k=$(( _k + 1 )); [ "$_k" -lt "${#_l}" ] && _re="${_re}[^a-z0-9]{0,3}"; done
+    _out="${_out:+$_out|}(^|[^a-z0-9])${_re}([^a-z0-9]|$)"
+  done < <(printf '%s' "$PRIV" | tr '|,' '\n\n')
+  [ -n "$_out" ] || die "A lista de termos privados ficou vazia. Nada foi feito."
+  PRIV_RE="$_out"
+  printf 'x\n' | grep -a -i -E -e "$PRIV_RE" >/dev/null 2>&1; [ $? -le 1 ] || die "Erro interno ao montar a lista de termos. Nada foi feito."
+fi
 
-SAFE=()        # arquivos do projeto aprovados (nomes relativos ao repositorio)
-EX_SRC=()      # arquivos de fora aprovados: origem
-EX_DEST=()     # arquivos de fora aprovados: nome na branch de arquivos
-SKIPPED=()     # o que ficou de fora, com o motivo
-PUSHED=()      # o que foi enviado
-TOTAL_KB=0
+# ---------------- padroes do filtro ----------------
+KW='(api[_-]?key|apikey|secret|passw(or)?d|passwd|pwd|psw|senha|chave|segredo|token|credential|authorization|private[_-]?key|client[_-]?secret)'
+SECRET_RE="${KW}[A-Za-z0-9_]*[\"']?[[:space:]]*[:=~][[:space:]]*[\"']?[^[:space:]\"']{4,}|${KW}[A-Za-z0-9_]*[\"']?[[:space:]]*(=|:)?[[:space:]]*[(][[:space:]]*[\"']|(^|[^A-Za-z0-9])(pass|auth)[\"']?[[:space:]]*[:=][[:space:]]*[\"']?[^[:space:]\"']{4,}|://[^/[:space:]:@]+:[^/[:space:]@]*@|://:[^/[:space:]@]+@|(basic|bearer|token)[[:space:]]+[A-Za-z0-9._~+/=-]{12,}|sk[-_](live|test|ant|proj)[-_A-Za-z0-9]{6,}|sk-[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|glpat-[A-Za-z0-9_-]{15,}|hf_[A-Za-z0-9]{20,}|npm_[A-Za-z0-9]{20,}|xox[baprs]-[A-Za-z0-9-]{10,}|ya29[.][A-Za-z0-9_-]{20,}|1//[0-9A-Za-z_-]{20,}|AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{30,}|[0-9]{8,10}:AA[A-Za-z0-9_-]{30,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|eyJ[A-Za-z0-9_-]{5,}[.][A-Za-z0-9_-]{5,}[.][A-Za-z0-9_-]{5,}|(curl|wget)[^|]*[[:space:]]-u[[:space:]]+[^[:space:]]+:[^[:space:]]+"
+EMAIL_RE="[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+[.][A-Za-z]{2,}"
+LONGNUM_RE="(^|[^0-9])[0-9]{7,}([^0-9]|$)"
+NAME_BAD_RE="secret|credential|passw|token|private|id_rsa|id_ed25519|id_ecdsa|apikey|api[_-]key|[.]netrc|git-credentials|(^|[^a-z])env([^a-z]|$)|keystore|wallet|senha|chave|segredo|[.]pem|[.]key|[.]pfx|[.]p12|[.]kdbx"
+NAME_HARD_RE="(^|/)[.][^/]|(^|/)[.]env|id_rsa|id_ed25519|id_ecdsa|[.]pem$|[.]key$|[.]pfx$|[.]p12$|[.]kdbx$|[.]keystore$"
+OK_EXT="py|sh|md|ps1|txt|rst|yaml|yml|toml|cfg|ini|mq5|mqh|json|patch"
 
-say() { printf '%s\n' "$*"; }
+for _re in "$SECRET_RE" "$EMAIL_RE" "$LONGNUM_RE" "$NAME_BAD_RE" "$NAME_HARD_RE"; do
+  printf 'x\n' | grep -a -i -E -e "$_re" >/dev/null 2>&1; [ $? -le 1 ] || die "Erro interno: um padrao do filtro e invalido. Nada foi feito."
+done
 
-# Le na entrada padrao o texto que seria publicado; devolve 1 se achar algo sensivel.
-scan_text() {
-  local label="$1" tmp bad=0 n
-  tmp="$(mktemp)"; cat > "$tmp"
-  n=$(grep -c -i -E -e "$SECRET_RE" "$tmp");  if [ "${n:-0}" -gt 0 ]; then say "      ! $label: possivel segredo ou chave em $n linha(s)"; bad=1; fi
-  if [ -n "$PRIVATE_RE" ]; then n=$(grep -c -i -E -e "$PRIVATE_RE" "$tmp"); if [ "${n:-0}" -gt 0 ]; then say "      ! $label: termo privado (corretora/outro projeto) em $n linha(s)"; bad=1; fi; fi
-  n=$(grep -c -i -E -e "$ACCOUNT_RE" "$tmp"); if [ "${n:-0}" -gt 0 ]; then say "      ! $label: numero longo (talvez conta) em $n linha(s)"; bad=1; fi
-  rm -f "$tmp"
+SKIPPED=()   # barrados, com o motivo
+LIB_HINT=()  # nomes que voce poderia liberar depois de olhar
+SEEN=()      # nomes de destino ja usados
+SNAPS=(); NAMES=(); MODES=(); SIZES=()
+TOTAL_KB=0; NSNAP=0
+mkdir -p "$TMP/snap" "$TMP/work"
+
+count_hits() {   # $1=arquivo $2=regex ; imprime a contagem ; retorna 2 se o grep deu erro
+  local n rc
+  n="$(grep -a -c -i -E -e "$2" -- "$1" 2>/dev/null)"; rc=$?
+  [ "$rc" -ge 2 ] && return 2
+  printf '%s' "${n:-0}"
+}
+
+norm_digits() {  # tira datas, timestamps e 1000000; junta numeros escritos em grupos (1234 5678 90, 123.456.789-09)
+  sed -E 's/(19|20)[0-9]{2}[-_]?(0[1-9]|1[0-2])[-_]?(0[1-9]|[12][0-9]|3[01])([-_ T]?[0-9]{2}[-_:]?[0-9]{2}([-_:]?[0-9]{2})?)?//g; s/(19|20)[0-9]{2}-(19|20)?[0-9]{2}//g; s/1(0{6,}|(_?000){2,})//g' \
+    | sed -E ':a;s/([0-9]{3,4})[ .-]([0-9]{2,4})/\1\2/;ta' | sed -E ':b;s/([0-9]{1,3})[.]([0-9]{3})/\1\2/;tb'
+}
+
+scan_text() {    # $1=arquivo de texto ; $2=rotulo ; 0 = limpo, 1 = sensivel OU erro (fail-closed)
+  local f="$1" label="$2" bad=0 n s
+  n="$(count_hits "$f" "$SECRET_RE")" || { say "      ! $label: erro no filtro de segredos"; return 1; }
+  [ "$n" -gt 0 ] && { say "      ! $label: possivel segredo, senha, chave ou credencial em $n linha(s)"; bad=1; }
+  if [ "$n" -eq 0 ]; then
+    tr '\n' ' ' < "$f" > "$f.j"
+    n="$(count_hits "$f.j" "$SECRET_RE")" || { say "      ! $label: erro no filtro de segredos"; return 1; }
+    [ "$n" -gt 0 ] && { say "      ! $label: possivel segredo, senha ou chave (valor em outra linha)"; bad=1; }
+  fi
+  n="$(count_hits "$f" "$EMAIL_RE")" || { say "      ! $label: erro no filtro"; return 1; }
+  [ "$n" -gt 0 ] && { say "      ! $label: endereco de e-mail em $n linha(s)"; bad=1; }
+  if [ -n "$PRIV_RE" ]; then
+    n="$(count_hits "$f" "$PRIV_RE")" || { say "      ! $label: erro no filtro de termos privados"; return 1; }
+    [ "$n" -gt 0 ] && { say "      ! $label: termo privado (corretora/outro projeto) em $n linha(s)"; bad=1; }
+  fi
+  norm_digits < "$f" > "$f.n" 2>/dev/null || { say "      ! $label: erro ao normalizar"; return 1; }
+  n="$(count_hits "$f.n" "$LONGNUM_RE")" || { say "      ! $label: erro no filtro de numeros"; return 1; }
+  [ "$n" -gt 0 ] && { say "      ! $label: numero longo (talvez conta, CPF, telefone) em $n linha(s)"; bad=1; }
   return "$bad"
 }
 
-# Linhas adicionadas (sem o cabecalho) de uma saida de git diff/log -p.
-added_lines() { grep '^+' | grep -v '^+++'; }
+prep_text() {    # $1=arquivo $2=saida ; falha se for binario ou ilegivel. UTF-16 (PowerShell/Bloco de Notas) e convertido.
+  local src="$1" out="$2"
+  if ! tr -d '\000' < "$src" | cmp -s - "$src"; then
+    case "$(head -c2 -- "$src" | od -An -tx1 | tr -d ' \n')" in fffe|feff) ;; *) return 1 ;; esac
+    iconv -f UTF-16 -t UTF-8 -- "$src" > "$out.u" 2>/dev/null || return 1
+    tr -d '\000' < "$out.u" | cmp -s - "$out.u" || return 1
+    tr -d '\r' < "$out.u" > "$out"; [ -s "$out" ] || return 1
+    return 0
+  fi
+  tr -d '\r' < "$src" | sed '1s/^\xEF\xBB\xBF//' > "$out"
+}
 
 is_liberado() { case ",$LIBERAR," in *",$1,"*) return 0 ;; esac; return 1; }
 
-# Decide se um arquivo pode ir ao git.  $1 = caminho no disco, $2 = nome no repositorio, $3 = novo | alterado
-approve_file() {
-  local src="$1" name="$2" kind="$3" base ext kb
-  base="$(basename "$src")"
-  case "$(printf '%s' "$base" | tr 'A-Z' 'a-z')" in
-    .env|.env.*|*.bak|*.bak.*|*.backup|*.backup-*|*.orig|*.rej|*.log|*.pkl|*.h5|*.parquet|*.csv|*.ex5|*.zip|*.tar|*.gz|*.7z|*.db|*.sqlite|id_rsa*|*.pem|*.key|*.pfx)
-      SKIPPED+=("$name  (tipo de arquivo que nao vai para o git)"); return 1 ;;
-  esac
-  [ -f "$src" ] && [ ! -L "$src" ] || return 1
-  ext="$(printf '%s' "${base##*.}" | tr 'A-Z' 'a-z')"
-  if ! [[ "$ext" =~ ^($OK_EXT)$ ]]; then SKIPPED+=("$name  (extensao nao prevista: .$ext)"); return 1; fi
+# gate_file SRC NAME KIND   (KIND = novo | alterado) -> 0 aprovado (copia em SNAPS), 1 barrado
+gate_file() {
+  local src="$1" name="$2" kind="$3" lname base ext kb snap txt n
+  case "$name" in *$'\n'*|*$'\r'*) SKIPPED+=("(nome com quebra de linha)  nao enviado"); return 1 ;; esac
+  if [ -L "$src" ]; then SKIPPED+=("$name  (link simbolico)"); return 1; fi
+  [ -f "$src" ] || return 1
+  lname="$(printf '%s' "$name" | tr 'A-Z' 'a-z')"; base="${lname##*/}"
+  if printf '%s\n' "$lname" | grep -a -q -E -e "$NAME_HARD_RE"; then SKIPPED+=("$name  (nome de arquivo de credencial ou pasta oculta: nunca vai)"); return 1; fi
+  ext="${base##*.}"
+  if [ "$ext" = "$base" ] || ! [[ "$ext" =~ ^($OK_EXT)$ ]]; then SKIPPED+=("$name  (tipo de arquivo nao previsto)"); return 1; fi
   kb=$(( $(wc -c < "$src") / 1024 ))
   if [ "$kb" -gt "$MAX_KB" ]; then SKIPPED+=("$name  (grande demais: ${kb} KB)"); return 1; fi
-  if is_liberado "$name"; then say "      liberado por voce: $name"; return 0; fi
-  if ! printf '%s\n' "$name" | scan_text "nome do arquivo"; then SKIPPED+=("$name  (o proprio nome tem termo privado ou numero longo)"); return 1; fi
-  if { if [ "$kind" = novo ]; then cat -- "$src"; else git diff HEAD -U0 -- "$src" | added_lines; fi; } | scan_text "$name"; then
-    return 0
+  for n in "${SEEN[@]:-}"; do [ "$n" = "$name" ] && { SKIPPED+=("$name  (nome repetido)"); return 1; }; done
+  NSNAP=$(( NSNAP + 1 )); snap="$TMP/snap/$NSNAP"; txt="$TMP/work/$NSNAP"
+  cp -- "$src" "$snap" 2>/dev/null || { SKIPPED+=("$name  (nao consegui copiar)"); return 1; }
+  if ! is_liberado "$name"; then
+    if printf '%s\n' "$lname" | grep -a -q -E -e "$NAME_BAD_RE"; then say "      ! $name: o nome parece de credencial"; SKIPPED+=("$name  (nome parece de credencial)"); LIB_HINT+=("$name"); return 1; fi
+    printf '%s\n' "$name" > "$txt.name"
+    scan_text "$txt.name" "nome do arquivo" >/dev/null || { say "      ! $name: o nome tem termo privado ou numero longo"; SKIPPED+=("$name  (o proprio nome parece privado)"); LIB_HINT+=("$name"); return 1; }
+    prep_text "$snap" "$txt" || { say "      ! $name: arquivo binario ou ilegivel (nao consigo conferir o conteudo)"; SKIPPED+=("$name  (binario ou ilegivel)"); LIB_HINT+=("$name"); return 1; }
+    if [ "$kind" = alterado ]; then
+      # linhas novas = texto convertido da versao nova menos o da versao do HEAD (funciona com UTF-16 e sem depender do diff do git)
+      : > "$txt.old.t"
+      if git show "HEAD:$src" > "$txt.old" 2>/dev/null && prep_text "$txt.old" "$txt.old.t.n"; then cp -- "$txt.old.t.n" "$txt.old.t"; fi
+      diff -- "$txt.old.t" "$txt" 2>/dev/null | sed -n 's/^> //p' > "$txt.add"
+      scan_text "$txt.add" "$name" || { SKIPPED+=("$name  (parece conter algo sensivel, veja acima)"); LIB_HINT+=("$name"); return 1; }
+    else
+      scan_text "$txt" "$name" || { SKIPPED+=("$name  (parece conter algo sensivel, veja acima)"); LIB_HINT+=("$name"); return 1; }
+    fi
+  else
+    say "      liberado por voce: $name"
   fi
-  SKIPPED+=("$name  (parece conter algo sensivel, veja acima)"); return 1
+  TOTAL_KB=$(( TOTAL_KB + kb ))
+  if [ "$TOTAL_KB" -gt "$MAX_TOTAL_KB" ]; then TOTAL_KB=$(( TOTAL_KB - kb )); SKIPPED+=("$name  (passaria do limite total de ${MAX_TOTAL_KB} KB)"); return 1; fi
+  local mode=100644; [ -x "$src" ] && mode=100755
+  SNAPS+=("$snap"); NAMES+=("$name"); MODES+=("$mode"); SEEN+=("$name")
+  return 0
 }
 
-push_ref() {   # $1 = origem (ref ou commit), $2 = nome da branch no GitHub
-  if [ "$SIMULAR" = 1 ]; then say "   [simulacao] git push $REMOTE $1:refs/heads/$2"; PUSHED+=("$2 (simulacao)"); return 0; fi
-  if git push -q "$REMOTE" "$1:refs/heads/$2" 2>&1; then PUSHED+=("$2"); return 0; fi
-  SKIPPED+=("$2  (o push foi recusado pelo GitHub, veja a mensagem acima)"); return 1
-}
+slugify() { printf '%s' "$1" | sed -E 's/^(WIP on|On) [^:]+: //; s/^[0-9a-f]{7,} //' | tr 'A-Z' 'a-z' | sed 's/[^a-z0-9]\{1,\}/-/g; s/^-//; s/-$//' | cut -c1-40; }
 
-cd "$REPO" 2>/dev/null || { say "Pasta nao encontrada: $REPO"; exit 1; }
-git rev-parse --git-dir >/dev/null 2>&1 || { say "Isto nao e um repositorio git: $REPO"; exit 1; }
-
+# ---------------- verificacoes iniciais ----------------
+cd "$REPO" 2>/dev/null || die "Pasta nao encontrada: $REPO"
+git rev-parse --git-dir >/dev/null 2>&1 || die "Isto nao e um repositorio git: $REPO"
 url="$(git config --get "remote.$REMOTE.url" 2>/dev/null)"
 case "$(printf '%s' "$url" | tr 'A-Z' 'a-z')" in
   *nanotoshio-dot/rd-agent-q-lab*) ;;
-  *) say "Remoto inesperado ($url). Por seguranca, nao vou enviar nada."; exit 1 ;;
+  *) die "Remoto inesperado ($url). Por seguranca, nao vou enviar nada." ;;
 esac
-cur="$(git rev-parse --abbrev-ref HEAD)"
-if [ "$cur" != "$BRANCH" ]; then say "Voce esta na branch '$cur' e nao em '$BRANCH'. Troque de branch (git switch $BRANCH) ou use BRANCH=$cur. Nada foi feito."; exit 1; fi
-if [ -n "$(git diff --name-only --diff-filter=U)" ]; then say "Ha conflito de merge pendente. Resolva antes. Nada foi feito."; exit 1; fi
-git fetch -q "$REMOTE" || { say "Nao consegui falar com o GitHub (git fetch falhou). Nada foi feito."; exit 1; }
+git fetch -q "$REMOTE" || die "Nao consegui falar com o GitHub (git fetch falhou). Nada foi feito."
 
-say "== Guardar a maquina no git =="
-[ -z "$PRIVATE_RE" ] && say "AVISO: sem lista de termos privados; so confiro segredos e numeros longos."
-say "Pasta: $REPO | branch: $BRANCH | remoto: $REMOTE"
-[ "$SIMULAR" = 1 ] && say "(MODO SIMULACAO: nada sera alterado)"
+say "== Guardar a maquina no git (versao 2) =="
+[ -z "$PRIV" ] && say "AVISO: sem lista de termos privados; so confiro segredos, e-mails e numeros longos."
+[ "$SIMULAR" = 1 ] && say "(MODO SIMULACAO: nada sera enviado)"
 say ""
-say "1) Arquivos que mudaram ou sao novos na pasta do projeto"
 
-while IFS= read -r -d '' f; do [ -n "$f" ] && { approve_file "$f" "$f" alterado && SAFE+=("$f"); }; done < <(git diff HEAD --name-only -z)
-while IFS= read -r -d '' f; do [ -n "$f" ] && { approve_file "$f" "$f" novo && SAFE+=("$f"); }; done < <(git ls-files --others --exclude-standard -z)
-say "   aprovados: ${#SAFE[@]}"
-for f in "${SAFE[@]}"; do say "   + $f"; done
+# ---------------- 1) pasta do projeto ----------------
+say "1) Arquivos da pasta do projeto que mudaram ou sao novos"
+while IFS= read -r -d '' f; do [ -n "$f" ] && gate_file "$f" "projeto/$f" alterado; done < <(git diff HEAD --name-only -z)
+while IFS= read -r -d '' f; do [ -n "$f" ] && gate_file "$f" "projeto/$f" novo; done < <(git ls-files --others --exclude-standard -z)
 
-if [ "${#SAFE[@]}" -gt 0 ]; then
-  if [ "$SIMULAR" = 1 ]; then
-    say "   [simulacao] git add e git commit dos ${#SAFE[@]} arquivo(s)"
-  else
-    msgfile="$(mktemp)"
-    {
-      echo "chore: save local work that was missing from git"
-      echo
-      echo "Files that existed only on the local machine:"
-      for f in "${SAFE[@]}"; do echo "- $f"; done
-      echo
-      echo "Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
-      echo "Claude-Session: https://claude.ai/code/session_01VPcNP9YxPfMSPZ1hq2VjMH"
-    } > "$msgfile"
-    if git add -- "${SAFE[@]}" && git commit -q -F "$msgfile" -- "${SAFE[@]}"; then say "   commit feito: $(git log -1 --format='%h %s')"; else say "   ! o commit falhou; nada foi enviado"; rm -f "$msgfile"; exit 1; fi
-    rm -f "$msgfile"
-  fi
-fi
-
-say ""
-say "2) Enviar a branch $BRANCH para o GitHub (sem --force)"
-if git rev-parse -q --verify "refs/remotes/$REMOTE/$BRANCH" >/dev/null; then
-  base="refs/remotes/$REMOTE/$BRANCH"
-  if git merge-base --is-ancestor "$base" HEAD; then
-    ahead=$(git rev-list --count "$base"..HEAD)
-    if [ "$ahead" -eq 0 ]; then say "   o GitHub ja esta igual a esta branch"; else
-      if git log -p --format= -U0 "$base"..HEAD | added_lines | scan_text "commits locais ainda nao enviados"; then
-        say "   $ahead commit(s) a enviar"; push_ref HEAD "$BRANCH"
-      else
-        SKIPPED+=("commits locais de $BRANCH  (conteudo sensivel nos commits; NAO enviados)")
-      fi
-    fi
-  else
-    alt="maquina-$(date +%Y%m%d-%H%M)"
-    say "   O GitHub tem commits em $BRANCH que esta maquina nao tem. NAO vou forcar."
-    say "   Guardando a maquina numa branch separada: $alt"
-    if git log -p --format= -U0 "$base"..HEAD | added_lines | scan_text "commits locais"; then push_ref HEAD "$alt"; else SKIPPED+=("commits locais  (conteudo sensivel; NAO enviados)"); fi
-  fi
+# ---------------- 2) commits locais e branches locais (viram .patch) ----------------
+say "2) Commits locais ainda nao enviados e branches so locais (viram arquivos .patch)"
+base_ref="refs/remotes/$REMOTE/$BASE_BRANCH"
+if git rev-parse -q --verify "$base_ref" >/dev/null; then
+  while IFS= read -r b; do
+    [ -z "$b" ] && continue
+    if git rev-parse -q --verify "refs/remotes/$REMOTE/$b" >/dev/null; then ref="refs/remotes/$REMOTE/$b"; else ref="$base_ref"; fi
+    mb="$(git merge-base "$ref" "refs/heads/$b" 2>/dev/null)" || continue
+    [ "$mb" = "$(git rev-parse "refs/heads/$b")" ] && continue
+    p="$TMP/patch-$(slugify "$b").patch"
+    git diff "$mb" "refs/heads/$b" 2>/dev/null | sed '/^index [0-9a-f]*[.][.][0-9a-f]*/d' > "$p" || continue
+    [ -s "$p" ] || continue
+    gate_file "$p" "patches/branch-$(slugify "$b").patch" novo && say "   + patches/branch-$(slugify "$b").patch"
+  done < <(git for-each-ref --format='%(refname:short)' refs/heads)
 else
-  say "   $BRANCH ainda nao existe no GitHub"; push_ref HEAD "$BRANCH"
+  say "   (nao achei $REMOTE/$BASE_BRANCH; pulei)"
 fi
 
-say ""
-say "3) Branches locais que nao existem no GitHub"
-remote_heads="$(git ls-remote --heads "$REMOTE" | awk '{print $2}' | sed 's#^refs/heads/##')"
-found=0
-while IFS= read -r b; do
-  [ -z "$b" ] && continue; [ "$b" = "$BRANCH" ] && continue
-  printf '%s\n' "$remote_heads" | grep -qxF -- "$b" && continue
-  found=1; say "   - $b"
-  if git log -p --format= -U0 "refs/remotes/$REMOTE/$BRANCH..$b" | added_lines | scan_text "branch $b"; then push_ref "refs/heads/$b" "$b"; else SKIPPED+=("branch $b  (conteudo sensivel no historico dela; NAO enviada)"); fi
-done < <(git for-each-ref --format='%(refname:short)' refs/heads)
-[ "$found" = 0 ] && say "   nenhuma"
-
-say ""
-say "4) Stashes (rascunhos guardados com git stash)"
-found=0
+# ---------------- 3) stashes (viram .patch) ----------------
+say "3) Stashes (rascunhos guardados com git stash)"
+si=0
 while IFS='|' read -r sha ref msg; do
-  [ -z "$sha" ] && continue; found=1; say "   - $ref  $msg"
-  if git rev-parse -q --verify "$sha^3" >/dev/null; then SKIPPED+=("$ref  (stash com arquivos nao rastreados: nao envio sem voce ver)"); continue; fi
-  slug="$(printf '%s' "$msg" | sed -E 's/^(WIP on|On) [^:]+: //; s/^[0-9a-f]{7,} //' | tr 'A-Z' 'a-z' | sed 's/[^a-z0-9]\{1,\}/-/g; s/^-//; s/-$//' | cut -c1-40)"
-  [ -n "$slug" ] || slug="sem-nome"
-  name="backup/stash-${slug}-${sha:0:7}"
-  if printf '%s\n' "$remote_heads" | grep -qxF -- "$name"; then say "      ja esta no GitHub: $name"; continue; fi
-  if { git diff -U0 "$sha^1" "$sha" | added_lines; git diff -U0 "$sha^1" "$sha^2" | added_lines; } | scan_text "$ref"; then
-    if [ "$SIMULAR" = 1 ]; then say "   [simulacao] branch $name -> GitHub"; PUSHED+=("$name (simulacao)"); else
-      { git rev-parse -q --verify "refs/heads/$name" >/dev/null || git branch "$name" "$sha" >/dev/null 2>&1; } && push_ref "refs/heads/$name" "$name"
-    fi
-  else
-    SKIPPED+=("$ref  (conteudo sensivel; NAO enviado)")
-  fi
+  [ -z "$sha" ] && continue; si=$(( si + 1 ))
+  if git rev-parse -q --verify "$sha^3" >/dev/null; then SKIPPED+=("$ref  (stash com arquivos nao rastreados: veja antes)"); continue; fi
+  p="$TMP/stash-$si.patch"; git diff "$sha^1" "$sha" 2>/dev/null | sed '/^index [0-9a-f]*[.][.][0-9a-f]*/d' > "$p" || continue; [ -s "$p" ] || continue
+  gate_file "$p" "patches/stash-$si-$(slugify "$msg").patch" novo && say "   + patches/stash-$si-$(slugify "$msg").patch"
 done < <(git stash list --format='%H|%gd|%gs')
-[ "$found" = 0 ] && say "   nenhum"
 
-say ""
-say "5) Pastas de fora do projeto -> branch $EXTRAS_BRANCH (historico proprio, sem CI)"
+# ---------------- 4) pastas de fora do projeto ----------------
+say "4) Pastas de fora do projeto"
 if [ -z "$EXTRAS" ]; then say "   nenhuma configurada"; else
   IFS=':' read -r -a extra_dirs <<< "$EXTRAS"
+  used=()
   for d in "${extra_dirs[@]}"; do
     [ -n "$d" ] || continue
-    if [ ! -d "$d" ]; then say "   (nao existe: $d)"; continue; fi
-    d="$(cd "$d" && pwd -P)"; name="$(basename "$d")"; say "   pasta: $d"
+    [ -d "$d" ] || { say "   (nao existe: $d)"; continue; }
+    d="$(cd "$d" && pwd -P)"; fname="$(basename "$d")"; k=1
+    for u in "${used[@]:-}"; do [ "$u" = "$fname" ] && { k=$(( k + 1 )); fname="$(basename "$d")-$k"; }; done
+    used+=("$fname"); say "   pasta: $fname"
     while IFS= read -r -d '' src; do
-      rel="${src#"$d"/}"; dest="$name/$rel"
-      approve_file "$src" "$dest" novo || continue
-      kb=$(( $(wc -c < "$src") / 1024 )); TOTAL_KB=$(( TOTAL_KB + kb ))
-      if [ "$TOTAL_KB" -gt "$MAX_TOTAL_KB" ]; then SKIPPED+=("$dest  (passaria do limite total de ${MAX_TOTAL_KB} KB)"); continue; fi
-      EX_SRC+=("$src"); EX_DEST+=("$dest")
-    done < <(find "$d" \( -name .git -o -name __pycache__ -o -name node_modules -o -name .venv -o -name venv -o -name .mypy_cache -o -name .pytest_cache -o -name logs -o -name log \) -prune -o -type f -print0)
+      rel="${src#"$d"/}"; gate_file "$src" "$fname/$rel" novo
+    done < <(find "$d" \( -name '.*' -o -name __pycache__ -o -name node_modules -o -name venv -o -name logs -o -name log \) -prune -o -type f -print0)
   done
-  say "   aprovados: ${#EX_SRC[@]} arquivo(s), cerca de ${TOTAL_KB} KB"
-  if [ "${#EX_SRC[@]}" -gt 0 ]; then
-    if [ "$SIMULAR" = 1 ]; then say "   [simulacao] commit na branch $EXTRAS_BRANCH e push"; PUSHED+=("$EXTRAS_BRANCH: ${#EX_SRC[@]} arquivo(s) (simulacao)"); else
-      parent=""
-      if git ls-remote --exit-code --heads "$REMOTE" "refs/heads/$EXTRAS_BRANCH" >/dev/null 2>&1; then
-        git fetch -q "$REMOTE" "refs/heads/$EXTRAS_BRANCH" && parent="$(git rev-parse FETCH_HEAD)"
-      fi
-      newc="$(
-        export GIT_INDEX_FILE; GIT_INDEX_FILE="$(mktemp -u)"
-        [ -n "$parent" ] && git read-tree "$parent"
-        i=0
-        while [ "$i" -lt "${#EX_SRC[@]}" ]; do
-          mode=100644; [ -x "${EX_SRC[$i]}" ] && mode=100755
-          blob="$(git hash-object -w -- "${EX_SRC[$i]}")" && git update-index --add --cacheinfo "$mode,$blob,${EX_DEST[$i]}"
-          i=$(( i + 1 ))
-        done
-        leia="$(printf 'Arquivos guardados da maquina (nao fazem parte do projeto principal).\nOrigem: %s\nUltima atualizacao: %s\nVerificados automaticamente: o que parecia segredo, conta ou termo privado ficou de fora.\nPara restaurar uma pasta:  git fetch origin %s && git checkout FETCH_HEAD -- <pasta>\n' "$EXTRAS" "$(date +%F)" "$EXTRAS_BRANCH" | git hash-object -w --stdin)"
-        git update-index --add --cacheinfo "100644,$leia,LEIA-ME.txt"
-        tree="$(git write-tree)"
-        if [ -n "$parent" ] && [ "$tree" = "$(git rev-parse "$parent^{tree}")" ]; then echo "IGUAL"; rm -f "$GIT_INDEX_FILE"; exit 0; fi
-        {
-          echo "chore: store local files that exist only on the machine"; echo
-          echo "Source: $EXTRAS (${#EX_SRC[@]} files checked and approved)"; echo
-          echo "Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
-          echo "Claude-Session: https://claude.ai/code/session_01VPcNP9YxPfMSPZ1hq2VjMH"
-        } | git commit-tree "$tree" ${parent:+-p "$parent"} -F -
-        rm -f "$GIT_INDEX_FILE"
-      )"
-      if [ "$newc" = "IGUAL" ]; then say "   a branch $EXTRAS_BRANCH ja esta igual"; elif [ -n "$newc" ]; then push_ref "$newc" "$EXTRAS_BRANCH"; else SKIPPED+=("$EXTRAS_BRANCH  (nao consegui montar o commit)"); fi
-    fi
+fi
+
+# ---------------- plano ----------------
+say ""
+say "== PLANO =="
+say "Vai para a branch $OUT_BRANCH (historico proprio; NAO mexe na sua development): ${#NAMES[@]} arquivo(s), cerca de ${TOTAL_KB} KB"
+for n in "${NAMES[@]:-}"; do [ -n "$n" ] && say "   + $n"; done
+say "Barrados (${#SKIPPED[@]}):"
+for s in "${SKIPPED[@]:-}"; do [ -n "$s" ] && say "   - $s"; done
+if [ "${#LIB_HINT[@]}" -gt 0 ]; then
+  say "Se VOCE olhou algum destes e quer enviar mesmo assim, rode de novo com:  LIBERAR='$(IFS=,; echo "${LIB_HINT[*]}")'"
+fi
+[ "${#NAMES[@]}" -gt 0 ] || { say "Nada a publicar."; exit 0; }
+[ "$SIMULAR" = 1 ] && { say "(simulacao: nada foi enviado)"; exit 0; }
+
+if [ "$PUBLICAR" != S ]; then
+  if [ -t 0 ]; then
+    printf '\nPublicar estes %s arquivo(s) no repositorio PUBLICO? (S/N) ' "${#NAMES[@]}"; read -r ans
+    case "$ans" in S|s|Sim|sim) ;; *) die "Cancelado. Nada foi enviado." ;; esac
+  else
+    die "Sem terminal para confirmar. Rode no seu terminal, ou use PUBLICAR=S. Nada foi enviado."
   fi
 fi
 
-say ""
-say "== RESULTADO =="
-say "Enviado ao GitHub (${#PUSHED[@]}):"
-for p in "${PUSHED[@]}"; do say "   + $p"; done
-say "De fora, com o motivo (${#SKIPPED[@]}):"
-for s in "${SKIPPED[@]}"; do say "   - $s"; done
-say ""
-say "Ver no GitHub: https://github.com/nanotoshio-dot/RD-Agent-Q-Lab/branches"
-say "Nada foi apagado ou forcado. Os arquivos de fora continuam na maquina."
+# ---------------- publicar (plumbing: nao toca na sua pasta nem no seu indice) ----------------
+parent=""
+git ls-remote --exit-code --heads "$REMOTE" "refs/heads/$OUT_BRANCH" >/dev/null 2>&1; rc=$?
+case "$rc" in
+  0) git fetch -q "$REMOTE" "refs/heads/$OUT_BRANCH" || die "Nao consegui baixar $OUT_BRANCH. Nada foi enviado."; parent="$(git rev-parse FETCH_HEAD)" ;;
+  2) parent="" ;;
+  *) die "Nao consegui consultar o GitHub. Nada foi enviado." ;;
+esac
+
+export GIT_INDEX_FILE="$TMP/index"
+[ -n "$parent" ] && { git read-tree "$parent" || die "Falha ao ler a branch anterior. Nada foi enviado."; }
+i=0
+while [ "$i" -lt "${#NAMES[@]}" ]; do
+  blob="$(git hash-object -w --no-filters -- "${SNAPS[$i]}")" && git update-index --add --cacheinfo "${MODES[$i]},$blob,${NAMES[$i]}" || die "Falha ao montar o commit. Nada foi enviado."
+  i=$(( i + 1 ))
+done
+leia="$(printf 'Arquivos guardados da maquina (nao fazem parte do projeto principal).\nUltima atualizacao: %s\nCada arquivo passou por uma verificacao automatica e pela confirmacao do dono antes de subir.\nPastas: projeto/ = arquivos da pasta do projeto; patches/ = commits locais, branches e stashes; as demais = pastas de fora.\nPara restaurar uma pasta:  git fetch origin %s && git checkout FETCH_HEAD -- <pasta>\n' "$(date +%F)" "$OUT_BRANCH" | git hash-object -w --stdin)"
+git update-index --add --cacheinfo "100644,$leia,LEIA-ME.txt"
+tree="$(git write-tree)" || die "Falha ao montar a arvore. Nada foi enviado."
+if [ -n "$parent" ] && [ "$tree" = "$(git rev-parse "$parent^{tree}")" ]; then say "A branch $OUT_BRANCH ja esta igual. Nada a enviar."; exit 0; fi
+{
+  echo "chore: store local files that exist only on the machine"; echo
+  echo "Files (${#NAMES[@]}):"; for n in "${NAMES[@]}"; do echo "- $n"; done; echo
+  echo "Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
+  echo "Claude-Session: https://claude.ai/code/session_01VPcNP9YxPfMSPZ1hq2VjMH"
+} > "$TMP/msg"
+printf '%s\n' "${NAMES[@]}" > "$TMP/msg.txt"
+scan_text "$TMP/msg.txt" "mensagem do commit" >/dev/null || die "A mensagem do commit parece conter algo sensivel (nome de arquivo). Nada foi enviado."
+commit="$(git commit-tree "$tree" ${parent:+-p "$parent"} -F "$TMP/msg")" || die "Falha ao criar o commit (o git sabe quem voce e? git config user.name / user.email). Nada foi enviado."
+unset GIT_INDEX_FILE
+if git push -q "$REMOTE" "$commit:refs/heads/$OUT_BRANCH" 2>&1; then
+  say ""
+  say "PRONTO: ${#NAMES[@]} arquivo(s) guardados na branch $OUT_BRANCH."
+  say "Ver:  https://github.com/nanotoshio-dot/RD-Agent-Q-Lab/tree/$OUT_BRANCH"
+  say "Nada foi apagado ou forcado, e a sua pasta e a sua development nao foram alteradas."
+else
+  die "O GitHub recusou o envio (veja a mensagem acima). Nada foi forcado."
+fi

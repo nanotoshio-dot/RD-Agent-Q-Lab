@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# guardar_maquina.sh  (versao 2)
+# guardar_maquina.sh  (versao 3)
 # Guarda no GitHub (neste mesmo repositorio) o que esta na maquina e ainda falta no git.
 #
 # DESENHO (por que e seguro):
@@ -55,8 +55,8 @@ if [ -z "$PRIV" ] && [ "${SEM_LISTA:-0}" != 1 ]; then
 fi
 PRIV_RE=""
 if [ -n "$PRIV" ]; then
-  _out=""
-  while IFS= read -r _t; do
+  _out=""; TERMS=()
+  while IFS= read -r _t || [ -n "$_t" ]; do
     _t="$(printf '%s' "$_t" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')"
     [ -z "$_t" ] && continue
     [[ "$_t" =~ ^[A-Za-z0-9\ ._-]+$ ]] || die "Termo invalido na lista privada: '$_t'. Use so letras, numeros e espacos (nada de regex). Nada foi feito."
@@ -64,16 +64,19 @@ if [ -n "$PRIV" ]; then
     [ "${#_l}" -ge 2 ] || die "Termo muito curto na lista privada: '$_t'. Nada foi feito."
     _re=""; _k=0
     while [ "$_k" -lt "${#_l}" ]; do _re="${_re}${_l:$_k:1}"; _k=$(( _k + 1 )); [ "$_k" -lt "${#_l}" ] && _re="${_re}[^a-z0-9]{0,3}"; done
-    _out="${_out:+$_out|}(^|[^a-z0-9])${_re}([^a-z0-9]|$)"
+    TERMS+=("$_t")
+    if [ "${#_l}" -ge 6 ]; then _out="${_out:+$_out|}${_re}"; else _out="${_out:+$_out|}(^|[^a-z0-9])${_re}([^a-z0-9]|$)"; fi
   done < <(printf '%s' "$PRIV" | tr '|,' '\n\n')
   [ -n "$_out" ] || die "A lista de termos privados ficou vazia. Nada foi feito."
   PRIV_RE="$_out"
   printf 'x\n' | grep -a -i -E -e "$PRIV_RE" >/dev/null 2>&1; [ $? -le 1 ] || die "Erro interno ao montar a lista de termos. Nada foi feito."
+  # autoteste: CADA termo (inclusive o ultimo) precisa ser reconhecido pelo filtro
+  for _t in "${TERMS[@]}"; do printf 'x %s x\n' "$_t" | grep -a -q -i -E -e "$PRIV_RE" || die "Erro interno: o termo '$_t' nao entrou no filtro. Nada foi feito."; done
 fi
 
 # ---------------- padroes do filtro ----------------
-KW='(api[_-]?key|apikey|secret|passw(or)?d|passwd|pwd|psw|senha|chave|segredo|token|credential|authorization|private[_-]?key|client[_-]?secret)'
-SECRET_RE="${KW}[A-Za-z0-9_]*[\"']?[[:space:]]*[:=~][[:space:]]*[\"']?[^[:space:]\"']{4,}|${KW}[A-Za-z0-9_]*[\"']?[[:space:]]*(=|:)?[[:space:]]*[(][[:space:]]*[\"']|(^|[^A-Za-z0-9])(pass|auth)[\"']?[[:space:]]*[:=][[:space:]]*[\"']?[^[:space:]\"']{4,}|://[^/[:space:]:@]+:[^/[:space:]@]*@|://:[^/[:space:]@]+@|(basic|bearer|token)[[:space:]]+[A-Za-z0-9._~+/=-]{12,}|sk[-_](live|test|ant|proj)[-_A-Za-z0-9]{6,}|sk-[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|glpat-[A-Za-z0-9_-]{15,}|hf_[A-Za-z0-9]{20,}|npm_[A-Za-z0-9]{20,}|xox[baprs]-[A-Za-z0-9-]{10,}|ya29[.][A-Za-z0-9_-]{20,}|1//[0-9A-Za-z_-]{20,}|AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{30,}|[0-9]{8,10}:AA[A-Za-z0-9_-]{30,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|eyJ[A-Za-z0-9_-]{5,}[.][A-Za-z0-9_-]{5,}[.][A-Za-z0-9_-]{5,}|(curl|wget)[^|]*[[:space:]]-u[[:space:]]+[^[:space:]]+:[^[:space:]]+"
+KW='(api[_-]?key|apikey|secret|p[a4]ssw[o0]rd|passwd|pass[_-]?phrase|pass_word|pwd|psw|pw|senha|chave|segredo|token|credential|authorization|private[_-]?key|client[_-]?secret|auth[_-]?key|license[_-]?key|mnemonic|seed[_-]?phrase|wif)'
+SECRET_RE="${KW}[A-Za-z0-9_]*[\"']?[[:space:]]*(->|=>|:=|[:=~])[[:space:]]*[\"']?[^[:space:]\"']{4,}|${KW}[A-Za-z0-9_]*[\"']?[[:space:]]*(->|=>|:=|[:=~])[[:space:]]*[\[{][[:space:]]*[\"'][^\"']{4,}|${KW}[A-Za-z0-9_]*[\"']?[[:space:]]*(=|:)?[[:space:]]*[(][[:space:]]*[\"']|(^|[^A-Za-z0-9])(pass|auth)[\"']?[[:space:]]*[:=][[:space:]]*[\"']?[^[:space:]\"']{4,}|://[^/[:space:]:@]+:[^/[:space:]@]*@|://:[^/[:space:]@]+@|(basic|bearer|token)[[:space:]]+[A-Za-z0-9._~+/=-]{12,}|sk[-_](live|test|ant|proj)[-_A-Za-z0-9]{6,}|sk-[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|glpat-[A-Za-z0-9_-]{15,}|hf_[A-Za-z0-9]{20,}|npm_[A-Za-z0-9]{20,}|xox[baprs]-[A-Za-z0-9-]{10,}|ya29[.][A-Za-z0-9_-]{20,}|1//[0-9A-Za-z_-]{20,}|(^|[^A-Za-z0-9])(trade_|account_|card_)?pin[\"']?[[:space:]]*[:=][[:space:]]*[\"']?[0-9]{4,8}([^0-9A-Za-z]|$)|rk_(live|test)_[A-Za-z0-9]{10,}|[5KL][1-9A-HJ-NP-Za-km-z]{50,51}|AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{30,}|[0-9]{8,10}:AA[A-Za-z0-9_-]{30,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|eyJ[A-Za-z0-9_-]{5,}[.][A-Za-z0-9_-]{5,}[.][A-Za-z0-9_-]{5,}|(curl|wget)[^|]*[[:space:]]-u[[:space:]]+[^[:space:]]+:[^[:space:]]+"
 EMAIL_RE="[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+[.][A-Za-z]{2,}"
 LONGNUM_RE="(^|[^0-9])[0-9]{7,}([^0-9]|$)"
 NAME_BAD_RE="secret|credential|passw|token|private|id_rsa|id_ed25519|id_ecdsa|apikey|api[_-]key|[.]netrc|git-credentials|(^|[^a-z])env([^a-z]|$)|keystore|wallet|senha|chave|segredo|[.]pem|[.]key|[.]pfx|[.]p12|[.]kdbx"
@@ -98,9 +101,10 @@ count_hits() {   # $1=arquivo $2=regex ; imprime a contagem ; retorna 2 se o gre
   printf '%s' "${n:-0}"
 }
 
-norm_digits() {  # tira datas, timestamps e 1000000; junta numeros escritos em grupos (1234 5678 90, 123.456.789-09)
-  sed -E 's/(19|20)[0-9]{2}[-_]?(0[1-9]|1[0-2])[-_]?(0[1-9]|[12][0-9]|3[01])([-_ T]?[0-9]{2}[-_:]?[0-9]{2}([-_:]?[0-9]{2})?)?//g; s/(19|20)[0-9]{2}-(19|20)?[0-9]{2}//g; s/1(0{6,}|(_?000){2,})//g' \
-    | sed -E ':a;s/([0-9]{3,4})[ .-]([0-9]{2,4})/\1\2/;ta' | sed -E ':b;s/([0-9]{1,3})[.]([0-9]{3})/\1\2/;tb'
+norm_digits() {  # tira datas exatas, timestamps e 1000000; junta numeros escritos em grupos (1234 5678 90, 123.456.789-09, 123456-7, 1_234_567, 1,234,567)
+  sed -E 's/(^|[^0-9])(19|20)[0-9]{2}[-_\/.]?(0[1-9]|1[0-2])[-_\/.]?(0[1-9]|[12][0-9]|3[01])([-_ T:]?[0-9]{2}[-_:]?[0-9]{2}([-_:]?[0-9]{2})?)?([^0-9]|$)/\1 \7/g; s/(^|[^0-9])(19|20)[0-9]{2}-(19|20)?[0-9]{2}([^0-9]|$)/\1 \4/g; s/(^|[^0-9])1(0{6,}|(_?000){2,})([^0-9]|$)/\1 \4/g' \
+    | sed -E ':a;s/([0-9]{3,4})[ .-]([0-9]{2,4})/\1\2/;ta' | sed -E ':b;s/([0-9]{1,3})[.]([0-9]{3})/\1\2/;tb' \
+    | sed -E ':c;s/([0-9]{1,3}),([0-9]{3})/\1\2/;tc' | sed -E ':d;s/([0-9]{1,3})_([0-9]{3})/\1\2/;td' | sed -E 's/([0-9]{5,})-([0-9])/\1\2/g' | sed -E 's/([0-9]{2})-([0-9]{2})-([0-9]{2})-([0-9]{2})(-[0-9]{2})*/\1\2\3\4\5/g'
 }
 
 scan_text() {    # $1=arquivo de texto ; $2=rotulo ; 0 = limpo, 1 = sensivel OU erro (fail-closed)
@@ -115,7 +119,9 @@ scan_text() {    # $1=arquivo de texto ; $2=rotulo ; 0 = limpo, 1 = sensivel OU 
   n="$(count_hits "$f" "$EMAIL_RE")" || { say "      ! $label: erro no filtro"; return 1; }
   [ "$n" -gt 0 ] && { say "      ! $label: endereco de e-mail em $n linha(s)"; bad=1; }
   if [ -n "$PRIV_RE" ]; then
-    n="$(count_hits "$f" "$PRIV_RE")" || { say "      ! $label: erro no filtro de termos privados"; return 1; }
+    sed -E 's/(dis)?advantage(s|ous)?/ /Ig' "$f" > "$f.pv"
+    n="$(count_hits "$f.pv" "$PRIV_RE")" || { say "      ! $label: erro no filtro de termos privados"; return 1; }
+    if [ "$n" -eq 0 ]; then tr '\n' ' ' < "$f.pv" > "$f.pj"; n="$(count_hits "$f.pj" "$PRIV_RE")" || { say "      ! $label: erro no filtro de termos privados"; return 1; }; fi
     [ "$n" -gt 0 ] && { say "      ! $label: termo privado (corretora/outro projeto) em $n linha(s)"; bad=1; }
   fi
   norm_digits < "$f" > "$f.n" 2>/dev/null || { say "      ! $label: erro ao normalizar"; return 1; }
@@ -148,7 +154,7 @@ gate_file() {
   if printf '%s\n' "$lname" | grep -a -q -E -e "$NAME_HARD_RE"; then SKIPPED+=("$name  (nome de arquivo de credencial ou pasta oculta: nunca vai)"); return 1; fi
   ext="${base##*.}"
   if [ "$ext" = "$base" ] || ! [[ "$ext" =~ ^($OK_EXT)$ ]]; then SKIPPED+=("$name  (tipo de arquivo nao previsto)"); return 1; fi
-  kb=$(( $(wc -c < "$src") / 1024 ))
+  kb=$(( ( $(wc -c < "$src") + 1023 ) / 1024 ))
   if [ "$kb" -gt "$MAX_KB" ]; then SKIPPED+=("$name  (grande demais: ${kb} KB)"); return 1; fi
   for n in "${SEEN[@]:-}"; do [ "$n" = "$name" ] && { SKIPPED+=("$name  (nome repetido)"); return 1; }; done
   NSNAP=$(( NSNAP + 1 )); snap="$TMP/snap/$NSNAP"; txt="$TMP/work/$NSNAP"
@@ -158,10 +164,14 @@ gate_file() {
     printf '%s\n' "$name" > "$txt.name"
     scan_text "$txt.name" "nome do arquivo" >/dev/null || { say "      ! $name: o nome tem termo privado ou numero longo"; SKIPPED+=("$name  (o proprio nome parece privado)"); LIB_HINT+=("$name"); return 1; }
     prep_text "$snap" "$txt" || { say "      ! $name: arquivo binario ou ilegivel (nao consigo conferir o conteudo)"; SKIPPED+=("$name  (binario ou ilegivel)"); LIB_HINT+=("$name"); return 1; }
+    if [ "$ext" = patch ]; then
+      grep -a '^diff --git ' "$txt" | sed -E 's#^diff --git a/(.*) b/(.*)$#\1\n\2#' | tr 'A-Z' 'a-z' > "$txt.paths"
+      if grep -a -q -E -e "$NAME_HARD_RE|$NAME_BAD_RE" "$txt.paths"; then say "      ! $name: o patch contem arquivo com nome de credencial"; SKIPPED+=("$name  (o patch inclui arquivo com nome de credencial)"); LIB_HINT+=("$name"); return 1; fi
+    fi
     if [ "$kind" = alterado ]; then
       # linhas novas = texto convertido da versao nova menos o da versao do HEAD (funciona com UTF-16 e sem depender do diff do git)
       : > "$txt.old.t"
-      if git show "HEAD:$src" > "$txt.old" 2>/dev/null && prep_text "$txt.old" "$txt.old.t.n"; then cp -- "$txt.old.t.n" "$txt.old.t"; fi
+      if git show "refs/remotes/$REMOTE/$BASE_BRANCH:$src" > "$txt.old" 2>/dev/null && prep_text "$txt.old" "$txt.old.t.n"; then cp -- "$txt.old.t.n" "$txt.old.t"; fi
       diff -- "$txt.old.t" "$txt" 2>/dev/null | sed -n 's/^> //p' > "$txt.add"
       scan_text "$txt.add" "$name" || { SKIPPED+=("$name  (parece conter algo sensivel, veja acima)"); LIB_HINT+=("$name"); return 1; }
     else
@@ -211,6 +221,7 @@ if git rev-parse -q --verify "$base_ref" >/dev/null; then
     p="$TMP/patch-$(slugify "$b").patch"
     git diff "$mb" "refs/heads/$b" 2>/dev/null | sed '/^index [0-9a-f]*[.][.][0-9a-f]*/d' > "$p" || continue
     [ -s "$p" ] || continue
+    printf '%s\n' "$b" > "$TMP/nm.txt"; scan_text "$TMP/nm.txt" "nome da branch" >/dev/null || { say "      ! branch '$b': o nome parece sensivel"; SKIPPED+=("branch $b  (nome sensivel)"); continue; }
     gate_file "$p" "patches/branch-$(slugify "$b").patch" novo && say "   + patches/branch-$(slugify "$b").patch"
   done < <(git for-each-ref --format='%(refname:short)' refs/heads)
 else
@@ -224,6 +235,7 @@ while IFS='|' read -r sha ref msg; do
   [ -z "$sha" ] && continue; si=$(( si + 1 ))
   if git rev-parse -q --verify "$sha^3" >/dev/null; then SKIPPED+=("$ref  (stash com arquivos nao rastreados: veja antes)"); continue; fi
   p="$TMP/stash-$si.patch"; git diff "$sha^1" "$sha" 2>/dev/null | sed '/^index [0-9a-f]*[.][.][0-9a-f]*/d' > "$p" || continue; [ -s "$p" ] || continue
+  printf '%s\n' "$msg" > "$TMP/nm.txt"; scan_text "$TMP/nm.txt" "mensagem do stash" >/dev/null || { say "      ! $ref: a mensagem parece sensivel"; SKIPPED+=("$ref  (mensagem sensivel)"); continue; }
   gate_file "$p" "patches/stash-$si-$(slugify "$msg").patch" novo && say "   + patches/stash-$si-$(slugify "$msg").patch"
 done < <(git stash list --format='%H|%gd|%gs')
 
@@ -246,9 +258,11 @@ fi
 
 # ---------------- plano ----------------
 say ""
+say "Ignorados em silencio (por seguranca): pastas ocultas, .git, venv, node_modules, __pycache__, logs, links simbolicos e o que o .gitignore exclui ($(git ls-files --others --ignored --exclude-standard 2>/dev/null | wc -l) arquivo(s) do projeto)."
 say "== PLANO =="
 say "Vai para a branch $OUT_BRANCH (historico proprio; NAO mexe na sua development): ${#NAMES[@]} arquivo(s), cerca de ${TOTAL_KB} KB"
 for n in "${NAMES[@]:-}"; do [ -n "$n" ] && say "   + $n"; done
+say "   + LEIA-ME.txt (gerado pelo script)"
 say "Barrados (${#SKIPPED[@]}):"
 for s in "${SKIPPED[@]:-}"; do [ -n "$s" ] && say "   - $s"; done
 if [ "${#LIB_HINT[@]}" -gt 0 ]; then
@@ -275,11 +289,13 @@ case "$rc" in
   *) die "Nao consegui consultar o GitHub. Nada foi enviado." ;;
 esac
 
+OKN=0
 export GIT_INDEX_FILE="$TMP/index"
 [ -n "$parent" ] && { git read-tree "$parent" || die "Falha ao ler a branch anterior. Nada foi enviado."; }
 i=0
 while [ "$i" -lt "${#NAMES[@]}" ]; do
-  blob="$(git hash-object -w --no-filters -- "${SNAPS[$i]}")" && git update-index --add --cacheinfo "${MODES[$i]},$blob,${NAMES[$i]}" || die "Falha ao montar o commit. Nada foi enviado."
+  blob="$(git hash-object -w --no-filters -- "${SNAPS[$i]}" 2>/dev/null)"
+  if [ -n "$blob" ] && git update-index --add --cacheinfo "${MODES[$i]},$blob,${NAMES[$i]}" 2>/dev/null; then OKN=$(( OKN + 1 )); else say "   ! nao consegui incluir (fica de fora): ${NAMES[$i]}"; fi
   i=$(( i + 1 ))
 done
 leia="$(printf 'Arquivos guardados da maquina (nao fazem parte do projeto principal).\nUltima atualizacao: %s\nCada arquivo passou por uma verificacao automatica e pela confirmacao do dono antes de subir.\nPastas: projeto/ = arquivos da pasta do projeto; patches/ = commits locais, branches e stashes; as demais = pastas de fora.\nPara restaurar uma pasta:  git fetch origin %s && git checkout FETCH_HEAD -- <pasta>\n' "$(date +%F)" "$OUT_BRANCH" | git hash-object -w --stdin)"
@@ -288,19 +304,17 @@ tree="$(git write-tree)" || die "Falha ao montar a arvore. Nada foi enviado."
 if [ -n "$parent" ] && [ "$tree" = "$(git rev-parse "$parent^{tree}")" ]; then say "A branch $OUT_BRANCH ja esta igual. Nada a enviar."; exit 0; fi
 {
   echo "chore: store local files that exist only on the machine"; echo
-  echo "Files (${#NAMES[@]}):"; for n in "${NAMES[@]}"; do echo "- $n"; done; echo
+  echo "Files: ${#NAMES[@]} (see the tree of the branch)"; echo
   echo "Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
   echo "Claude-Session: https://claude.ai/code/session_01VPcNP9YxPfMSPZ1hq2VjMH"
 } > "$TMP/msg"
-printf '%s\n' "${NAMES[@]}" > "$TMP/msg.txt"
-scan_text "$TMP/msg.txt" "mensagem do commit" >/dev/null || die "A mensagem do commit parece conter algo sensivel (nome de arquivo). Nada foi enviado."
 commit="$(git commit-tree "$tree" ${parent:+-p "$parent"} -F "$TMP/msg")" || die "Falha ao criar o commit (o git sabe quem voce e? git config user.name / user.email). Nada foi enviado."
 unset GIT_INDEX_FILE
 if git push -q "$REMOTE" "$commit:refs/heads/$OUT_BRANCH" 2>&1; then
   say ""
-  say "PRONTO: ${#NAMES[@]} arquivo(s) guardados na branch $OUT_BRANCH."
+  say "PRONTO: ${OKN} arquivo(s) guardados na branch $OUT_BRANCH."
   say "Ver:  https://github.com/nanotoshio-dot/RD-Agent-Q-Lab/tree/$OUT_BRANCH"
   say "Nada foi apagado ou forcado, e a sua pasta e a sua development nao foram alteradas."
 else
-  die "O GitHub recusou o envio (veja a mensagem acima). Nada foi forcado."
+  die "O GitHub recusou o envio (veja a mensagem acima). Nada foi forcado e nada foi perdido: pode rodar de novo."
 fi

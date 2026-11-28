@@ -53,6 +53,9 @@ if [ -z "$PRIV" ] && [ "${SEM_LISTA:-0}" != 1 ]; then
   say "ou grave os termos (um por linha ou separados por |) em ~/.rd_termos_privados. (Ignorar: SEM_LISTA=1)"
   exit 1
 fi
+# Palavras comuns que CONTEM um termo privado (ex.: uma palavra inglesa) e devem ser ignoradas: OK_PALAVRAS='palavra1|palavra2'.
+# Tambem fica fora deste script (que e publico): vem do seu comando.
+if [ -n "${OK_PALAVRAS:-}" ] && ! [[ "$OK_PALAVRAS" =~ ^[A-Za-z|]+$ ]]; then die "OK_PALAVRAS so aceita letras separadas por |. Nada foi feito."; fi
 PRIV_RE=""
 if [ -n "$PRIV" ]; then
   _out=""; TERMS=()
@@ -119,7 +122,7 @@ scan_text() {    # $1=arquivo de texto ; $2=rotulo ; 0 = limpo, 1 = sensivel OU 
   n="$(count_hits "$f" "$EMAIL_RE")" || { say "      ! $label: erro no filtro"; return 1; }
   [ "$n" -gt 0 ] && { say "      ! $label: endereco de e-mail em $n linha(s)"; bad=1; }
   if [ -n "$PRIV_RE" ]; then
-    sed -E 's/(dis)?advantage(s|ous)?/ /Ig' "$f" > "$f.pv"
+    if [ -n "${OK_PALAVRAS:-}" ]; then sed -E "s/($OK_PALAVRAS)/ /Ig" "$f" > "$f.pv"; else cp -- "$f" "$f.pv"; fi
     n="$(count_hits "$f.pv" "$PRIV_RE")" || { say "      ! $label: erro no filtro de termos privados"; return 1; }
     if [ "$n" -eq 0 ]; then tr '\n' ' ' < "$f.pv" > "$f.pj"; n="$(count_hits "$f.pj" "$PRIV_RE")" || { say "      ! $label: erro no filtro de termos privados"; return 1; }; fi
     [ "$n" -gt 0 ] && { say "      ! $label: termo privado (corretora/outro projeto) em $n linha(s)"; bad=1; }

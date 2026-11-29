@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# guardar_maquina.sh  (versao 5)
+# guardar_maquina.sh  (versao 6)
 # Guarda no GitHub (neste mesmo repositorio) o que esta na maquina e ainda falta no git.
 #
 # DESENHO (por que e seguro):
@@ -96,17 +96,36 @@ if [ -n "$PRIV" ]; then
 fi
 
 # ---------------- padroes do filtro ----------------
-KW='(api[_-]?key|apikey|secret|p[a4]ssw[o0]rd|passwd|pass[_-]?phrase|pass_word|pwd|psw|pw|senha|chave|segredo|token|credential|credenciais?|authorization|private[_-]?key|client[_-]?secret|auth[_-]?key|license[_-]?key|access[_-]?key|shared[_-]?access[_-]?key|mnemonic|seed[_-]?phrase|wif)'
+KW='(api[ _-]?key|apikey|secret|secret[ _-]?key|p[a4]ssw[o0]rd|passwd|pass[ _-]?phrase|pass_word|pwd|psw|pw|senha|chave|segredo|token|credential|credenciais?|authorization|bearer|private[ _-]?key|client[ _-]?secret|auth[ _-]?key|license[ _-]?key|access[ _-]?key|shared[ _-]?access[ _-]?key|master[ _-]?key|totp|mnemonic|seed[ _-]?phrase|wif)'
 SECRET_RE="${KW}[A-Za-z0-9_]*[\"']?[[:space:]]*(->|=>|:=|[:=~])[[:space:]]*[\"']?[^[:space:]\"']{4,}|${KW}[A-Za-z0-9_]*[\"']?[[:space:]]*(->|=>|:=|[:=~])[[:space:]]*[\[{][[:space:]]*[\"'][^\"']{4,}|${KW}[A-Za-z0-9_]*[\"']?[[:space:]]*(=|:)?[[:space:]]*[(][[:space:]]*[\"']|(^|[^A-Za-z0-9])(pass|auth)[\"']?[[:space:]]*[:=][[:space:]]*[\"']?[^[:space:]\"']{4,}|://[^/[:space:]:@]+:[^/[:space:]@]*@|://:[^/[:space:]@]+@|(basic|bearer|token)[[:space:]]+[A-Za-z0-9._~+/=-]{12,}|sk[-_](live|test|ant|proj)[-_A-Za-z0-9]{6,}|sk-[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|glpat-[A-Za-z0-9_-]{15,}|hf_[A-Za-z0-9]{20,}|npm_[A-Za-z0-9]{20,}|xox[baprs]-[A-Za-z0-9-]{10,}|ya29[.][A-Za-z0-9_-]{20,}|1//[0-9A-Za-z_-]{20,}|(^|[^A-Za-z0-9])(trade_|account_|card_)?pin[\"']?[[:space:]]*[:=][[:space:]]*[\"']?[0-9]{4,8}([^0-9A-Za-z]|$)|rk_(live|test)_[A-Za-z0-9]{10,}|[5KL][1-9A-HJ-NP-Za-km-z]{50,51}|AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{30,}|[0-9]{8,10}:AA[A-Za-z0-9_-]{30,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|eyJ[A-Za-z0-9_-]{5,}[.][A-Za-z0-9_-]{5,}[.][A-Za-z0-9_-]{5,}|(curl|wget)[^|]*[[:space:]]-u[[:space:]]+[^[:space:]]+:[^[:space:]]+|(password|passwd|passphrase|senha|pwd)[[:space:]]+(is[[:space:]]+|e[[:space:]]+|=[[:space:]]*|:[[:space:]]*)?[^[:space:]\"']{3,}[0-9!@#$%^&*][^[:space:]\"']*|[|][[:space:]]*(password|passwd|senha|secret|token|api[_-]?key)[[:space:]]*[|][[:space:]]*[^|[:space:]]{4,}|(sshpass|mysql|mysqldump|mongodump|mongo)[^|;&]*[[:space:]](-p|--password)[=[:space:]]*[^[:space:]-][^[:space:]]{3,}|[\"']cred[\"'][[:space:]]*:[[:space:]]*[\"'][^\"']{4,}"
-EMAIL_RE="[A-Za-z0-9._%+-]+(@|%40)[A-Za-z0-9.-]+[.][A-Za-z]{2,}|[A-Za-z0-9._%+-]+[[:space:]]*[[(]at[])][[:space:]]*[A-Za-z0-9.-]+[.][A-Za-z]{2,}"
+EMAIL_RE="[A-Za-z0-9._%+-]+(@|%40)[A-Za-z0-9.-]+[.][A-Za-z]{2,}|[A-Za-z0-9._%+-]+[[:space:]]*[[(]at[])][[:space:]]*[A-Za-z0-9.-]+[.][A-Za-z]{2,}|[A-Za-z0-9._%+-]+[[:space:]]+at[[:space:]]+[A-Za-z0-9-]+[[:space:]]+dot[[:space:]]+[A-Za-z]{2,}"
 # numero de conta/login logo depois de uma palavra (datas e timestamps nao escondem esse caso)
-ACCT_RE="(login|conta|acct|account|agencia|cpf|cnpj|cartao|card)[^0-9A-Za-z]{0,6}[0-9]{7,}"
+# --- v6: formas de segredo que o SECRET_RE nao pega, e numeros de conta em grupos ou em forma de data
+Q="[\"']"
+# numero de conta/login logo depois de uma palavra (datas e timestamps nao escondem esse caso)
+# SECRET2: formas que o SECRET_RE nao pega (chamadas Python, linha de comando, URL com ?key=, webhooks, valores curtos entre aspas, nomes terminados em _KEY com valor misto)
+SECRET2_RE="(environ|getenv)[^)]*(key|pass|secret|token|pwd|senha)[^)]*[\"'][[:space:]]*,[[:space:]]*[\"'][^\"']{4,}[\"']"
+SECRET2_RE="$SECRET2_RE|environ[[]$Q[A-Za-z0-9_]*(key|pass|secret|token|pwd|senha)[A-Za-z0-9_]*$Q[]][[:space:]]*=[[:space:]]*$Q[^\"']{4,}"
+SECRET2_RE="$SECRET2_RE|add_argument[(]$Q--?[A-Za-z-]*(key|pass|secret|token|pwd)[A-Za-z-]*$Q[^)]*default=$Q[^\"']{4,}"
+SECRET2_RE="$SECRET2_RE|(auth|creds?|credentials?)[\"']?[[:space:]]*[=:][[:space:]]*[[(][[:space:]]*$Q[^\"']+$Q[[:space:]]*,[[:space:]]*$Q[^\"']{3,}"
+SECRET2_RE="$SECRET2_RE|(HTTPBasicAuth|[.]login)[(][^)]*,[[:space:]]*$Q[^\"']{3,}$Q"
+SECRET2_RE="$SECRET2_RE|[?&](api[_-]?key|apikey|key|token|access_token|auth|secret)=[A-Za-z0-9_%.-]{8,}"
+SECRET2_RE="$SECRET2_RE|[A-Za-z0-9]_?(key|pass|pwd)[\"']?[[:space:]]*(->|=>|:=|[:=~])[[:space:]]*[\"']?([A-Za-z]+[0-9]|[0-9]+[A-Za-z])[A-Za-z0-9_+/=-]{6,}"
+SECRET2_RE="$SECRET2_RE|(password|passwd|passphrase|senha|pwd|secret|segredo|token|api[ _-]?key|chave|credencial|credential)[\"']?[[:space:]]*(->|=>|:=|[:=~])[[:space:]]*[\"'][^\"']{3,}[\"']"
+SECRET2_RE="$SECRET2_RE|hooks[.]slack[.]com/services/|discord(app)?[.]com/api/webhooks/|outlook[.]office[.]com/webhook|api[.]telegram[.]org/bot[0-9]"
+SECRET2_RE="$SECRET2_RE|docker[[:space:]]+login[^|;&]*[[:space:]]-p[[:space:]=]*[^[:space:]-][^[:space:]]*|(curl|wget)[^|;&]*(--user|-u)[[:space:]=]*[^[:space:]:]+:[^[:space:]]+|redis-cli[^|;&]*[[:space:]]-a[[:space:]]+[^[:space:]-][^[:space:]]*|--pass(phrase|word)[[:space:]=]+[^[:space:]-][^[:space:]]*"
+SECRET2_RE="$SECRET2_RE|(setx|SetEnvironmentVariable)[^|;&]*(key|pass|secret|token|pwd|senha)[^|;&]*$Q[^\"']{4,}$Q|ConvertTo-SecureString[[:space:]]+$Q[^\"']{3,}$Q|net[[:space:]]+use[^|;&]*/user:[^[:space:]]+[[:space:]]+[^[:space:]/][^[:space:]]*|wandb[[:space:]]+login[[:space:]]+[^[:space:]-][^[:space:]]{15,}|aws[[:space:]]+configure[[:space:]]+set[[:space:]]+aws_secret_access_key[[:space:]]+[^[:space:]]+"
+# LOOSE: no texto "so letras e numeros" (marcacao, aspas e pontuacao viram espaco): palavra de segredo + ate 3 palavras + valor misto de letras e numeros
+LOOSE_RE="(^| )(password|passwd|passphrase|senha|pwd|secret|segredo|credential|credentials|credencial|credenciais|apikey|api key|access key|secret key|private key|master key|chave|token|auth|bearer)( [A-Za-z0-9]{1,20}){0,3} ([A-Za-z]+[0-9][A-Za-z0-9]{5,}|[0-9]+[A-Za-z][A-Za-z0-9]{5,})( |\$)"
+# ACCT: palavra de conta + numero de 7+ digitos, colado ou em grupos de separador unico (login 51 23 45 67); e a versao para numeros em forma de data
+ACCT_RE="(^|[^A-Za-z])(login|conta|acct|account|agencia|cpf|cnpj|cartao|card|tel|telefone|celular|phone|mt4|mt5|usuario|cliente)((_|-)[A-Za-z0-9_-]{0,12}|[0-9]{1,3}|id|number|num|no|code)?[^0-9A-Za-z]{0,8}[0-9]([^0-9A-Za-z]?[0-9]){6,}"
+ACCT2_RE="(^|[^A-Za-z])(user|usuario|cliente|client|numero|number|nro|login|conta|acct|account|mt4|mt5|tel|telefone|celular|phone)((_|-)[A-Za-z0-9_-]{0,12}|[0-9]{1,3}|id|number|num|no|code)?[^0-9A-Za-z]{0,8}(19|20)[0-9]{6}([0-9]{4}([0-9]{2})?)?([^0-9]|\$)"
 LONGNUM_RE="(^|[^0-9])[0-9]{7,}([^0-9]|$)"
 NAME_BAD_RE="secret|credential|passw|token|private|id_rsa|id_ed25519|id_ecdsa|apikey|api[_-]key|[.]netrc|git-credentials|(^|[^a-z])env([^a-z]|$)|keystore|wallet|senha|chave|segredo|[.]pem|[.]key|[.]pfx|[.]p12|[.]kdbx"
 NAME_HARD_RE="(^|/)[.][^/]|(^|/)[.]env|id_rsa|id_ed25519|id_ecdsa|[.]pem$|[.]key$|[.]pfx$|[.]p12$|[.]kdbx$|[.]keystore$"
 OK_EXT="py|sh|md|ps1|txt|rst|yaml|yml|toml|cfg|ini|mq5|mqh|json|patch"
 
-for _re in "$SECRET_RE" "$EMAIL_RE" "$ACCT_RE" "$LONGNUM_RE" "$NAME_BAD_RE" "$NAME_HARD_RE"; do
+for _re in "$SECRET_RE" "$SECRET2_RE" "$LOOSE_RE" "$EMAIL_RE" "$ACCT_RE" "$ACCT2_RE" "$LONGNUM_RE" "$NAME_BAD_RE" "$NAME_HARD_RE"; do
   printf 'x\n' | grep -a -i -E -e "$_re" >/dev/null 2>&1; [ $? -le 1 ] || die "Erro interno: um padrao do filtro e invalido. Nada foi feito."
 done
 
@@ -143,17 +162,29 @@ export -f norm_digits   # para rodar com limite de tempo (timeout bash -c norm_d
 
 scan_text() {    # $1=arquivo de texto ; $2=rotulo ; 0 = limpo, 1 = sensivel OU erro (fail-closed)
   local f="$1" label="$2" bad=0 n s
-  tr '\n' ' ' < "$f" > "$f.j"     # o mesmo texto numa linha so: pega o que foi partido em varias linhas
+  tr '\n' ' ' < "$f" > "$f.j"          # o mesmo texto numa linha so: pega o que foi partido em varias linhas
+  tr -d '\200-\377' < "$f" > "$f.a"    # so ASCII: some com espacos Unicode e caracteres invisiveis que quebram o rotulo (pass<zero-width>word)
   n="$(count_hits "$f" "$SECRET_RE")" || { say "      ! $label: erro no filtro de segredos"; return 1; }
   [ "$n" -gt 0 ] && { say "      ! $label: possivel segredo, senha, chave ou credencial em $n linha(s)"; bad=1; }
   if [ "$n" -eq 0 ]; then
     n="$(count_hits "$f.j" "$SECRET_RE")" || { say "      ! $label: erro no filtro de segredos"; return 1; }
     [ "$n" -gt 0 ] && { say "      ! $label: possivel segredo, senha ou chave (valor em outra linha)"; bad=1; }
   fi
+  n="$(count_hits "$f" "$SECRET2_RE")" || { say "      ! $label: erro no filtro de segredos"; return 1; }
+  [ "$n" -gt 0 ] && { say "      ! $label: possivel segredo em forma de codigo ou linha de comando em $n linha(s)"; bad=1; }
+  if ! cmp -s "$f" "$f.a"; then
+    n="$(count_hits "$f.a" "$SECRET_RE")" || { say "      ! $label: erro no filtro de segredos"; return 1; }
+    [ "$n" -eq 0 ] && { n="$(count_hits "$f.a" "$SECRET2_RE")" || { say "      ! $label: erro no filtro de segredos"; return 1; }; }
+    [ "$n" -gt 0 ] && { say "      ! $label: possivel segredo escondido com espacos ou caracteres invisiveis (Unicode)"; bad=1; }
+  fi
+  tr -c 'A-Za-z0-9' ' ' < "$f.a" | tr -s ' ' > "$f.nn"   # texto corrido: marcacao, aspas e pontuacao viram espaco (**Senha**: valor, Senha do MT5: valor)
+  n="$(count_hits "$f.nn" "$LOOSE_RE")" || { say "      ! $label: erro no filtro de segredos"; return 1; }
+  [ "$n" -gt 0 ] && { say "      ! $label: possivel segredo escrito em texto corrido (palavra de senha/chave seguida de um valor)"; bad=1; }
   n="$(count_hits "$f" "$EMAIL_RE")" || { say "      ! $label: erro no filtro"; return 1; }
   [ "$n" -gt 0 ] && { say "      ! $label: endereco de e-mail em $n linha(s)"; bad=1; }
   sed -E 's/(^|[^0-9])1(0{6,}|(_?000){2,})([^0-9]|$)/\1 \4/g' "$f" > "$f.r"
   n="$(count_hits "$f.r" "$ACCT_RE")" || { say "      ! $label: erro no filtro"; return 1; }
+  [ "$n" -eq 0 ] && { n="$(count_hits "$f.r" "$ACCT2_RE")" || { say "      ! $label: erro no filtro"; return 1; }; }
   [ "$n" -gt 0 ] && { say "      ! $label: numero de conta/login logo depois de uma palavra em $n linha(s)"; bad=1; }
   if [ -n "$PRIV_RE" ]; then
     if [ -n "${OK_PALAVRAS:-}" ]; then sed -E "s/($OK_PALAVRAS)/ /Ig" "$f" > "$f.pv"; else cp -- "$f" "$f.pv"; fi
@@ -218,7 +249,7 @@ gate_file() {
     scan_text "$txt.name" "nome do arquivo" >/dev/null || { say "      ! $name: o nome tem termo privado ou numero longo"; SKIPPED+=("$name  (o proprio nome parece privado)"); LIB_HINT+=("$name"); return 1; }
     prep_text "$snap" "$txt" || { say "      ! $name: arquivo binario ou ilegivel (nao consigo conferir o conteudo)"; SKIPPED+=("$name  (binario ou ilegivel)"); LIB_HINT+=("$name"); return 1; }
     if [ "$ext" = patch ]; then
-      grep -a '^diff --git ' "$txt" | sed -E 's#^diff --git a/(.*) b/(.*)$#\1\n\2#' | tr 'A-Z' 'a-z' > "$txt.paths"
+      grep -a '^diff --git ' "$txt" | tr -d '"' | sed -E 's#^diff --git a/(.*) b/(.*)$#\1\n\2#' | tr 'A-Z' 'a-z' > "$txt.paths"
       if grep -a -q -E -e "$NAME_HARD_RE|$NAME_BAD_RE" "$txt.paths"; then say "      ! $name: o patch contem arquivo com nome de credencial"; SKIPPED+=("$name  (o patch inclui arquivo com nome de credencial)"); LIB_HINT+=("$name"); return 1; fi
       for t in "${EXCL_TOK[@]:-}"; do
         [ -n "$t" ] || continue
@@ -250,11 +281,11 @@ excl_filter_patch() {   # tira do .patch as partes de arquivos cujo caminho tem 
   local p="$1" toks
   [ "${#EXCL_TOK[@]}" -gt 0 ] || return 0
   toks="$(IFS='|'; printf '%s' "${EXCL_TOK[*]}")"
-  awk -v toks="$toks" -v cnt="$p.exn" 'BEGIN{n=split(toks,T,"|"); skip=0; ex=0}
-    /^diff --git /{ skip=0; h=tolower($0) " "; for(k=1;k<=n;k++){ if (index(h,"/" T[k] "/")>0 || index(h,"/" T[k] " ")>0) { skip=1; ex++; break } } }
-    { if (!skip) print }
-    END{ print ex > cnt }' "$p" > "$p.f" || return 1
-  EXCL_COUNT=$(( EXCL_COUNT + $(cat "$p.exn" 2>/dev/null || echo 0) ))
+  awk -v toks="$toks" -v cnt="$p.exn" 'BEGIN{n=split(toks,T,"|"); skip=0}
+    /^diff --git /{ skip=0; h=tolower($0); gsub(/"/,"",h); h=h " "; for(k=1;k<=n;k++){ if (index(h,"/" T[k] "/")>0 || index(h,"/" T[k] " ")>0) { skip=1; print T[k] > cnt; break } } }
+    { if (!skip) print }' "$p" > "$p.f" || return 1
+  : >> "$p.exn"
+  while IFS= read -r tk; do [ -n "$tk" ] && { EXCL_COUNT=$(( EXCL_COUNT + 1 )); EXCL_HITS["$tk"]=$(( ${EXCL_HITS["$tk"]:-0} + 1 )); }; done < "$p.exn"
   mv -- "$p.f" "$p"
 }
 
@@ -281,7 +312,7 @@ while IFS= read -r line; do   # url.<base>.pushInsteadOf que reescreve o destino
 done < <(git config --get-regexp '^url\..*\.pushinsteadof$' 2>/dev/null)
 git fetch -q "$REMOTE" || die "Nao consegui falar com o GitHub (git fetch falhou). Nada foi feito."
 
-say "== Guardar a maquina no git (versao 5) =="
+say "== Guardar a maquina no git (versao 6) =="
 [ -z "$PRIV" ] && say "AVISO: sem lista de termos privados; so confiro segredos, e-mails e numeros longos."
 [ "$SIMULAR" = 1 ] && say "(MODO SIMULACAO: nada sera enviado)"
 [ "${#EXCL_TOK[@]}" -gt 0 ] && say "Fora da publicacao por pedido seu (EXCLUIR): ${EXCL_TOK[*]}"
@@ -364,6 +395,9 @@ for s in "${SKIPPED[@]:-}"; do [ -n "$s" ] && say "   - $s"; done
 if [ "$TYPE_COUNT" -gt 0 ]; then
   say "Tipos que nunca sobem (binarios, logs, dados, modelos): $TYPE_COUNT arquivo(s). Mais comuns: $(sort "$TMP/ext.list" | uniq -c | sort -rn | head -6 | sed -E 's/^ *([0-9]+) (.*)$/\2 \1/' | paste -sd',' - | sed 's/,/, /g')"
 fi
+_u="${USER:-$(id -un 2>/dev/null)}"; hp=0
+if [ -n "$_u" ]; then for sn in "${SNAPS[@]:-}"; do [ -n "$sn" ] && grep -a -q -F -e "/home/$_u/" -e '\Users\' -- "$sn" && hp=$(( hp + 1 )); done; fi
+[ "$hp" -gt 0 ] && say "Aviso: $hp arquivo(s) aprovados mostram o caminho da sua pasta pessoal (/home/$_u/...). Isso fica publico; se nao quiser, use EXCLUIR."
 [ "$EXCL_COUNT" -gt 0 ] && say "Deixados de fora por pedido seu (EXCLUIR): $EXCL_COUNT arquivo(s)"
 for t in "${EXCL_TOK[@]:-}"; do [ -n "$t" ] && [ "${EXCL_HITS["$t"]:-0}" -eq 0 ] && say "   (EXCLUIR '$t' nao casou com nenhum arquivo ou pasta; confira o nome)"; done
 if [ "${#LIB_HINT[@]}" -gt 0 ]; then

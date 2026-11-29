@@ -7,9 +7,9 @@
 //| Rode em um unico computador.                                     |
 //+------------------------------------------------------------------+
 #property copyright "RD-Agent-Q-Lab"
-#property version   "1.01"
+#property version   "1.02"
 #property description "Multi-mercado. Lote pelo risco, stop e alvo 1 para 1, limites de risco somado, margem, grupo, perda do dia e queda do topo."
-#property description "Conta real so com 'Permitir conta REAL' ligado. Regras de entrada ainda em teste: nenhuma vantagem demonstrada."
+#property description "Conta real so com 'Permitir conta REAL' e o numero da conta nos parametros. Regras de entrada em teste: nenhuma vantagem demonstrada."
 
 #include <Trade\Trade.mqh>
 
@@ -22,7 +22,8 @@ enum ENUM_RD_REGRA
 input group "Ordens e conta"
 input bool   InpOperar            = true;                      // Enviar ordens (desligado: so registra, modo sombra)
 input bool   InpPermitirReal      = false;                     // Permitir conta REAL (so depois do teste e da demo)
-input string InpArquivoParar      = "RD\\PARAR_MULTI";         // Se este arquivo existir (pasta comum), nao abre nada
+input long   InpContaReal         = 0;                         // Numero da conta REAL permitida (exigido em conta real)
+input string InpArquivoParar      = "RD\\PARAR_MULTI";         // Se este arquivo (ou RD\PARAR) existir na pasta comum, nao abre nada
 input string InpArquivoDiario     = "RD\\rd_multi_ordens.csv"; // Diario (pasta comum)
 input long   InpMagic             = 7720262;                   // Identificador das posicoes deste robo
 
@@ -33,7 +34,7 @@ input double InpRiscoTotalPercent = 10.0;  // Risco somado das posicoes abertas:
 input double InpMargemMaxPercent  = 30.0;  // Margem usada maxima: % do patrimonio
 input double InpPerdaDiaPercent   = 4.0;   // Perda no dia que para as entradas ate amanha: %
 input double InpQuedaMaxPercent   = 15.0;  // Queda desde o topo que trava o robo: %
-input bool   InpZerarTopo         = false; // Destravar: recomeca a contagem do topo agora
+input int    InpDestravar         = 0;     // Destravar: troque por outro numero (1, 2, 3...) para recomecar o topo uma vez
 
 input group "Stop e alvo"
 input int    InpAtrPeriodo        = 14;    // Periodo do ATR (Wilder)
@@ -105,7 +106,10 @@ datetime g_conectado_desde = 0;
 int      g_recusas = 0;      // ordens recusadas em seguida
 string   g_dia_recusas = "";
 uint     g_ultimo_codigo = 0;
-bool     g_zerar = false;
+double   g_topo = 0.0;       // maior patrimonio visto; guardado em arquivo por conta
+bool     g_travado = false;  // queda maxima atingida; guardado em arquivo por conta
+int      g_destravar = 0;    // ultimo codigo de destravar ja aplicado
+long     g_estado_login = 0; // conta cujo estado esta carregado
 CTrade   g_trade;
 
 //+------------------------------------------------------------------+
@@ -129,6 +133,12 @@ int EstadoConta()
 bool Hedging()
   {
    return AccountInfoInteger(ACCOUNT_MARGIN_MODE) == ACCOUNT_MARGIN_MODE_RETAIL_HEDGING;
+  }
+
+// conta real so com o interruptor e o numero da conta digitado nos parametros
+bool RealPermitida()
+  {
+   return InpPermitirReal && InpContaReal > 0 && AccountInfoInteger(ACCOUNT_LOGIN) == InpContaReal;
   }
 
 // outra conta entrou depois que o robo comecou: nao mexe em nada ate ser recolocado
@@ -172,11 +182,22 @@ string Chave(const string resto)
    return PREFIXO_GV + IntegerToString(AccountInfoInteger(ACCOUNT_LOGIN)) + "_" + IntegerToString(InpMagic) + "_" + resto;
   }
 
+// o arquivo deste robo ou o RD\PARAR do RD_Demo: um so arquivo para os dois numa emergencia
 bool Pausado()
   {
    if(Testador())
       return false; // no testador nao ha arquivo PARAR, e checar disco a cada ciclo deixa o teste lento
-   return FileIsExist(InpArquivoParar, FILE_COMMON) || FileIsExist(InpArquivoParar + ".txt", FILE_COMMON);
+   return FileIsExist(InpArquivoParar, FILE_COMMON) || FileIsExist(InpArquivoParar + ".txt", FILE_COMMON) ||
+          FileIsExist("RD\\PARAR", FILE_COMMON) || FileIsExist("RD\\PARAR.txt", FILE_COMMON);
+  }
+
+// codigo curto e fixo de um nome, para as chaves caberem em 63 caracteres
+string Codigo(const string nome)
+  {
+   uint h = 5381;
+   for(int k = 0; k < StringLen(nome); k++)
+      h = ((h << 5) + h) + StringGetCharacter(nome, k);
+   return StringFormat("%08X", h);
   }
 
 //+------------------------------------------------------------------+
@@ -189,13 +210,16 @@ void Diario(const string acao, const string ativo, const string grupo, const dou
    StringReplace(texto, ",", ";");
    string g = grupo;
    StringReplace(g, ",", ";");
+   if(MQLInfoInteger(MQL_OPTIMIZATION) != 0)
+      return; // otimizacao: milhares de rodadas, nenhum diario
    int estado = EstadoConta();
    string conta = Testador() ? "TESTE" : estado == 0 ? "DEMO" : estado == 1 ? "REAL" : "-";
    string linha = StringFormat("%s,%s,%s,%s,%s,%.3f,%.5f,%.5f,%.5f,%.2f,%u,%s",
                                TimeToString(TimeLocal(), TIME_DATE | TIME_SECONDS), conta, acao, ativo, g, volume,
                                preco, sl, tp, risco, codigo, texto);
    Print("RD MULTI ", linha);
-   int arquivo = FileOpen(InpArquivoDiario, FILE_READ | FILE_WRITE | FILE_TXT | FILE_ANSI | FILE_COMMON);
+   // no testador o diario fica na pasta do teste, longe do diario da conta
+   int arquivo = FileOpen(InpArquivoDiario, FILE_READ | FILE_WRITE | FILE_TXT | FILE_ANSI | (Testador() ? 0 : FILE_COMMON));
    if(arquivo == INVALID_HANDLE)
      {
       Print("RD MULTI: nao consegui abrir o diario, erro ", GetLastError());
@@ -238,13 +262,87 @@ double ResultadoDiaPercent()
    return (patrimonio / inicio - 1.0) * 100.0;
   }
 
+// a perda do dia, uma vez atingida, vale ate o dia seguinte mesmo que o resultado melhore
+bool PerdaDoDia()
+  {
+   string chave = Chave("DIA_PARADO");
+   double hoje = (double)StringToTime(Hoje());
+   if(GlobalVariableCheck(chave) && GlobalVariableGet(chave) == hoje)
+      return true;
+   double resultado = ResultadoDiaPercent();
+   if(resultado > -InpPerdaDiaPercent)
+      return false;
+   GlobalVariableSet(chave, hoje);
+   GlobalVariablesFlush();
+   Diario("PARADO_NO_DIA", "-", "-", 0.0, 0.0, 0.0, 0.0, 0.0, 0,
+          StringFormat("perda de %.1f%% no dia: sem entradas ate amanha", -resultado));
+   return true;
+  }
+
+// topo e trava ficam num arquivo por conta na pasta comum: sobrevivem a reinicios e ao tempo
+string ArquivoEstado()
+  {
+   return "RD\\rd_multi_estado_" + IntegerToString(AccountInfoInteger(ACCOUNT_LOGIN)) + "_" +
+          IntegerToString(InpMagic) + ".txt";
+  }
+
+void CarregarEstado()
+  {
+   long login = AccountInfoInteger(ACCOUNT_LOGIN);
+   if(login <= 0 || login == g_estado_login)
+      return;
+   g_estado_login = login;
+   g_topo = 0.0;
+   g_travado = false;
+   g_destravar = 0;
+   if(Testador())
+      return; // cada teste comeca do zero
+   int arquivo = FileOpen(ArquivoEstado(), FILE_READ | FILE_TXT | FILE_ANSI | FILE_COMMON);
+   if(arquivo == INVALID_HANDLE)
+      return;
+   while(!FileIsEnding(arquivo))
+     {
+      string partes[];
+      if(StringSplit(FileReadString(arquivo), '=', partes) != 2)
+         continue;
+      if(partes[0] == "topo")
+         g_topo = StringToDouble(partes[1]);
+      else if(partes[0] == "travado")
+         g_travado = partes[1] == "1";
+      else if(partes[0] == "destravar")
+         g_destravar = (int)StringToInteger(partes[1]);
+     }
+   FileClose(arquivo);
+  }
+
+void GravarEstado()
+  {
+   if(Testador() || g_estado_login <= 0)
+      return;
+   int arquivo = FileOpen(ArquivoEstado(), FILE_WRITE | FILE_TXT | FILE_ANSI | FILE_COMMON);
+   if(arquivo == INVALID_HANDLE)
+     {
+      Print("RD MULTI: nao consegui gravar o topo e a trava, erro ", GetLastError());
+      return;
+     }
+   FileWriteString(arquivo, "topo=" + DoubleToString(g_topo, 2) + "\r\n");
+   FileWriteString(arquivo, "travado=" + (g_travado ? "1" : "0") + "\r\n");
+   FileWriteString(arquivo, "destravar=" + IntegerToString(g_destravar) + "\r\n");
+   FileClose(arquivo);
+  }
+
 double Topo()
   {
-   string chave = Chave("TOPO");
+   CarregarEstado();
    double patrimonio = AccountInfoDouble(ACCOUNT_EQUITY);
-   if(EstadoConta() >= 0 && patrimonio > 0 && (!GlobalVariableCheck(chave) || patrimonio > GlobalVariableGet(chave)))
-      GlobalVariableSet(chave, patrimonio);
-   return GlobalVariableCheck(chave) ? GlobalVariableGet(chave) : 0.0;
+   if(EstadoConta() >= 0 && !ContaMudou() && patrimonio > g_topo && patrimonio > 0)
+     {
+      bool gravar = g_topo <= 0 || patrimonio > g_topo * 1.001; // grava a cada 0,1% de topo novo
+      g_topo = patrimonio;
+      if(gravar)
+         GravarEstado();
+     }
+   return g_topo;
   }
 
 double QuedaPercent()
@@ -256,23 +354,39 @@ double QuedaPercent()
    return (patrimonio / topo - 1.0) * 100.0;
   }
 
-// a trava fica ate o usuario ligar 'Destravar'
+// a trava fica ate o usuario trocar o numero de 'Destravar'
 bool Travado()
   {
-   if(GlobalVariableCheck(Chave("TRAVA")))
+   CarregarEstado();
+   if(g_travado)
       return true;
-   if(EstadoConta() < 0 || !Sincronizado() || AccountInfoDouble(ACCOUNT_EQUITY) <= 0)
+   if(EstadoConta() < 0 || ContaMudou() || !Sincronizado() || AccountInfoDouble(ACCOUNT_EQUITY) <= 0)
       return false;
    double queda = QuedaPercent();
    if(queda > -InpQuedaMaxPercent)
       return false;
-   GlobalVariableSet(Chave("TRAVA"), (double)TimeTradeServer());
-   GlobalVariablesFlush();
+   g_travado = true;
+   GravarEstado();
    string texto = StringFormat("RD_Multi TRAVADO: o patrimonio caiu %.1f%% desde o topo. Nenhuma entrada nova.", -queda);
    Alert(texto);
    SendNotification(texto);
    Diario("TRAVA", "-", "-", 0.0, 0.0, 0.0, 0.0, 0.0, 0, texto);
    return true;
+  }
+
+// destravar so uma vez por numero novo, e so com a conta conectada e sincronizada
+void AplicarDestravar()
+  {
+   if(InpDestravar <= 0 || EstadoConta() < 0 || ContaMudou() || !Sincronizado() || AccountInfoDouble(ACCOUNT_EQUITY) <= 0)
+      return;
+   CarregarEstado();
+   if(g_destravar == InpDestravar)
+      return;
+   g_destravar = InpDestravar;
+   g_travado = false;
+   g_topo = AccountInfoDouble(ACCOUNT_EQUITY);
+   GravarEstado();
+   Print("RD MULTI: topo recomecado agora e trava retirada (codigo ", InpDestravar, ").");
   }
 
 // tres recusas seguidas param as entradas ate o dia seguinte
@@ -314,9 +428,15 @@ bool Liberado(const bool para_ordem, string &motivo, bool &temporario)
       temporario = true;
       return false;
      }
+   // a queda maxima e conferida antes de tudo, para travar mesmo com Algo Trading desligado ou PARAR
+   if(Travado())
+     {
+      motivo = StringFormat("TRAVADO: queda de %.0f%% do topo", InpQuedaMaxPercent);
+      return false;
+     }
    if(para_ordem)
      {
-      if(estado == 1 && !InpPermitirReal)
+      if(estado == 1 && !RealPermitida())
         {
          motivo = "conta REAL nao permitida nos parametros";
          return false;
@@ -342,12 +462,7 @@ bool Liberado(const bool para_ordem, string &motivo, bool &temporario)
       motivo = "arquivo PARAR presente";
       return false;
      }
-   if(Travado())
-     {
-      motivo = StringFormat("TRAVADO: queda de %.0f%% do topo", InpQuedaMaxPercent);
-      return false;
-     }
-   if(ResultadoDiaPercent() <= -InpPerdaDiaPercent)
+   if(PerdaDoDia())
      {
       motivo = "perda do dia no limite: volta amanha";
       return false;
@@ -385,7 +500,8 @@ bool Cotacao(const string nome, MqlTick &tick)
   {
    if(!SymbolInfoTick(nome, tick) || tick.ask <= 0 || tick.bid <= 0)
       return false;
-   return TimeTradeServer() - tick.time <= 600 && SessaoAberta(nome);
+   // no testador com "so precos de abertura" o tick e o da abertura da barra
+   return (Testador() || TimeTradeServer() - tick.time <= 600) && SessaoAberta(nome);
   }
 
 double Arredondar(const string nome, const double preco)
@@ -438,14 +554,14 @@ bool Excluido(const string nome)
    return false;
   }
 
-// grupo padrao: a pasta do ativo na corretora (ex.: Forex\Majors)
+// grupo padrao: a pasta do ativo na corretora (ex.: Forex\Majors); sem pasta, o tipo de calculo
 string GrupoPadrao(const string nome)
   {
    string caminho = SymbolInfoString(nome, SYMBOL_PATH);
    for(int k = StringLen(caminho) - 1; k > 0; k--)
       if(StringGetCharacter(caminho, k) == '\\')
          return StringSubstr(caminho, 0, k);
-   return caminho == "" ? "geral" : caminho;
+   return "geral " + IntegerToString(SymbolInfoInteger(nome, SYMBOL_TRADE_CALC_MODE));
   }
 
 string g_todos[];      // todos os ativos da corretora, para achar nomes alternativos
@@ -466,10 +582,14 @@ string Normalizar(const string nome)
    return limpo;
   }
 
+// existe na corretora, nao e ativo personalizado e aceita abrir posicao
 bool Existe(const string nome)
   {
    bool personalizado = false;
-   return StringLen(nome) > 0 && SymbolExist(nome, personalizado) && !personalizado;
+   if(StringLen(nome) == 0 || !SymbolExist(nome, personalizado) || personalizado)
+      return false;
+   long modo = SymbolInfoInteger(nome, SYMBOL_TRADE_MODE);
+   return modo != SYMBOL_TRADE_MODE_DISABLED && modo != SYMBOL_TRADE_MODE_CLOSEONLY;
   }
 
 void CarregarTodos()
@@ -582,7 +702,7 @@ void Adicionar(const string entrada)
       StringTrimRight(grupo);
       StringTrimRight(item);
      }
-   string nome = InpUsarObservacao ? item : AcharNome(item);
+   string nome = InpUsarObservacao ? (Existe(item) ? item : "") : AcharNome(item);
    if(nome == "")
      {
       g_nao_achados += (g_nao_achados == "" ? "" : ",") + item;
@@ -679,13 +799,18 @@ bool AtrWilder(const string nome, double &atr)
    return true;
   }
 
-bool Valor(const int handle, const int indice, double &valor)
+// valor do indicador na barra fechada, lido pela hora da barra; false enquanto o
+// indicador ainda nao calculou a barra nova (o sinal e lido de novo no proximo ciclo)
+bool Valor(const string nome, const int handle, double &valor)
   {
+   if(handle == INVALID_HANDLE || BarsCalculated(handle) < Bars(nome, InpTempo))
+      return false;
+   datetime t1 = iTime(nome, InpTempo, 1);
    double buf[];
-   if(handle == INVALID_HANDLE || CopyBuffer(handle, 0, indice, 1, buf) != 1)
+   if(t1 <= 0 || CopyBuffer(handle, 0, t1, 1, buf) != 1)
       return false;
    valor = buf[0];
-   return valor != EMPTY_VALUE && valor > 0;
+   return valor != EMPTY_VALUE;
   }
 
 // le o sinal da barra fechada; false se os dados ainda nao estao prontos
@@ -700,13 +825,13 @@ bool LerSinal(Ativo &a)
       return false;
    double fechamento = iClose(a.nome, InpTempo, 1);
    double lenta = 0.0;
-   if(fechamento <= 0 || !Valor(a.h_lenta, 1, lenta))
+   if(fechamento <= 0 || !Valor(a.nome, a.h_lenta, lenta) || lenta <= 0)
       return false;
    a.atr = atr;
    if(InpRegra == RD_REGRA_TENDENCIA)
      {
       double rapida = 0.0;
-      if(!Valor(a.h_rapida, 1, rapida))
+      if(!Valor(a.nome, a.h_rapida, rapida) || rapida <= 0)
          return false;
       int i_max = iHighest(a.nome, InpTempo, MODE_HIGH, InpRompimento, 2);
       int i_min = iLowest(a.nome, InpTempo, MODE_LOW, InpRompimento, 2);
@@ -730,12 +855,8 @@ bool LerSinal(Ativo &a)
    else
      {
       double rsi = 0.0;
-      if(a.h_rsi == INVALID_HANDLE)
+      if(!Valor(a.nome, a.h_rsi, rsi))
          return false;
-      double buf[];
-      if(CopyBuffer(a.h_rsi, 0, 1, 1, buf) != 1 || buf[0] == EMPTY_VALUE)
-         return false;
-      rsi = buf[0];
       if(rsi < InpRsiBaixo && fechamento > lenta)
         {
          a.sinal = 1;
@@ -750,31 +871,39 @@ bool LerSinal(Ativo &a)
    return true;
   }
 
+// marca do sinal desta barra: 1 enviado, 2 descartado, 3 registrado na sombra
+#define MARCA_ENVIADO    1.0
+#define MARCA_DESCARTADO 2.0
+#define MARCA_SOMBRA     3.0
+
 string ChaveSinal(const int i)
   {
-   return Chave("S_" + g_ativos[i].nome + "_" + IntegerToString((long)(g_ativos[i].barra / 60)));
+   return Chave("S" + Codigo(g_ativos[i].nome) + "_" + IntegerToString((long)(g_ativos[i].barra / 60)));
   }
 
-// ja entrou com o sinal desta barra (inclusive em outro reinicio)
-bool JaUsado(const int i)
+// o que ja foi feito com o sinal desta barra, inclusive antes de um reinicio: 0 nada, ou a marca
+int Usado(const int i)
   {
-   if(GlobalVariableCheck(ChaveSinal(i)))
-      return true;
+   string chave = ChaveSinal(i);
+   if(GlobalVariableCheck(chave))
+      return (int)GlobalVariableGet(chave);
    if(!HistorySelect(g_ativos[i].barra, TimeTradeServer() + 86400))
-      return true; // sem historico, nao entra
+      return (int)MARCA_ENVIADO; // sem historico, nao entra
    for(int k = HistoryDealsTotal() - 1; k >= 0; k--)
      {
       ulong negocio = HistoryDealGetTicket(k);
       if(negocio > 0 && HistoryDealGetInteger(negocio, DEAL_MAGIC) == InpMagic &&
          HistoryDealGetString(negocio, DEAL_SYMBOL) == g_ativos[i].nome &&
          HistoryDealGetInteger(negocio, DEAL_ENTRY) == DEAL_ENTRY_IN)
-         return true;
+         return (int)MARCA_ENVIADO;
      }
-   return false;
+   return 0;
   }
 
 void Descartar(const int i, const string motivo)
   {
+   if(g_ativos[i].barra > 0)
+      GlobalVariableSet(ChaveSinal(i), MARCA_DESCARTADO); // descartado nao volta depois de um reinicio
    g_ativos[i].estado = RD_DESCARTADO;
    g_ativos[i].motivo = motivo;
    Diario("DESCARTAR", g_ativos[i].nome, g_ativos[i].grupo, 0.0, 0.0, 0.0, 0.0, 0.0, 0,
@@ -808,10 +937,23 @@ void AtualizarSinais()
       g_ativos[i].espera_ate = 0;
       g_ativos[i].motivo = "";
       g_ativos[i].estado = g_ativos[i].sinal != 0 ? RD_PENDENTE : RD_NADA;
-      if(g_ativos[i].estado == RD_PENDENTE && JaUsado(i))
+      if(g_ativos[i].estado != RD_PENDENTE)
+         continue;
+      int marca = Usado(i);
+      if(marca == (int)MARCA_ENVIADO)
         {
          g_ativos[i].estado = RD_FEITO;
          g_ativos[i].motivo = "ja enviado";
+        }
+      else if(marca == (int)MARCA_DESCARTADO)
+        {
+         g_ativos[i].estado = RD_DESCARTADO;
+         g_ativos[i].motivo = "descartado antes";
+        }
+      else if(marca == (int)MARCA_SOMBRA)
+        {
+         g_ativos[i].estado = RD_FEITO;
+         g_ativos[i].motivo = "sombra: ja registrado";
         }
      }
   }
@@ -852,8 +994,10 @@ int MinhasNoGrupo(const string grupo)
      {
       if(PositionGetTicket(i) == 0 || PositionGetInteger(POSITION_MAGIC) != InpMagic)
          continue;
-      int k = IndiceDe(PositionGetString(POSITION_SYMBOL));
-      if(k >= 0 && g_ativos[k].grupo == grupo)
+      string nome = PositionGetString(POSITION_SYMBOL);
+      int k = IndiceDe(nome);
+      // posicao de um ativo que saiu das listas conta pelo grupo padrao dele
+      if((k >= 0 ? g_ativos[k].grupo : GrupoPadrao(nome)) == grupo)
          n++;
      }
    return n;
@@ -905,7 +1049,7 @@ bool PodeProteger()
    int estado = EstadoConta();
    if(!InpOperar || estado < 0 || ContaMudou() || !Hedging() || !Sincronizado())
       return false;
-   if(estado == 1 && !InpPermitirReal)
+   if(estado == 1 && !RealPermitida())
       return false;
    if(!Testador() && !TerminalInfoInteger(TERMINAL_TRADE_ALLOWED))
       return false;
@@ -927,7 +1071,7 @@ void GarantirStops()
       double volume = PositionGetDouble(POSITION_VOLUME);
       double tp = PositionGetDouble(POSITION_TP);
       MqlTick tick;
-      if(!Cotacao(nome, tick) || !PodeTentar(Chave("P_" + IntegerToString((long)ticket)), 300))
+      if(!Cotacao(nome, tick) || !PodeTentar(Chave("P" + Codigo(IntegerToString((long)ticket))), 300))
          continue;
       bool feito = false;
       double atr = 0.0;
@@ -952,6 +1096,8 @@ void GarantirStops()
      }
   }
 
+string Calcular(const int i, const MqlTick &tick, double &volume, double &sl, double &tp, double &risco, bool &espera);
+
 //+------------------------------------------------------------------+
 //| Calcula a entrada do ativo i. Retorno vazio: pode entrar.        |
 //| espera: o motivo e passageiro e o sinal continua pendente.       |
@@ -975,6 +1121,17 @@ string Planejar(const int i, MqlTick &tick, double &volume, double &sl, double &
       return "ativo sem stop ou alvo na ordem";
    if(MinhasNoGrupo(g_ativos[i].grupo) >= InpMaxPorGrupo)
       return "limite do grupo";
+   // os limites de capital primeiro, com o ultimo preco conhecido (vale com o mercado fechado):
+   // um sinal que nao cabe e descartado agora, nunca fica esperando o mercado abrir
+   if(!SymbolInfoTick(nome, tick) || tick.ask <= 0 || tick.bid <= 0)
+     {
+      espera = true;
+      return "sem cotacao";
+     }
+   string porque = Calcular(i, tick, volume, sl, tp, risco, espera);
+   if(porque != "")
+      return porque;
+   // so depois o que e passageiro
    if(!Cotacao(nome, tick))
      {
       espera = true;
@@ -985,23 +1142,38 @@ string Planejar(const int i, MqlTick &tick, double &volume, double &sl, double &
       espera = true;
       return "em espera";
      }
-   double distancia = InpStopAtr * g_ativos[i].atr;
-   if(distancia <= 0)
-      return "ATR invalido";
-   if(tick.ask - tick.bid > distancia * InpMaxSpreadStop / 100.0)
+   if(tick.ask - tick.bid > InpStopAtr * g_ativos[i].atr * InpMaxSpreadStop / 100.0)
      {
       espera = true;
       return "spread alto";
      }
+   // de novo com o preco de agora, que e o da ordem
+   porque = Calcular(i, tick, volume, sl, tp, risco, espera);
+   if(porque != "")
+      return porque;
+   double minimo = (double)SymbolInfoInteger(nome, SYMBOL_TRADE_STOPS_LEVEL) * SymbolInfoDouble(nome, SYMBOL_POINT);
+   if((lado > 0 && (tick.bid - sl < minimo || tp - tick.bid < minimo)) ||
+      (lado < 0 && (sl - tick.ask < minimo || tick.ask - tp < minimo)))
+      return "stop perto demais";
+   return "";
+  }
+
+//+------------------------------------------------------------------+
+//| Lote, stop, alvo e risco a partir do tick; confere o lote minimo,|
+//| o risco somado e a margem. Retorno vazio: cabe nos limites.      |
+//+------------------------------------------------------------------+
+string Calcular(const int i, const MqlTick &tick, double &volume, double &sl, double &tp, double &risco, bool &espera)
+  {
+   string nome = g_ativos[i].nome;
+   int lado = g_ativos[i].sinal;
+   double distancia = InpStopAtr * g_ativos[i].atr;
+   if(distancia <= 0)
+      return "ATR invalido";
    double entrada = lado > 0 ? tick.ask : tick.bid;
    sl = Arredondar(nome, lado > 0 ? entrada - distancia : entrada + distancia);
    tp = Arredondar(nome, lado > 0 ? entrada + InpAlvoR * distancia : entrada - InpAlvoR * distancia);
    if(sl <= 0 || tp <= 0)
       return "stop invalido";
-   double minimo = (double)SymbolInfoInteger(nome, SYMBOL_TRADE_STOPS_LEVEL) * SymbolInfoDouble(nome, SYMBOL_POINT);
-   if((lado > 0 && (tick.bid - sl < minimo || tp - tick.bid < minimo)) ||
-      (lado < 0 && (sl - tick.ask < minimo || tick.ask - tp < minimo)))
-      return "stop perto demais";
    // perda de 1 lote ate o stop, na moeda da conta
    ENUM_ORDER_TYPE tipo = lado > 0 ? ORDER_TYPE_BUY : ORDER_TYPE_SELL;
    double resultado = 0.0;
@@ -1042,14 +1214,18 @@ string Planejar(const int i, MqlTick &tick, double &volume, double &sl, double &
    return "";
   }
 
-void Enviar(const int i, const MqlTick &tick, const double volume, const double sl, const double tp, const double risco)
+// true se uma ordem foi enviada a corretora neste ciclo
+bool Enviar(const int i, const MqlTick &tick, const double volume, const double sl, const double tp, const double risco)
   {
    string nome = g_ativos[i].nome;
    int lado = g_ativos[i].sinal;
    double entrada = lado > 0 ? tick.ask : tick.bid;
    // marcado antes de enviar: uma queda ou reinicio nunca envia duas vezes
-   if(GlobalVariableSet(ChaveSinal(i), 1.0) == 0)
-      return;
+   if(GlobalVariableSet(ChaveSinal(i), MARCA_ENVIADO) == 0)
+     {
+      Descartar(i, "nao consegui marcar o sinal");
+      return false;
+     }
    GlobalVariablesFlush();
    g_trade.SetTypeFillingBySymbol(nome);
    string comentario = InpRegra == RD_REGRA_TENDENCIA ? "RDM tendencia" : "RDM reversao";
@@ -1061,10 +1237,18 @@ void Enviar(const int i, const MqlTick &tick, const double volume, const double 
    g_ultimo_codigo = codigo;
    if(codigo == TRADE_RETCODE_MARKET_CLOSED || codigo == TRADE_RETCODE_CONNECTION)
      {
-      // nada foi enviado: devolve a vez e espera 15 minutos
+      // nada foi executado: devolve a vez e espera 15 minutos
       GlobalVariableDel(ChaveSinal(i));
       g_ativos[i].espera_ate = TimeLocal() + 900;
       g_ativos[i].motivo = "mercado fechado na ordem";
+     }
+   else if(codigo == TRADE_RETCODE_REQUOTE || codigo == TRADE_RETCODE_PRICE_CHANGED ||
+           codigo == TRADE_RETCODE_PRICE_OFF || codigo == TRADE_RETCODE_TOO_MANY_REQUESTS)
+     {
+      // preco mudou ou servidor ocupado: nada executado, tenta de novo em 1 minuto, sem contar como recusa
+      GlobalVariableDel(ChaveSinal(i));
+      g_ativos[i].espera_ate = TimeLocal() + 60;
+      g_ativos[i].motivo = "preco mudou, tenta de novo";
      }
    else if(codigo == TRADE_RETCODE_DONE || codigo == TRADE_RETCODE_DONE_PARTIAL || codigo == TRADE_RETCODE_PLACED)
      {
@@ -1085,6 +1269,17 @@ void Enviar(const int i, const MqlTick &tick, const double volume, const double 
      }
    Diario(lado > 0 ? "COMPRAR" : "VENDER", nome, g_ativos[i].grupo, volume, entrada, sl, tp, risco, codigo,
           g_ativos[i].motivo);
+   return true;
+  }
+
+// primeira negociacao do ativo desde a abertura da barra do sinal, pelo M1: o prazo do sinal
+// conta dali, mesmo depois de um reinicio ou de o terminal ficar desligado; 0 se ainda nao houve
+datetime PrimeiraNegociacao(const string nome, const datetime desde)
+  {
+   MqlRates m[];
+   if(CopyRates(nome, PERIOD_M1, desde, TimeTradeServer(), m) <= 0)
+      return 0;
+   return m[0].time;
   }
 
 //+------------------------------------------------------------------+
@@ -1123,9 +1318,15 @@ void Abrir()
       int i = ordem[k];
       MqlTick tick;
       ZeroMemory(tick);
-      // o prazo conta a partir da primeira vez que o mercado abre depois do sinal
-      if(g_ativos[i].aberto_desde == 0 && Cotacao(g_ativos[i].nome, tick))
-         g_ativos[i].aberto_desde = TimeTradeServer();
+      // o prazo conta a partir da primeira negociacao depois do sinal
+      if(g_ativos[i].aberto_desde == 0)
+        {
+         datetime primeira = PrimeiraNegociacao(g_ativos[i].nome, g_ativos[i].barra);
+         if(primeira > 0)
+            g_ativos[i].aberto_desde = primeira;
+         else if(Cotacao(g_ativos[i].nome, tick))
+            g_ativos[i].aberto_desde = TimeTradeServer();
+        }
       if(g_ativos[i].aberto_desde > 0 &&
          TimeTradeServer() - g_ativos[i].aberto_desde > (long)InpValidadeHoras * 3600)
         {
@@ -1146,14 +1347,15 @@ void Abrir()
       if(sombra)
         {
          int lado = g_ativos[i].sinal;
+         GlobalVariableSet(ChaveSinal(i), MARCA_SOMBRA); // um reinicio nao registra de novo
          g_ativos[i].estado = RD_FEITO;
          g_ativos[i].motivo = "sombra: entraria";
          Diario(lado > 0 ? "SOMBRA_COMPRA" : "SOMBRA_VENDA", g_ativos[i].nome, g_ativos[i].grupo, volume,
                 lado > 0 ? tick.ask : tick.bid, sl, tp, risco, 0, "ordens desligadas; nao soma outras sombras");
          continue;
         }
-      Enviar(i, tick, volume, sl, tp, risco);
-      return;
+      if(Enviar(i, tick, volume, sl, tp, risco))
+         return; // uma ordem por ciclo
      }
   }
 
@@ -1199,7 +1401,7 @@ void Painel()
    int estado = EstadoConta();
    string conta = Testador() ? "TESTE" : estado == 0 ? "DEMO" : estado == 1 ? "REAL" : "sem conexao";
    int l = 0;
-   Linha(l++, "RD MULTI 1.01  |  conta " + conta + "  |  regra " +
+   Linha(l++, "RD MULTI 1.02  |  conta " + conta + "  |  regra " +
          (InpRegra == RD_REGRA_TENDENCIA ? "tendencia" : "reversao"), clrGoldenrod);
    if(!livre)
       Linha(l++, "ORDENS PARADAS: " + motivo, clrOrange);
@@ -1281,7 +1483,7 @@ void Painel()
    if(mostrados == 0)
       Linha(l++, "nenhum sinal nesta barra", clrGray);
    Linha(l++, "Regras em teste na demo: sem vantagem comprovada", clrGray);
-   Linha(l++, "Parar: crie o arquivo Common\\Files\\" + InpArquivoParar, clrGray);
+   Linha(l++, "Parar: crie Common\\Files\\RD\\PARAR (para os dois robos)", clrGray);
    for(int i = l; i < g_linhas_painel; i++)
       ObjectDelete(0, PREFIXO_OBJ + "L" + IntegerToString(i));
    g_linhas_painel = l;
@@ -1301,9 +1503,14 @@ int OnInit()
       InpRsiPeriodo < 2 || InpRsiPeriodo > 50 || InpRsiBaixo <= 0.0 || InpRsiAlto >= 100.0 ||
       InpRsiBaixo >= InpRsiAlto || InpValidadeHoras < 1 || InpValidadeHoras > 24 || InpMaxPorGrupo < 1 ||
       InpMaxPorGrupo > 20 || InpMaxSpreadStop <= 0.0 || InpMaxSpreadStop > 100.0 || InpSegundos < 10 ||
-      InpSegundos > (Testador() ? 3600 : 60) || InpMagic <= 0)
+      InpSegundos > (Testador() ? 3600 : 60) || InpMagic <= 0 || InpContaReal < 0 || InpDestravar < 0)
      {
       Alert("RD_Multi: parametro fora do limite.");
+      return INIT_PARAMETERS_INCORRECT;
+     }
+   if(InpUsarObservacao && Testador())
+     {
+      Alert("RD_Multi: no testador use as listas de ativos, nao a Observacao do Mercado.");
       return INIT_PARAMETERS_INCORRECT;
      }
    // um unico RD_Multi neste computador: o arquivo fica aberto sem compartilhar
@@ -1323,7 +1530,7 @@ int OnInit()
    g_recusas = 0;
    g_dia_recusas = "";
    g_ultimo_codigo = 0;
-   g_zerar = InpZerarTopo;
+   g_estado_login = 0;
    g_trade.SetExpertMagicNumber((ulong)InpMagic);
    g_trade.SetDeviationInPoints(50);
    CarregarAtivos();
@@ -1341,10 +1548,10 @@ int OnInit()
    AtualizarConexao();
    if(EstadoConta() == 1)
      {
-      if(InpOperar && InpPermitirReal)
+      if(InpOperar && RealPermitida())
          Alert("RD_Multi vai operar em conta REAL.");
       else
-         Print("RD MULTI: conta REAL; ordens so com 'Enviar ordens' e 'Permitir conta REAL' ligados.");
+         Print("RD MULTI: conta REAL; ordens so com 'Permitir conta REAL' ligado e o numero desta conta nos parametros.");
      }
    Painel();
    Print("RD MULTI iniciado. ", InpOperar ? "Ordens ligadas" : "Modo sombra (ordens desligadas)", " nos parametros.");
@@ -1354,13 +1561,7 @@ int OnInit()
 void OnTimer()
   {
    AtualizarConexao();
-   if(g_zerar && EstadoConta() >= 0 && !ContaMudou() && AccountInfoDouble(ACCOUNT_EQUITY) > 0)
-     {
-      GlobalVariableDel(Chave("TRAVA"));
-      GlobalVariableSet(Chave("TOPO"), AccountInfoDouble(ACCOUNT_EQUITY));
-      g_zerar = false;
-      Print("RD MULTI: topo recomecado agora e trava retirada.");
-     }
+   AplicarDestravar();
    AtualizarSinais();
    GarantirStops();
    Abrir();

@@ -1,6 +1,6 @@
 # RD_Multi: robô multi-mercado para MetaTrader 5
 
-Versão 1.00. Opera moedas, índices, energia, metais, cripto e ações. Calcula o lote de cada operação pelo risco.
+Versão 1.02. Opera moedas, índices, energia, metais, cripto e ações. Calcula o lote de cada operação pelo risco.
 
 ## O que ele faz
 - **Leitura do sinal:** a cada barra diária nova, lê o sinal de cada ativo das listas, pela regra de tendência ou pela de reversão.
@@ -10,9 +10,12 @@ Versão 1.00. Opera moedas, índices, energia, metais, cripto e ações. Calcula
   - o risco somado das posições abertas fica em até 10% da base, o que dá umas 5 operações;
   - a margem usada fica em até 30% do patrimônio;
   - no máximo 2 posições por grupo e 1 por ativo.
-- **Descarte:** um sinal que não cabe nos limites é descartado e não fica na fila. Só entram leituras novas.
-- **Travas:** se perder 4% no dia, não abre nada até o dia seguinte. Se cair 15% desde o topo, trava.
-- **Conta real:** só opera com o interruptor "Permitir conta REAL" ligado. Na demo, opera direto.
+- **Descarte:** um sinal que não cabe nos limites é descartado e não fica na fila. Só entram leituras novas. Um sinal descartado não volta depois que o MT5 reinicia.
+- **Prazo:** um sinal vale por 4 horas a partir da primeira negociação do dia. Se o robô for ligado depois disso, ele espera a próxima leitura.
+- **Travas:**
+  - se perder 4% no dia, não abre nada até o dia seguinte, mesmo que o resultado melhore;
+  - se cair 15% desde o topo, trava, e a trava fica gravada em arquivo.
+- **Conta real:** precisa do interruptor "Permitir conta REAL" ligado e do número da conta digitado nos parâmetros. Na demo, opera direto.
 - **Ouro:** fica de fora de propósito, pelo parâmetro "Nunca opera ativos com estes trechos no nome".
 
 ## Instalar (uma vez)
@@ -36,7 +39,7 @@ Versão 1.00. Opera moedas, índices, energia, metais, cripto e ações. Calcula
 
 ## Parar
 - Desligue o botão **Algo Trading**, ou
-- crie um arquivo chamado `PARAR_MULTI` na pasta comum do MetaTrader, em `Common\Files\RD`.
+- crie um arquivo chamado `PARAR` na pasta comum do MetaTrader, em `Common\Files\RD`. Ele para este robô e o RD_Demo de uma vez. O arquivo `PARAR_MULTI` para só este robô.
 
 Nos dois casos, as posições abertas continuam com stop e alvo.
 
@@ -45,12 +48,14 @@ Nos dois casos, as posições abertas continuam com stop e alvo.
 |---|---|---|
 | Enviar ordens | sim | Desligado, ele só registra o que faria |
 | Permitir conta REAL | não | Libera ordens em conta real |
+| Número da conta REAL | 0 | O número da conta real liberada. Sem ele, a conta real não opera |
 | Base | 80% | Parte do patrimônio usada no cálculo do risco |
 | Risco por operação | 2% | Percentual da base |
 | Risco somado | 10% | Percentual da base, somando todas as posições abertas |
 | Margem máxima | 30% | Percentual do patrimônio |
 | Perda no dia | 4% | Para as entradas até o dia seguinte |
-| Queda desde o topo | 15% | Trava o robô. Para destravar, ligue "Destravar" uma vez |
+| Queda desde o topo | 15% | Trava o robô |
+| Destravar | 0 | Para destravar, troque por um número novo (1, depois 2...). Cada número novo vale uma vez |
 | Stop | 2 x ATR | Distância do stop |
 | Alvo | 1 x o stop | 1 para 1 |
 | Regra de entrada | tendência | A outra opção é reversão |

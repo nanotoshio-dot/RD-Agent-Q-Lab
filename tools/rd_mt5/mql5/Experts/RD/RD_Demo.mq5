@@ -10,7 +10,7 @@
 
 #include <Trade\Trade.mqh>
 
-input bool   InpOperarDemo       = false;               // Enviar ordens (somente conta DEMO)
+input bool   InpOperarDemo       = true;                // Enviar ordens (somente conta DEMO)
 input string InpArquivoSinais    = "RD\\rd_sinais.csv"; // Arquivo de sinais (pasta comum)
 input string InpArquivoDiario    = "RD\\rd_ordens.csv"; // Diario de ordens (pasta comum)
 input string InpArquivoParar     = "RD\\PARAR";         // Se este arquivo existir, nao envia ordens

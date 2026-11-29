@@ -18,7 +18,7 @@
 | `auto_atualizar.sh` | Daily job: rebuilds the US data, audits it, swaps it in, publishes the ranking |
 | `auditar_dados.py` | The gate that decides whether rebuilt data may replace the data in use |
 | `mql5/Experts/RD/RD_Sombra.mq5` | Records what it would buy; it has no order code |
-| `mql5/Experts/RD/RD_Demo.mq5` | Sends orders on a demo hedging account in USD, off until switched on |
+| `mql5/Experts/RD/RD_Demo.mq5` | Sends orders on a demo hedging account in USD (on by default; it refuses other accounts) |
 | `tests/teste_auto.sh` | Tests the daily job with a fake builder in a temporary folder (about 1 minute) |
 
 Runs in WSL2 with MetaTrader 5 on Windows. Messages are in Portuguese.
@@ -37,7 +37,7 @@ Runs in WSL2 with MetaTrader 5 on Windows. Messages are in Portuguese.
 3. Publish a ranking: `tools/rd_mt5/atualizar_sinais.sh`.
 4. Attach one expert to any chart of a **demo** account.
    - `RD_Sombra` only writes `Common\Files\RD\rd_diario.csv`.
-   - `RD_Demo` shows a panel. It sends orders only with *Enviar ordens* (`InpOperarDemo`) set to true and algo
+   - `RD_Demo` shows a panel. It sends orders with *Enviar ordens* (`InpOperarDemo`, true by default) and algo
      trading allowed. Defaults: minimum lot, 20% stop (the calibration's choice; it was 10%), at most 5 positions and
      10 buys a day, each position at most
      50% and all positions at most 100% of equity, close a position after 10 days or when its ticker leaves the

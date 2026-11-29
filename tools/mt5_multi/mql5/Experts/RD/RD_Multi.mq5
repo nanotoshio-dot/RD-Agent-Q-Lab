@@ -7,7 +7,7 @@
 //| Rode em um unico computador.                                     |
 //+------------------------------------------------------------------+
 #property copyright "RD-Agent-Q-Lab"
-#property version   "1.02"
+#property version   "1.03"
 #property description "Multi-mercado. Lote pelo risco, stop e alvo 1 para 1, limites de risco somado, margem, grupo, perda do dia e queda do topo."
 #property description "Conta real so com 'Permitir conta REAL' e o numero da conta nos parametros. Regras de entrada em teste: nenhuma vantagem demonstrada."
 
@@ -15,8 +15,9 @@
 
 enum ENUM_RD_REGRA
   {
-   RD_REGRA_TENDENCIA = 0, // Tendencia: rompimento a favor das medias
-   RD_REGRA_REVERSAO  = 1  // Reversao: RSI curto extremo a favor da media longa
+   RD_REGRA_TENDENCIA = 0, // Tendencia: rompimento a favor das medias (nao passou no teste)
+   RD_REGRA_REVERSAO  = 1, // Reversao: RSI curto extremo a favor da media longa (nao passou no teste)
+   RD_REGRA_RANKING   = 2  // Sinais do RD: ranking calibrado das acoes dos EUA
   };
 
 input group "Ordens e conta"
@@ -42,7 +43,7 @@ input double InpStopAtr           = 2.0;   // Stop: N x ATR
 input double InpAlvoR             = 1.0;   // Alvo: N x a distancia do stop (1 = 1 para 1)
 
 input group "Entrada"
-input ENUM_RD_REGRA   InpRegra    = RD_REGRA_TENDENCIA; // Regra de entrada
+input ENUM_RD_REGRA   InpRegra    = RD_REGRA_RANKING;   // Regra de entrada
 input ENUM_TIMEFRAMES InpTempo    = PERIOD_D1;          // Tempo grafico dos sinais
 input bool   InpVender            = true;  // Permitir vendas
 input int    InpRompimento        = 20;    // Tendencia: rompimento de N barras
@@ -52,6 +53,18 @@ input int    InpRsiPeriodo        = 2;     // Reversao: periodo do RSI
 input double InpRsiBaixo          = 10.0;  // Reversao: compra com RSI abaixo de
 input double InpRsiAlto           = 90.0;  // Reversao: vende com RSI acima de
 input int    InpValidadeHoras     = 4;     // Sinal vale N horas de mercado aberto; depois e descartado
+
+input group "Sinais do RD (regra 'Sinais do RD'; como no teste da calibracao)"
+input string InpArquivoSinais     = "RD\\rd_sinais.csv"; // Arquivo do ranking (pasta comum)
+input string InpMercadoSinais     = "us-sp500";          // Mercado aceito no arquivo
+input int    InpMaxIdadeSinal     = 7;     // Ignora rankings com mais de N dias
+input int    InpRkMaxPosicoes     = 5;     // Maximo de posicoes (o teste usou 5)
+input int    InpRkMaxComprasDia   = 10;    // Maximo de compras por dia (o teste usou 10)
+input double InpRkStopPercent     = 20.0;  // Stop abaixo da compra, em % (o teste usou 20)
+input int    InpRkDias            = 10;    // Fecha a posicao depois de N dias (o teste usou 10)
+input bool   InpRkSairDaLista     = true;  // Fecha quando a acao sai do ranking (como no teste)
+input double InpRkAlvoR           = 0.0;   // Alvo em multiplos do stop; 0 = sem alvo (como no teste)
+input long   InpAdotarMagic       = 7720261; // Tambem fecha as posicoes deste identificador (o do RD_Demo); 0 = nenhum
 
 input group "Ativos (nomes da corretora; ATIVO@grupo define o grupo)"
 input bool   InpUsarObservacao    = false; // Usar todos os ativos da Observacao do Mercado em vez das listas
@@ -111,6 +124,21 @@ bool     g_travado = false;  // queda maxima atingida; guardado em arquivo por c
 int      g_destravar = 0;    // ultimo codigo de destravar ja aplicado
 long     g_estado_login = 0; // conta cujo estado esta carregado
 CTrade   g_trade;
+
+#define MAX_RANKING 100
+struct Sinal
+  {
+   string            ticker;
+   string            nome;   // nome na corretora; vazio se nao achado
+   string            motivo; // situacao para o painel
+  };
+Sinal    g_rk[];             // ranking do RD (regra 'Sinais do RD')
+int      g_rk_n = 0;
+string   g_rk_data = "";
+datetime g_rk_quando = 0;
+string   g_rk_conteudo = "";
+string   g_rk_erro = "";
+string   g_rk_estado = "";   // por que nao compra agora, para o painel
 
 //+------------------------------------------------------------------+
 //| Conta                                                            |
@@ -1075,9 +1103,10 @@ void GarantirStops()
          continue;
       bool feito = false;
       double atr = 0.0;
-      if(AtrWilder(nome, atr))
+      bool por_ranking = InpRegra == RD_REGRA_RANKING && compra; // na regra do ranking, o stop e em % da compra
+      if(por_ranking || AtrWilder(nome, atr))
         {
-         double distancia = InpStopAtr * atr;
+         double distancia = por_ranking ? abertura * InpRkStopPercent / 100.0 : InpStopAtr * atr;
          double sl = Arredondar(nome, compra ? abertura - distancia : abertura + distancia);
          bool valido = compra ? sl < tick.bid : sl > tick.ask;
          if(valido && g_trade.PositionModify(ticket, sl, tp) && g_trade.ResultRetcode() == TRADE_RETCODE_DONE)
@@ -1360,6 +1389,421 @@ void Abrir()
   }
 
 //+------------------------------------------------------------------+
+//| Regra 'Sinais do RD': le o ranking calibrado que o Linux grava   |
+//| todo dia e opera como no teste: compra na ordem da lista ate 5   |
+//| posicoes, stop de 20%, fecha em 10 dias ou quando sai da lista.  |
+//| O lote e calculado pelo risco, com os limites e travas do robo.  |
+//+------------------------------------------------------------------+
+// acao cotada em USD: nunca um par de moedas
+bool AcaoDosEUA(const string nome)
+  {
+   ENUM_SYMBOL_CALC_MODE modo = (ENUM_SYMBOL_CALC_MODE)SymbolInfoInteger(nome, SYMBOL_TRADE_CALC_MODE);
+   if(modo == SYMBOL_CALC_MODE_FOREX || modo == SYMBOL_CALC_MODE_FOREX_NO_LEVERAGE)
+      return false;
+   return SymbolInfoString(nome, SYMBOL_CURRENCY_PROFIT) == "USD";
+  }
+
+void ResolverRanking()
+  {
+   if(ArraySize(g_todos) == 0)
+      CarregarTodos();
+   for(int j = 0; j < g_rk_n; j++)
+     {
+      if(g_rk[j].nome != "")
+         continue;
+      string nome = AcharNome(g_rk[j].ticker);
+      if(nome != "" && AcaoDosEUA(nome) && !Excluido(nome))
+        {
+         g_rk[j].nome = nome;
+         SymbolSelect(nome, true);
+         g_rk[j].motivo = "";
+        }
+      else
+         g_rk[j].motivo = "nao existe na corretora";
+     }
+  }
+
+// so um arquivo completo, do mercado certo e nao mais antigo substitui o anterior
+void CarregarRanking()
+  {
+   int arquivo = FileOpen(InpArquivoSinais, FILE_READ | FILE_TXT | FILE_ANSI | FILE_COMMON | FILE_SHARE_READ);
+   if(arquivo == INVALID_HANDLE)
+     {
+      g_rk_erro = "arquivo do ranking nao encontrado";
+      return;
+     }
+   string linhas[];
+   int n = 0;
+   string conteudo = "";
+   while(!FileIsEnding(arquivo) && n <= MAX_RANKING + 1)
+     {
+      string linha = FileReadString(arquivo);
+      if(StringLen(linha) == 0)
+         continue;
+      ArrayResize(linhas, n + 1);
+      linhas[n++] = linha;
+      conteudo += linha + ";";
+     }
+   FileClose(arquivo);
+   if(conteudo == g_rk_conteudo)
+     {
+      g_rk_erro = "";
+      return;
+     }
+   int total = n - 1;
+   if(total < 1 || total > MAX_RANKING || StringFind(linhas[0], "data_sinal,mercado,") != 0)
+     {
+      g_rk_erro = "ranking vazio, longo ou sem cabecalho";
+      return;
+     }
+   Sinal novos[];
+   ArrayResize(novos, total);
+   string data = "";
+   for(int i = 1; i <= total; i++)
+     {
+      string campo[];
+      if(StringSplit(linhas[i], ',', campo) < 7 || StringLen(campo[0]) != 10 || StringLen(campo[3]) == 0 ||
+         campo[1] != InpMercadoSinais || campo[2] != IntegerToString(i) || campo[6] != IntegerToString(total))
+        {
+         g_rk_erro = "ranking incompleto ou invalido";
+         return;
+        }
+      if(data == "")
+         data = campo[0];
+      if(campo[0] != data)
+        {
+         g_rk_erro = "datas diferentes no ranking";
+         return;
+        }
+      for(int k = 0; k < i - 1; k++)
+         if(novos[k].ticker == campo[3])
+           {
+            g_rk_erro = "acao repetida no ranking";
+            return;
+           }
+      novos[i - 1].ticker = campo[3];
+      novos[i - 1].nome = "";
+      novos[i - 1].motivo = "";
+     }
+   string com_pontos = data;
+   StringReplace(com_pontos, "-", ".");
+   datetime quando = StringToTime(com_pontos);
+   if(TimeToString(quando, TIME_DATE) != com_pontos || quando > TimeLocal())
+     {
+      g_rk_erro = "data invalida no ranking";
+      return;
+     }
+   if(g_rk_quando > 0 && quando < g_rk_quando)
+     {
+      g_rk_erro = "ranking mais antigo que o atual";
+      return;
+     }
+   ArrayResize(g_rk, total);
+   for(int i = 0; i < total; i++)
+      g_rk[i] = novos[i];
+   g_rk_n = total;
+   g_rk_data = data;
+   g_rk_quando = quando;
+   g_rk_conteudo = conteudo;
+   g_rk_erro = "";
+   ResolverRanking();
+   Print("RD MULTI: ranking de ", data, " com ", total, " acoes carregado");
+  }
+
+int IdadeRanking()
+  {
+   return g_rk_quando <= 0 ? 9999 : (int)((TimeLocal() - g_rk_quando) / 86400);
+  }
+
+bool RankingValido(string &motivo)
+  {
+   if(g_rk_erro != "")
+      motivo = g_rk_erro;
+   else if(g_rk_n == 0)
+      motivo = "sem ranking";
+   else if(IdadeRanking() > InpMaxIdadeSinal)
+      motivo = "ranking vencido: o Linux nao atualizou";
+   else
+     {
+      motivo = "";
+      return true;
+     }
+   return false;
+  }
+
+// a acao da posicao (nome na corretora) esta no ranking atual?
+bool NaLista(const string nome)
+  {
+   string n = Normalizar(nome);
+   for(int j = 0; j < g_rk_n; j++)
+     {
+      if(g_rk[j].nome == nome)
+         return true;
+      string t = Normalizar(g_rk[j].ticker);
+      if(n == t || n == t + "US" || n == t + "NAS" || n == t + "NYSE")
+         return true;
+     }
+   return false;
+  }
+
+// posicao deste robo ou adotada (as do RD_Demo, que este robo substitui)
+bool MinhaOuAdotada(const long magic)
+  {
+   return magic == InpMagic || (InpAdotarMagic > 0 && magic == InpAdotarMagic);
+  }
+
+// posicoes em acoes deste robo e as adotadas (contam no maximo de posicoes)
+int PosicoesRanking()
+  {
+   int n = 0;
+   for(int i = PositionsTotal() - 1; i >= 0; i--)
+      if(PositionGetTicket(i) > 0 && MinhaOuAdotada(PositionGetInteger(POSITION_MAGIC)) &&
+         AcaoDosEUA(PositionGetString(POSITION_SYMBOL)))
+         n++;
+   return n;
+  }
+
+string ChaveCompras()
+  {
+   return Chave("C" + IntegerToString((long)(StringToTime(Hoje()) / 86400)));
+  }
+
+// compras de hoje: o maior entre o contador e o historico da conta
+int ComprasHoje()
+  {
+   int contador = GlobalVariableCheck(ChaveCompras()) ? (int)GlobalVariableGet(ChaveCompras()) : 0;
+   int historico = 0;
+   if(HistorySelect(StringToTime(Hoje()), TimeTradeServer() + 86400))
+      for(int i = HistoryDealsTotal() - 1; i >= 0; i--)
+        {
+         ulong negocio = HistoryDealGetTicket(i);
+         if(negocio > 0 && HistoryDealGetInteger(negocio, DEAL_MAGIC) == InpMagic &&
+            HistoryDealGetInteger(negocio, DEAL_ENTRY) == DEAL_ENTRY_IN)
+            historico++;
+        }
+   return contador > historico ? contador : historico;
+  }
+
+string ChaveRanking(const int j)
+  {
+   return Chave("R" + Codigo(g_rk[j].ticker) + "_" + IntegerToString((long)(g_rk_quando / 86400)));
+  }
+
+// ja comprada com este ranking (inclusive antes de um reinicio): depois de um stop nao recompra
+bool UsadaNoRanking(const int j)
+  {
+   if(GlobalVariableCheck(ChaveRanking(j)))
+      return true;
+   if(!HistorySelect(g_rk_quando, TimeTradeServer() + 86400))
+      return true; // sem historico, nao compra
+   for(int k = HistoryDealsTotal() - 1; k >= 0; k--)
+     {
+      ulong negocio = HistoryDealGetTicket(k);
+      if(negocio > 0 && HistoryDealGetInteger(negocio, DEAL_MAGIC) == InpMagic &&
+         HistoryDealGetString(negocio, DEAL_SYMBOL) == g_rk[j].nome)
+         return true;
+     }
+   return false;
+  }
+
+// fecha por prazo sempre; por sair da lista so com um ranking valido
+void FecharRanking()
+  {
+   if(!PodeProteger() || Pausado())
+      return;
+   string porque;
+   bool lista = RankingValido(porque);
+   for(int i = PositionsTotal() - 1; i >= 0; i--)
+     {
+      ulong ticket = PositionGetTicket(i);
+      if(ticket == 0 || !MinhaOuAdotada(PositionGetInteger(POSITION_MAGIC)))
+         continue;
+      string nome = PositionGetString(POSITION_SYMBOL);
+      if(!AcaoDosEUA(nome))
+         continue; // posicoes de outras regras ficam com o stop e o alvo delas
+      long dias = (long)(TimeTradeServer() - (datetime)PositionGetInteger(POSITION_TIME)) / 86400;
+      bool venceu = dias >= InpRkDias;
+      bool saiu = InpRkSairDaLista && lista && !NaLista(nome);
+      if(!venceu && !saiu)
+         continue;
+      MqlTick tick;
+      if(!Cotacao(nome, tick) || !PodeTentar(Chave("F" + Codigo(IntegerToString((long)ticket))), 300))
+         continue;
+      double volume = PositionGetDouble(POSITION_VOLUME);
+      g_trade.SetTypeFillingBySymbol(nome);
+      g_trade.PositionClose(ticket);
+      Diario("FECHAR", nome, "ranking", volume, tick.bid, 0.0, 0.0, 0.0, g_trade.ResultRetcode(),
+             venceu ? StringFormat("prazo de %d dias", InpRkDias) : "saiu do ranking");
+     }
+  }
+
+// stop, alvo e lote de uma compra pelo ranking; vazio se cabe nos limites
+string PlanejarRanking(const int j, const MqlTick &tick, double &volume, double &sl, double &tp, double &risco)
+  {
+   string nome = g_rk[j].nome;
+   long modo = SymbolInfoInteger(nome, SYMBOL_TRADE_MODE);
+   if(modo != SYMBOL_TRADE_MODE_FULL && modo != SYMBOL_TRADE_MODE_LONGONLY)
+      return "compra bloqueada no ativo";
+   if((SymbolInfoInteger(nome, SYMBOL_ORDER_MODE) & SYMBOL_ORDER_SL) == 0)
+      return "ativo sem stop na ordem";
+   double distancia = tick.ask * InpRkStopPercent / 100.0;
+   if(tick.ask - tick.bid > distancia * InpMaxSpreadStop / 100.0)
+      return "spread alto";
+   sl = Arredondar(nome, tick.ask - distancia);
+   tp = InpRkAlvoR > 0 ? Arredondar(nome, tick.ask + InpRkAlvoR * distancia) : 0.0;
+   double minimo = (double)SymbolInfoInteger(nome, SYMBOL_TRADE_STOPS_LEVEL) * SymbolInfoDouble(nome, SYMBOL_POINT);
+   if(sl <= 0 || tick.bid - sl < minimo || (tp > 0 && tp - tick.bid < minimo))
+      return "stop invalido";
+   double resultado = 0.0;
+   if(!OrderCalcProfit(ORDER_TYPE_BUY, nome, 1.0, tick.ask, sl, resultado) || resultado >= 0)
+      return "sem calculo de risco";
+   double perda_lote = -resultado;
+   double patrimonio = AccountInfoDouble(ACCOUNT_EQUITY);
+   double base = patrimonio * InpBasePercent / 100.0;
+   double risco_max = base * InpRiscoPercent / 100.0;
+   double passo = SymbolInfoDouble(nome, SYMBOL_VOLUME_STEP);
+   double vmin = SymbolInfoDouble(nome, SYMBOL_VOLUME_MIN);
+   double vmax = SymbolInfoDouble(nome, SYMBOL_VOLUME_MAX);
+   if(passo <= 0 || vmin <= 0 || vmax <= 0 || risco_max <= 0)
+      return "volume invalido no ativo";
+   volume = MathFloor(risco_max / perda_lote / passo + 1e-9) * passo;
+   volume = MathMin(volume, vmax);
+   double limite = SymbolInfoDouble(nome, SYMBOL_VOLUME_LIMIT);
+   if(limite > 0)
+      volume = MathMin(volume, limite);
+   volume = NormalizeDouble(volume, CasasVolume(passo));
+   if(volume < vmin)
+      return "lote minimo arrisca mais que o limite";
+   risco = perda_lote * volume;
+   if(RiscoAberto(risco_max) + risco > base * InpRiscoTotalPercent / 100.0 + 1e-9)
+      return "limite de risco somado";
+   double margem = 0.0;
+   if(!OrderCalcMargin(ORDER_TYPE_BUY, nome, volume, tick.ask, margem))
+      return "sem calculo de margem";
+   if(AccountInfoDouble(ACCOUNT_MARGIN) + margem > patrimonio * InpMargemMaxPercent / 100.0 ||
+      margem > AccountInfoDouble(ACCOUNT_MARGIN_FREE))
+      return "limite de margem";
+   return "";
+  }
+
+void EnviarRanking(const int j, const MqlTick &tick, const double volume, const double sl, const double tp,
+                   const double risco)
+  {
+   string nome = g_rk[j].nome;
+   int antes = ComprasHoje();
+   // marcado antes de enviar: uma queda ou reinicio nunca compra duas vezes
+   if(GlobalVariableSet(ChaveRanking(j), 1.0) == 0 || GlobalVariableSet(ChaveCompras(), antes + 1) == 0)
+     {
+      g_rk[j].motivo = "nao consegui marcar a compra";
+      return;
+     }
+   GlobalVariablesFlush();
+   g_trade.SetTypeFillingBySymbol(nome);
+   g_trade.Buy(volume, nome, 0.0, sl, tp, "RDM ranking " + g_rk_data);
+   uint codigo = g_trade.ResultRetcode();
+   g_ultimo_codigo = codigo;
+   if(codigo == TRADE_RETCODE_MARKET_CLOSED || codigo == TRADE_RETCODE_CONNECTION || codigo == TRADE_RETCODE_REQUOTE ||
+      codigo == TRADE_RETCODE_PRICE_CHANGED || codigo == TRADE_RETCODE_PRICE_OFF ||
+      codigo == TRADE_RETCODE_TOO_MANY_REQUESTS)
+     {
+      // nada executado: devolve a vez e tenta no proximo ciclo
+      GlobalVariableDel(ChaveRanking(j));
+      GlobalVariableSet(ChaveCompras(), antes);
+      g_rk[j].motivo = "tenta de novo";
+     }
+   else if(codigo == TRADE_RETCODE_DONE || codigo == TRADE_RETCODE_DONE_PARTIAL || codigo == TRADE_RETCODE_PLACED)
+     {
+      g_recusas = 0;
+      g_rk[j].motivo = "comprada";
+     }
+   else
+     {
+      if(codigo != TRADE_RETCODE_TIMEOUT)
+        {
+         g_recusas++;
+         g_dia_recusas = Hoje();
+        }
+      g_rk[j].motivo = codigo == TRADE_RETCODE_TIMEOUT ? "sem confirmacao" : "recusada " + IntegerToString(codigo);
+     }
+   Diario("COMPRAR", nome, "ranking " + g_rk_data, volume, tick.ask, sl, tp, risco, codigo, g_rk[j].motivo);
+  }
+
+// compra na ordem do ranking, no maximo uma por ciclo, so nas primeiras horas do pregao (como no teste)
+void AbrirRanking()
+  {
+   string motivo;
+   bool temporario;
+   bool sombra = !InpOperar;
+   if(!Liberado(!sombra, motivo, temporario) || !RankingValido(motivo))
+     {
+      g_rk_estado = motivo;
+      return;
+     }
+   if(PosicoesRanking() >= InpRkMaxPosicoes)
+     {
+      g_rk_estado = "limite de posicoes atingido";
+      return;
+     }
+   if(ComprasHoje() >= InpRkMaxComprasDia)
+     {
+      g_rk_estado = "limite de compras do dia atingido";
+      return;
+     }
+   g_rk_estado = "";
+   for(int j = 0; j < g_rk_n; j++)
+     {
+      string nome = g_rk[j].nome;
+      if(nome == "")
+         continue;
+      bool outro = false;
+      if(TemPosicao(nome, outro))
+        {
+         g_rk[j].motivo = "aberta";
+         continue;
+        }
+      if(outro)
+        {
+         g_rk[j].motivo = "posicao de outro robo";
+         continue;
+        }
+      if(UsadaNoRanking(j))
+        {
+         if(g_rk[j].motivo == "" || g_rk[j].motivo == "aberta")
+            g_rk[j].motivo = "ja usada neste ranking";
+         continue;
+        }
+      MqlTick tick;
+      if(!Cotacao(nome, tick))
+        {
+         g_rk[j].motivo = "mercado fechado";
+         continue;
+        }
+      datetime primeira = PrimeiraNegociacao(nome, iTime(nome, PERIOD_D1, 0));
+      if(primeira > 0 && TimeTradeServer() - primeira > (long)InpValidadeHoras * 3600)
+        {
+         g_rk[j].motivo = "fora da janela da abertura";
+         continue;
+        }
+      double volume = 0.0, sl = 0.0, tp = 0.0, risco = 0.0;
+      string porque = PlanejarRanking(j, tick, volume, sl, tp, risco);
+      if(porque != "")
+        {
+         g_rk[j].motivo = porque;
+         continue;
+        }
+      if(sombra)
+        {
+         GlobalVariableSet(ChaveRanking(j), MARCA_SOMBRA);
+         g_rk[j].motivo = "sombra: compraria";
+         Diario("SOMBRA_COMPRA", nome, "ranking " + g_rk_data, volume, tick.ask, sl, tp, risco, 0, "ordens desligadas");
+         continue;
+        }
+      EnviarRanking(j, tick, volume, sl, tp, risco);
+      return;
+     }
+  }
+
+//+------------------------------------------------------------------+
 //| Painel                                                           |
 //+------------------------------------------------------------------+
 void Linha(const int i, const string texto, const color cor)
@@ -1401,14 +1845,16 @@ void Painel()
    int estado = EstadoConta();
    string conta = Testador() ? "TESTE" : estado == 0 ? "DEMO" : estado == 1 ? "REAL" : "sem conexao";
    int l = 0;
-   Linha(l++, "RD MULTI 1.02  |  conta " + conta + "  |  regra " +
-         (InpRegra == RD_REGRA_TENDENCIA ? "tendencia" : "reversao"), clrGoldenrod);
+   bool ranking = InpRegra == RD_REGRA_RANKING;
+   Linha(l++, "RD MULTI 1.03  |  conta " + conta + "  |  regra " +
+         (ranking ? "sinais do RD" : InpRegra == RD_REGRA_TENDENCIA ? "tendencia" : "reversao"), clrGoldenrod);
    if(!livre)
       Linha(l++, "ORDENS PARADAS: " + motivo, clrOrange);
    else if(sombra)
       Linha(l++, "SOMBRA: so registra, ordens desligadas", clrSilver);
    else
-      Linha(l++, "ORDENS: LIGADAS" + (estado == 1 ? " EM CONTA REAL" : ""), estado == 1 ? clrTomato : clrLimeGreen);
+      Linha(l++, "ORDENS: LIGADAS" + (estado == 1 ? " EM CONTA REAL" : "") +
+            (ranking && g_rk_estado != "" ? " (" + g_rk_estado + ")" : ""), estado == 1 ? clrTomato : clrLimeGreen);
    double patrimonio = AccountInfoDouble(ACCOUNT_EQUITY);
    double base = patrimonio * InpBasePercent / 100.0;
    double risco_max = base * InpRiscoPercent / 100.0;
@@ -1419,19 +1865,30 @@ void Painel()
                            base * InpRiscoTotalPercent / 100.0, margem, InpMargemMaxPercent), clrWhite);
    Linha(l++, StringFormat("Hoje %+.1f%% (para em -%.0f%%) | topo %+.1f%% (trava -%.0f%%)", ResultadoDiaPercent(),
                            InpPerdaDiaPercent, QuedaPercent(), InpQuedaMaxPercent), clrWhite);
-   int pendentes = 0, feitos = 0, descartados = 0;
-   for(int i = 0; i < g_n; i++)
+   if(ranking)
      {
-      if(g_ativos[i].estado == RD_PENDENTE)
-         pendentes++;
-      else if(g_ativos[i].estado == RD_FEITO)
-         feitos++;
-      else if(g_ativos[i].estado == RD_DESCARTADO)
-         descartados++;
+      Linha(l++, StringFormat("Ranking %s (%dd) | posicoes %d/%d | compras hoje %d/%d",
+                              g_rk_data == "" ? "-" : g_rk_data, g_rk_data == "" ? 0 : IdadeRanking(),
+                              PosicoesRanking(), InpRkMaxPosicoes, ComprasHoje(), InpRkMaxComprasDia), clrWhite);
+      if(g_rk_erro != "")
+         Linha(l++, "Atencao: " + g_rk_erro, clrOrangeRed);
      }
-   Linha(l++, StringFormat("Ativos %d | posicoes %d | sinais: %d esperam, %d feitos, %d fora", g_n, MinhasPosicoes(),
-                           pendentes, feitos, descartados), clrWhite);
-   if(g_nao_achados != "")
+   else
+     {
+      int pendentes = 0, feitos = 0, descartados = 0;
+      for(int i = 0; i < g_n; i++)
+        {
+         if(g_ativos[i].estado == RD_PENDENTE)
+            pendentes++;
+         else if(g_ativos[i].estado == RD_FEITO)
+            feitos++;
+         else if(g_ativos[i].estado == RD_DESCARTADO)
+            descartados++;
+        }
+      Linha(l++, StringFormat("Ativos %d | posicoes %d | sinais: %d esperam, %d feitos, %d fora", g_n,
+                              MinhasPosicoes(), pendentes, feitos, descartados), clrWhite);
+     }
+   if(!ranking && g_nao_achados != "")
      {
       string resto = "Nao achados: " + g_nao_achados;
       for(int k = 0; k < 3 && StringLen(resto) > 0; k++)
@@ -1465,6 +1922,28 @@ void Painel()
       Linha(l++, StringFormat("Resultado aberto: %.2f %s%s", aberto, AccountInfoString(ACCOUNT_CURRENCY),
                               posicoes > 8 ? StringFormat(" (%d posicoes)", posicoes) : ""),
             aberto >= 0 ? clrLimeGreen : clrTomato);
+   if(ranking)
+     {
+      Linha(l++, StringFormat("%-3s %-7s %-12s %s", "POS", "ACAO", "CORRETORA", "SITUACAO"), clrGoldenrod);
+      for(int j = 0; j < g_rk_n && j < 10; j++)
+        {
+         string situacao = g_rk[j].motivo == "" ? "aguardando" : g_rk[j].motivo;
+         color cor = g_rk[j].nome == "" ? clrGray : g_rk[j].motivo == "comprada" || g_rk[j].motivo == "aberta" ?
+                     clrLimeGreen : clrSilver;
+         Linha(l++, StringFormat("%-3d %-7s %-12s %s", j + 1, StringSubstr(g_rk[j].ticker, 0, 7),
+                                 g_rk[j].nome == "" ? "-" : StringSubstr(g_rk[j].nome, 0, 12), situacao), cor);
+        }
+      if(g_rk_n == 0)
+         Linha(l++, "sem ranking: o Linux grava um novo todo dia as 07:00", clrGray);
+      Linha(l++, "Teste 2020-26: +30%/ano, queda maxima -66%; sem garantia", clrGray);
+      Linha(l++, "Parar: crie Common\\Files\\RD\\PARAR (para os dois robos)", clrGray);
+      for(int i = l; i < g_linhas_painel; i++)
+         ObjectDelete(0, PREFIXO_OBJ + "L" + IntegerToString(i));
+      g_linhas_painel = l;
+      ObjectSetInteger(0, fundo, OBJPROP_YSIZE, 12 + l * 16);
+      ChartRedraw();
+      return;
+     }
    Linha(l++, StringFormat("%-10s %-6s %-6s %s", "SINAL", "LADO", "ESTADO", "MOTIVO"), clrGoldenrod);
    int mostrados = 0;
    for(int i = 0; i < g_n && mostrados < 8; i++)
@@ -1503,9 +1982,18 @@ int OnInit()
       InpRsiPeriodo < 2 || InpRsiPeriodo > 50 || InpRsiBaixo <= 0.0 || InpRsiAlto >= 100.0 ||
       InpRsiBaixo >= InpRsiAlto || InpValidadeHoras < 1 || InpValidadeHoras > 24 || InpMaxPorGrupo < 1 ||
       InpMaxPorGrupo > 20 || InpMaxSpreadStop <= 0.0 || InpMaxSpreadStop > 100.0 || InpSegundos < 10 ||
-      InpSegundos > (Testador() ? 3600 : 60) || InpMagic <= 0 || InpContaReal < 0 || InpDestravar < 0)
+      InpSegundos > (Testador() ? 3600 : 60) || InpMagic <= 0 || InpContaReal < 0 || InpDestravar < 0 ||
+      InpMaxIdadeSinal < 1 || InpMaxIdadeSinal > 10 || InpRkMaxPosicoes < 1 || InpRkMaxPosicoes > 20 ||
+      InpRkMaxComprasDia < 1 || InpRkMaxComprasDia > 50 || InpRkStopPercent < 1.0 || InpRkStopPercent > 50.0 ||
+      InpRkDias < 1 || InpRkDias > 60 || InpRkAlvoR < 0.0 || InpRkAlvoR > 10.0 || InpAdotarMagic < 0 ||
+      InpAdotarMagic == InpMagic)
      {
       Alert("RD_Multi: parametro fora do limite.");
+      return INIT_PARAMETERS_INCORRECT;
+     }
+   if(InpRegra == RD_REGRA_RANKING && Testador())
+     {
+      Alert("RD_Multi: a regra 'Sinais do RD' nao roda no testador: o ranking e um arquivo do dia.");
       return INIT_PARAMETERS_INCORRECT;
      }
    if(InpUsarObservacao && Testador())
@@ -1531,18 +2019,30 @@ int OnInit()
    g_dia_recusas = "";
    g_ultimo_codigo = 0;
    g_estado_login = 0;
+   ArrayFree(g_rk);
+   g_rk_n = 0;
+   g_rk_data = "";
+   g_rk_quando = 0;
+   g_rk_conteudo = "";
+   g_rk_erro = "";
+   g_rk_estado = "";
    g_trade.SetExpertMagicNumber((ulong)InpMagic);
    g_trade.SetDeviationInPoints(50);
-   CarregarAtivos();
-   if(g_n == 0)
+   if(InpRegra == RD_REGRA_RANKING)
+      CarregarRanking(); // as listas de ativos das outras regras nao sao usadas
+   else
      {
-      Alert("RD_Multi: nenhum ativo da lista existe nesta corretora.");
-      if(g_trava != INVALID_HANDLE)
+      CarregarAtivos();
+      if(g_n == 0)
         {
-         FileClose(g_trava);
-         g_trava = INVALID_HANDLE;
+         Alert("RD_Multi: nenhum ativo da lista existe nesta corretora.");
+         if(g_trava != INVALID_HANDLE)
+           {
+            FileClose(g_trava);
+            g_trava = INVALID_HANDLE;
+           }
+         return INIT_FAILED;
         }
-      return INIT_FAILED;
      }
    EventSetTimer(InpSegundos);
    AtualizarConexao();
@@ -1562,9 +2062,19 @@ void OnTimer()
   {
    AtualizarConexao();
    AplicarDestravar();
-   AtualizarSinais();
-   GarantirStops();
-   Abrir();
+   if(InpRegra == RD_REGRA_RANKING)
+     {
+      CarregarRanking();
+      GarantirStops();
+      FecharRanking();
+      AbrirRanking();
+     }
+   else
+     {
+      AtualizarSinais();
+      GarantirStops();
+      Abrir();
+     }
    if(!Testador() || MQLInfoInteger(MQL_VISUAL_MODE) != 0)
       Painel();
   }

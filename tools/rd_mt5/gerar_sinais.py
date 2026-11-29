@@ -1,8 +1,11 @@
-"""Train the RD market baseline on the active data and write the latest day's ranking for the MT5 experts.
+"""Train the calibrated RD model on the active data and write the latest day's ranking for the MT5 experts.
 
 Usage: python -I gerar_sinais.py [MARKET] [TOPK] [OUTPUT_CSV]
-The model is the Alpha20 LightGBM baseline of the Qlib factor template, trained on 2010-2017 and stopped on
-2018-2019. The ranking is not a recommendation and has not shown any advantage in the tests run so far.
+The model was chosen on 2016-2019 only and tested once on 2020-2026 (docs/research/calibration-2026-11-29.md):
+Alpha20 plus nine price and volume features, a 10-day label, and a small LightGBM with 26 fixed trees, retrained
+on all data up to the label horizon. In that test it beat the old baseline by a wide margin but did not pass the
+pre-registered bar (daily excess over SPY t = 1.59, max drawdown -66%). It is for demo accounts only and is not a
+recommendation. Set RD_MODELO=baseline to go back to the Alpha20 baseline of the Qlib factor template.
 Data folder: RD_DADOS (default ~/.qlib/qlib_data). Work folder: RD_ESTADO (default ~/.rdagent/rd_mt5).
 """
 
@@ -41,29 +44,79 @@ from rdagent.app.market_launcher import (  # noqa: E402
 )
 from rdagent.utils.qlib import ALPHA20  # noqa: E402
 
+# The calibrated model (docs/research/calibration-2026-11-29.md); RD_MODELO=baseline keeps the old one.
+CALIBRATED = os.environ.get("RD_MODELO", "calibrado") != "baseline"
+EXTRA = {
+    "RET5": "$close/Ref($close, 5) - 1",
+    "RET10": "$close/Ref($close, 10) - 1",
+    "RET20": "$close/Ref($close, 20) - 1",
+    "RET60": "$close/Ref($close, 60) - 1",
+    "RET120": "$close/Ref($close, 120) - 1",
+    "VOL20": "Std($close/Ref($close, 1) - 1, 20)",
+    "VOL60": "Std($close/Ref($close, 1) - 1, 60)",
+    "MAX252": "$close/Max($high, 252) - 1",
+    "VZ20": "($volume - Mean($volume, 20))/(Std($volume, 20) + 1e-12)",
+}
+FEATURES = {**ALPHA20, **EXTRA} if CALIBRATED else ALPHA20
+LABEL = "Ref($close, -11)/Ref($close, -1) - 1"  # 10 trading days from the close of t+1
+TREES = 26
+PARAMS = {
+    "loss": "mse",
+    "learning_rate": 0.05,
+    "num_leaves": 31,
+    "min_data_in_leaf": 2000,
+    "lambda_l2": 10.0,
+    "colsample_bytree": 0.8,
+    "subsample": 0.8,
+    "subsample_freq": 1,
+    "seed": 42,
+    "deterministic": True,
+    "force_row_wise": True,
+    "num_threads": os.cpu_count() or 1,
+    "num_boost_round": TREES,
+    "early_stopping_rounds": TREES + 1000,  # fixed number of trees: never stops early
+}
+
 last_day = date.fromisoformat((provider / "calendars/day.txt").read_text().split()[-1])
-periods = [
-    date(2010, 1, 1),
-    date(2017, 12, 31),
-    date(2018, 1, 1),
-    date(2019, 12, 31),
-    last_day - timedelta(days=15),
-    last_day,
-]
+if CALIBRATED:
+    # trained on everything whose 10-day label is already known; the validation window only reports
+    periods = [
+        date(2010, 1, 1),
+        last_day - timedelta(days=20),
+        last_day - timedelta(days=80),
+        last_day - timedelta(days=20),
+        last_day - timedelta(days=15),
+        last_day,
+    ]
+else:
+    periods = [
+        date(2010, 1, 1),
+        date(2017, 12, 31),
+        date(2018, 1, 1),
+        date(2019, 12, 31),
+        last_day - timedelta(days=15),
+        last_day,
+    ]
 env = build_child_environment(build_market_context(market, provider, *periods), base_env={})
 names = ("train_start", "train_end", "valid_start", "valid_end", "test_start", "test_end")
 env.update({name: value.isoformat() for name, value in zip(names, periods)})
-env.update(feature_names=str(list(ALPHA20)), feature_expressions=str(list(ALPHA20.values())))
+env.update(feature_names=str(list(FEATURES)), feature_expressions=str(list(FEATURES.values())))
 text = (PROJECT / "rdagent/scenarios/qlib/experiment/factor_template/conf_baseline.yaml").read_text()
 template = jinja2.Template(text)
 variables = jinja2.meta.find_undeclared_variables(template.environment.parse(text))
 config = yaml.safe_load(template.render({name: env[name] for name in variables if name in env}))
+if CALIBRATED:
+    loader = config["task"]["dataset"]["kwargs"]["handler"]["kwargs"]["data_loader"]["kwargs"]["dataloader_l"][0]
+    loader["kwargs"]["config"]["label"] = [[LABEL], ["LABEL0"]]
+    config["task"]["model"]["kwargs"] = dict(PARAMS)
 
 qlib.init(provider_uri=str(provider), region=env["RD_MARKET_REGION"], kernels=1)
 model = init_instance_by_config(config["task"]["model"])
 dataset = init_instance_by_config(config["task"]["dataset"])
 with R.start(experiment_name="sinais_rd"):
     model.fit(dataset)
+    if CALIBRATED:
+        model.model.best_iteration = 0  # predict with all the fixed trees, never a "best" earlier one
     prediction = model.predict(dataset, segment="test")
 
 day = prediction.index.get_level_values("datetime").max()
@@ -90,4 +143,7 @@ temporary = output.with_name(output.name + ".tmp")
 rows.to_csv(temporary, index=False, encoding="ascii")
 temporary.replace(output)
 print(f"{len(rows)} sinais de {day.date()} em {output}")
-print(f"modelo: {model.model.best_iteration} arvore(s), {scores.nunique()} notas distintas para {len(scores)} acoes")
+print(
+    f"modelo: {'calibrado' if CALIBRATED else 'baseline'}, {model.model.num_trees()} arvore(s), "
+    f"{scores.nunique()} notas distintas para {len(scores)} acoes"
+)

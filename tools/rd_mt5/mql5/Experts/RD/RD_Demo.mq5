@@ -5,7 +5,7 @@
 //| Rode em um unico computador.                                     |
 //+------------------------------------------------------------------+
 #property copyright "RD-Agent-Q-Lab"
-#property version   "1.10"
+#property version   "1.11"
 #property description "Somente conta DEMO. Lote minimo, stop obrigatorio e limites de posicoes, valor e ordens."
 
 #include <Trade\Trade.mqh>
@@ -18,7 +18,7 @@ input string InpMercado          = "us-sp500";          // Mercado aceito no arq
 input string InpGrupoAcoes       = "share;stock;equit"; // Grupos de ativos aceitos (acoes)
 input int    InpMaxPosicoes      = 5;                   // Maximo de posicoes do robo (1 a 10)
 input int    InpMaxOrdensDia     = 10;                  // Maximo de compras por dia (1 a 20)
-input double InpStopPercent      = 10.0;                // Stop abaixo da compra, em % (1 a 50)
+input double InpStopPercent      = 20.0;                // Stop abaixo da compra, em % (1 a 50)
 input int    InpMaxDiasPosicao   = 10;                  // Fecha a posicao depois de N dias (1 a 60)
 input int    InpMaxIdadeSinal    = 7;                   // Ignora sinais com mais de N dias (1 a 10)
 input double InpMaxSpreadPercent = 1.0;                 // Nao compra com spread acima de N% do preco
@@ -701,7 +701,7 @@ void Painel()
       motivo = "limite atingido";
    int l = 0;
    int estado = EstadoConta();
-   Linha(l++, "RD DEMO 1.10 | conta " + (estado == 0 ? "DEMO" : estado < 0 ? "sem conexao" : "NAO DEMO") +
+   Linha(l++, "RD DEMO 1.11 | conta " + (estado == 0 ? "DEMO" : estado < 0 ? "sem conexao" : "NAO DEMO") +
          " | sinais sem vantagem", clrGoldenrod);
    Linha(l++, envia ? "ORDENS: LIGADAS" + (motivo == "" ? "" : " (" + motivo + ")") : "ORDENS PARADAS: " + motivo,
          envia ? clrLimeGreen : clrOrange);

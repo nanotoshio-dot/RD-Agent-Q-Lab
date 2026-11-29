@@ -1,15 +1,19 @@
 # RD-Agent rankings in MetaTrader 5 (demo accounts only)
 
-> **No advantage has been demonstrated.** The ranking comes from the Alpha20 LightGBM baseline of the Qlib factor
-> template, which in the tests run so far neither beat the market after costs on the S&P 500 nor passed an
-> out-of-sample test on China (see `docs/research/market-validation-2026-11-26.md`). These tools exercise the
-> pipeline on a demo account. They are not investment advice, and the experts refuse other account types.
+> **No advantage has been demonstrated.** The ranking now comes from a calibrated model: Alpha20 plus nine price and
+> volume features, a 10-day label and a small LightGBM, chosen on 2016-2019 only. In a single test on 2020-2026 it
+> returned +30% a year against -4% for the old Alpha20 baseline and +14% for SPY, but it did not pass the
+> pre-registered bar: the daily excess over SPY has t = 1.59 (needed 2.0) and the maximum drawdown was -66% (see
+> `docs/research/calibration-2026-11-29.md`). The old baseline neither beat the market after costs on the S&P 500
+> nor passed an out-of-sample test on China (`docs/research/market-validation-2026-11-26.md`); `RD_MODELO=baseline`
+> still selects it. These tools exercise the pipeline on a demo account. They are not investment advice, and the
+> experts refuse other account types.
 
 ## Files
 
 | File | Purpose |
 | --- | --- |
-| `gerar_sinais.py` | Trains the baseline on the data in use and writes the top 20 of the last day |
+| `gerar_sinais.py` | Trains the calibrated model on the data in use and writes the top 20 of the last day |
 | `atualizar_sinais.sh` | Runs it and copies the file to MetaTrader's common folder (`Common\Files\RD`) |
 | `auto_atualizar.sh` | Daily job: rebuilds the US data, audits it, swaps it in, publishes the ranking |
 | `auditar_dados.py` | The gate that decides whether rebuilt data may replace the data in use |
@@ -34,7 +38,8 @@ Runs in WSL2 with MetaTrader 5 on Windows. Messages are in Portuguese.
 4. Attach one expert to any chart of a **demo** account.
    - `RD_Sombra` only writes `Common\Files\RD\rd_diario.csv`.
    - `RD_Demo` shows a panel. It sends orders only with *Enviar ordens* (`InpOperarDemo`) set to true and algo
-     trading allowed. Defaults: minimum lot, 10% stop, at most 5 positions and 10 buys a day, each position at most
+     trading allowed. Defaults: minimum lot, 20% stop (the calibration's choice; it was 10%), at most 5 positions and
+     10 buys a day, each position at most
      50% and all positions at most 100% of equity, close a position after 10 days or when its ticker leaves the
      ranking (so a daily update can change positions every day), ignore rankings older than 7 days. It only manages
      its own positions and records orders in `Common\Files\RD\rd_ordens.csv`. Run it on one computer only.

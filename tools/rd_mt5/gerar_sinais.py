@@ -60,30 +60,32 @@ EXTRA = {
 FEATURES = {**ALPHA20, **EXTRA} if CALIBRATED else ALPHA20
 LABEL = "Ref($close, -11)/Ref($close, -1) - 1"  # 10 trading days from the close of t+1
 TREES = 26
+# LightGBM trained directly, with no validation set: with one, early stopping would cut the model at the
+# "best" tree of a short window, and the model would no longer be the one that was tested
 PARAMS = {
-    "loss": "mse",
+    "objective": "regression",
     "learning_rate": 0.05,
     "num_leaves": 31,
     "min_data_in_leaf": 2000,
     "lambda_l2": 10.0,
-    "colsample_bytree": 0.8,
-    "subsample": 0.8,
-    "subsample_freq": 1,
+    "feature_fraction": 0.8,
+    "bagging_fraction": 0.8,
+    "bagging_freq": 1,
     "seed": 42,
     "deterministic": True,
     "force_row_wise": True,
     "num_threads": os.cpu_count() or 1,
-    "num_boost_round": TREES,
-    "early_stopping_rounds": TREES + 1000,  # fixed number of trees: never stops early
+    "verbosity": -1,
 }
 
 last_day = date.fromisoformat((provider / "calendars/day.txt").read_text().split()[-1])
 if CALIBRATED:
-    # trained on everything whose 10-day label is already known; the validation window only reports
+    # the periods must not overlap: training up to a month before the last day, then a short validation
+    # window (it only reports, the tree count is fixed) whose 10-day labels are already known, then the test
     periods = [
         date(2010, 1, 1),
-        last_day - timedelta(days=20),
-        last_day - timedelta(days=80),
+        last_day - timedelta(days=31),
+        last_day - timedelta(days=30),
         last_day - timedelta(days=20),
         last_day - timedelta(days=15),
         last_day,
@@ -108,16 +110,26 @@ config = yaml.safe_load(template.render({name: env[name] for name in variables i
 if CALIBRATED:
     loader = config["task"]["dataset"]["kwargs"]["handler"]["kwargs"]["data_loader"]["kwargs"]["dataloader_l"][0]
     loader["kwargs"]["config"]["label"] = [[LABEL], ["LABEL0"]]
-    config["task"]["model"]["kwargs"] = dict(PARAMS)
 
 qlib.init(provider_uri=str(provider), region=env["RD_MARKET_REGION"], kernels=1)
-model = init_instance_by_config(config["task"]["model"])
 dataset = init_instance_by_config(config["task"]["dataset"])
 with R.start(experiment_name="sinais_rd"):
-    model.fit(dataset)
     if CALIBRATED:
-        model.model.best_iteration = 0  # predict with all the fixed trees, never a "best" earlier one
-    prediction = model.predict(dataset, segment="test")
+        import lightgbm as lgb  # noqa: PLC0415
+        from qlib.data.dataset.handler import DataHandlerLP  # noqa: PLC0415
+
+        train = dataset.prepare("train", col_set=["feature", "label"], data_key=DataHandlerLP.DK_L)
+        booster = lgb.train(
+            PARAMS, lgb.Dataset(train["feature"].values, label=train["label"].values.ravel()), num_boost_round=TREES
+        )
+        test = dataset.prepare("test", col_set="feature", data_key=DataHandlerLP.DK_I)
+        prediction = pd.Series(booster.predict(test.values), index=test.index)
+        trees = booster.num_trees()
+    else:
+        model = init_instance_by_config(config["task"]["model"])
+        model.fit(dataset)
+        prediction = model.predict(dataset, segment="test")
+        trees = model.model.num_trees()
 
 day = prediction.index.get_level_values("datetime").max()
 if day.date() != last_day:
@@ -144,6 +156,6 @@ rows.to_csv(temporary, index=False, encoding="ascii")
 temporary.replace(output)
 print(f"{len(rows)} sinais de {day.date()} em {output}")
 print(
-    f"modelo: {'calibrado' if CALIBRATED else 'baseline'}, {model.model.num_trees()} arvore(s), "
+    f"modelo: {'calibrado' if CALIBRATED else 'baseline'}, {trees} arvore(s), "
     f"{scores.nunique()} notas distintas para {len(scores)} acoes"
 )

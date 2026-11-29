@@ -7,7 +7,7 @@
 //| Rode em um unico computador.                                     |
 //+------------------------------------------------------------------+
 #property copyright "RD-Agent-Q-Lab"
-#property version   "1.00"
+#property version   "1.01"
 #property description "Multi-mercado. Lote pelo risco, stop e alvo 1 para 1, limites de risco somado, margem, grupo, perda do dia e queda do topo."
 #property description "Conta real so com 'Permitir conta REAL' ligado. Regras de entrada ainda em teste: nenhuma vantagem demonstrada."
 
@@ -448,6 +448,123 @@ string GrupoPadrao(const string nome)
    return caminho == "" ? "geral" : caminho;
   }
 
+string g_todos[];      // todos os ativos da corretora, para achar nomes alternativos
+string g_todos_norm[];
+
+// so letras e numeros, em maiusculas: "US500.cash" -> "US500CASH"
+string Normalizar(const string nome)
+  {
+   string s = nome;
+   StringToUpper(s);
+   string limpo = "";
+   for(int k = 0; k < StringLen(s); k++)
+     {
+      ushort c = StringGetCharacter(s, k);
+      if((c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9'))
+         limpo += ShortToString(c);
+     }
+   return limpo;
+  }
+
+bool Existe(const string nome)
+  {
+   bool personalizado = false;
+   return StringLen(nome) > 0 && SymbolExist(nome, personalizado) && !personalizado;
+  }
+
+void CarregarTodos()
+  {
+   int total = SymbolsTotal(false);
+   ArrayResize(g_todos, total);
+   ArrayResize(g_todos_norm, total);
+   for(int k = 0; k < total; k++)
+     {
+      g_todos[k] = SymbolName(k, false);
+      g_todos_norm[k] = Normalizar(g_todos[k]);
+     }
+  }
+
+// nomes que corretoras diferentes dao ao mesmo ativo
+string Apelidos(const string item)
+  {
+   string u = item;
+   StringToUpper(u);
+   if(u == "US500")
+      return "SP500,SPX500,USA500,US500CASH,SP500CASH";
+   if(u == "NAS100")
+      return "USTEC,US100,NDX100,NAS100CASH,USTECH,NASDAQ100";
+   if(u == "US30")
+      return "DJ30,DOW30,WS30,USA30,US30CASH,DJI30";
+   if(u == "GER40")
+      return "DE40,DAX40,GER40CASH,DE30,GER30";
+   if(u == "UK100")
+      return "FTSE100,FT100,UK100CASH";
+   if(u == "FRA40")
+      return "FR40,CAC40,FRA40CASH";
+   if(u == "EU50")
+      return "EUSTX50,STOXX50,ESTX50,EU50CASH,EUSTOXX50";
+   if(u == "JPN225")
+      return "JP225,NIKKEI225,JPN225CASH,NI225,JAP225";
+   if(u == "HK50")
+      return "HSI50,HK50CASH,HKG50,HK50INDEX";
+   if(u == "AUS200")
+      return "AU200,ASX200,AUS200CASH,AUSTRALIA200";
+   if(u == "USOIL")
+      return "USOUSD,XTIUSD,WTI,USCRUDE,WTIUSD,CRUDEOIL,CL-OIL";
+   if(u == "UKOIL")
+      return "UKOUSD,XBRUSD,BRENT,UKBRENT,BRENTUSD,BRENT-C";
+   if(u == "NGAS")
+      return "XNGUSD,NATGAS,NGUSD,NG-C,NATURALGAS,NGASUSD";
+   if(u == "COPPER")
+      return "XCUUSD,COPPER-C,COPPERUSD,COPPERCASH";
+   if(u == "XAGUSD")
+      return "SILVER";
+   if(u == "BTCUSD")
+      return "BITCOIN,BTCUSDT";
+   if(u == "ETHUSD")
+      return "ETHEREUM,ETHUSDT";
+   return "";
+  }
+
+// o nome da lista, com sufixo, um apelido, as formas comuns de acao ("#AAPL", "AAPL.US")
+// ou a mesma sigla com enfeites da corretora ("US500.cash", "NAS100m")
+string AcharNome(const string item)
+  {
+   string lista = item;
+   string apelidos = Apelidos(item);
+   if(apelidos != "")
+      lista += "," + apelidos;
+   lista += ",#" + item + "," + item + ".US," + item + ".us," + item + ".NAS," + item + ".NYSE," + item + "-US," +
+            item + "_US";
+   string candidatos[];
+   int n = StringSplit(lista, ',', candidatos);
+   for(int k = 0; k < n; k++)
+     {
+      if(StringLen(InpSufixo) > 0 && Existe(candidatos[k] + InpSufixo))
+         return candidatos[k] + InpSufixo;
+      if(Existe(candidatos[k]))
+         return candidatos[k];
+     }
+   if(StringLen(item) < 3)
+      return ""; // siglas curtas (V, KO, PG) so com nome exato, para nao pegar outro ativo
+   string extras[] = {"", "CASH", "US", "M", "C", "R", "PRO", "USD"};
+   int total = ArraySize(g_todos);
+   for(int k = 0; k < n; k++)
+     {
+      string base = Normalizar(candidatos[k]);
+      if(StringLen(base) < 3)
+         continue;
+      for(int e = 0; e < ArraySize(extras); e++)
+        {
+         string alvo = base + extras[e];
+         for(int t = 0; t < total; t++)
+            if(g_todos_norm[t] == alvo && Existe(g_todos[t]))
+               return g_todos[t];
+        }
+     }
+   return "";
+  }
+
 void Adicionar(const string entrada)
   {
    string item = entrada;
@@ -465,12 +582,7 @@ void Adicionar(const string entrada)
       StringTrimRight(grupo);
       StringTrimRight(item);
      }
-   string nome = "";
-   bool personalizado = false;
-   if(StringLen(InpSufixo) > 0 && SymbolExist(item + InpSufixo, personalizado) && !personalizado)
-      nome = item + InpSufixo;
-   else if(SymbolExist(item, personalizado) && !personalizado)
-      nome = item;
+   string nome = InpUsarObservacao ? item : AcharNome(item);
    if(nome == "")
      {
       g_nao_achados += (g_nao_achados == "" ? "" : ",") + item;
@@ -478,6 +590,8 @@ void Adicionar(const string entrada)
      }
    if(Excluido(nome) || IndiceDe(nome) >= 0 || g_n >= MAX_ATIVOS)
       return;
+   if(nome != item)
+      Print("RD MULTI: ", item, " -> ", nome);
    SymbolSelect(nome, true);
    ArrayResize(g_ativos, g_n + 1);
    g_ativos[g_n].nome = nome;
@@ -522,6 +636,7 @@ void CarregarAtivos()
      }
    else
      {
+      CarregarTodos();
       CarregarLista(InpMoedas);
       CarregarLista(InpIndices);
       CarregarLista(InpOutros);
@@ -1084,7 +1199,7 @@ void Painel()
    int estado = EstadoConta();
    string conta = Testador() ? "TESTE" : estado == 0 ? "DEMO" : estado == 1 ? "REAL" : "sem conexao";
    int l = 0;
-   Linha(l++, "RD MULTI 1.00  |  conta " + conta + "  |  regra " +
+   Linha(l++, "RD MULTI 1.01  |  conta " + conta + "  |  regra " +
          (InpRegra == RD_REGRA_TENDENCIA ? "tendencia" : "reversao"), clrGoldenrod);
    if(!livre)
       Linha(l++, "ORDENS PARADAS: " + motivo, clrOrange);
@@ -1115,7 +1230,14 @@ void Painel()
    Linha(l++, StringFormat("Ativos %d | posicoes %d | sinais: %d esperam, %d feitos, %d fora", g_n, MinhasPosicoes(),
                            pendentes, feitos, descartados), clrWhite);
    if(g_nao_achados != "")
-      Linha(l++, "Nao achados: " + g_nao_achados, clrOrangeRed);
+     {
+      string resto = "Nao achados: " + g_nao_achados;
+      for(int k = 0; k < 3 && StringLen(resto) > 0; k++)
+        {
+         Linha(l++, StringSubstr(resto, 0, 63), clrOrangeRed);
+         resto = StringLen(resto) > 63 ? "  " + StringSubstr(resto, 63) : "";
+        }
+     }
    if(g_ultimo_codigo != 0)
       Linha(l++, "Ultima ordem: codigo " + IntegerToString(g_ultimo_codigo) +
             (g_ultimo_codigo == TRADE_RETCODE_DONE ? " (executada)" : ""), clrSilver);

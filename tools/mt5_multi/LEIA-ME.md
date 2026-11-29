@@ -25,6 +25,20 @@ Versão 1.02. Opera moedas, índices, energia, metais, cripto e ações. Calcula
 4. No Navegador do MT5 (Ctrl+N), em **Experts → RD**, arraste o **RD_Multi** para qualquer gráfico da conta demo.
 5. Na janela que abrir, na aba **Comum**, marque **Permitir Algo Trading** e clique em OK. Deixe o botão **Algo Trading** verde.
 
+## Atualizar (um comando no Ubuntu)
+O comando abaixo faz três coisas:
+- baixa a versão mais nova do GitHub;
+- copia o robô para o MT5 onde o RD_Demo já está e compila;
+- guarda a versão anterior como `RD_Multi.mq5.anterior`.
+
+Ele não mexe na sua pasta do projeto nem nos parâmetros do robô.
+
+```bash
+cd ~/Projetos/RD-Agent-Q-Lab && git fetch -q origin feat/ea-multimercado && git show origin/feat/ea-multimercado:tools/mt5_multi/instalar.sh | bash -s origin/feat/ea-multimercado
+```
+
+Ele termina com `PRONTO` e o número da versão. No gráfico, o robô recarrega sozinho.
+
 ## O painel
 - **Status:** `ORDENS: LIGADAS` em verde quer dizer que está operando. `ORDENS PARADAS: motivo` em laranja diz por que parou.
 - **Capital:** patrimônio, base e risco por operação.

@@ -242,6 +242,7 @@ gate_file() {
   if [ "$kb" -gt "$MAX_KB" ]; then SKIPPED+=("$name  (grande demais: ${kb} KB)"); return 1; fi
   if [ -n "${SEEN_MAP["$name"]+x}" ]; then SKIPPED+=("$name  (nome repetido)"); return 1; fi
   NSNAP=$(( NSNAP + 1 )); snap="$TMP/snap/$NSNAP"; txt="$TMP/work/$NSNAP"
+  [ $(( NSNAP % 100 )) -eq 0 ] && say "   ... $NSNAP arquivos conferidos ate agora (continua)"
   cp -- "$src" "$snap" 2>/dev/null || { SKIPPED+=("$name  (nao consegui copiar)"); return 1; }
   if ! is_liberado "$name"; then
     if printf '%s\n' "$lname" | grep -a -q -E -e "$NAME_BAD_RE"; then say "      ! $name: o nome parece de credencial"; SKIPPED+=("$name  (nome parece de credencial)"); LIB_HINT+=("$name"); return 1; fi
@@ -315,6 +316,7 @@ git fetch -q "$REMOTE" || die "Nao consegui falar com o GitHub (git fetch falhou
 say "== Guardar a maquina no git (versao 6) =="
 [ -z "$PRIV" ] && say "AVISO: sem lista de termos privados; so confiro segredos, e-mails e numeros longos."
 [ "$SIMULAR" = 1 ] && say "(MODO SIMULACAO: nada sera enviado)"
+say "(cada arquivo leva uma fracao de segundo; com mais de mil arquivos a conferencia pode levar alguns minutos)"
 [ "${#EXCL_TOK[@]}" -gt 0 ] && say "Fora da publicacao por pedido seu (EXCLUIR): ${EXCL_TOK[*]}"
 # So testa o login (git push --dry-run: nao cria nada no GitHub). Se falhar, avisa ANTES de gastar tempo.
 if [ "$SIMULAR" != 1 ] && ! git rev-parse -q --verify HEAD >/dev/null 2>&1; then

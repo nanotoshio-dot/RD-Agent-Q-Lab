@@ -1,0 +1,1039 @@
+{
+ "R1_tendencia": {
+  "com_trava": {
+   "2010-2019": {
+    "m": {
+     "cagr": -0.0131,
+     "sharpe": -0.2326,
+     "mdd": -0.1533,
+     "final": 8762.0979,
+     "n": 89.0,
+     "locked": "2011-05-17",
+     "ops_mes": 0.742,
+     "acerto": 0.4944,
+     "acerto_empate": 0.5257,
+     "pf": 0.8313,
+     "dias_medio": 9.1798,
+     "custo_total": 692.3198,
+     "pct_dias_desc": 0.9925,
+     "pct_dias_desc_cal": 0.635,
+     "cagr_estresse": -0.014,
+     "sharpe_estresse": -0.4121,
+     "aleat_vencidas": 37.0,
+     "aleat_cagr_mediana": -0.0117,
+     "percentil": 37.0
+    },
+    "grupos": [
+     {
+      "g": "moedas_usd",
+      "ops": 5.0,
+      "lucro_liq_usd": -175.849,
+      "acerto": 0.4
+     },
+     {
+      "g": "moedas_cruzadas",
+      "ops": 7.0,
+      "lucro_liq_usd": 4.624,
+      "acerto": 0.571
+     },
+     {
+      "g": "indices_eua",
+      "ops": 9.0,
+      "lucro_liq_usd": 335.171,
+      "acerto": 0.667
+     },
+     {
+      "g": "indices_europa",
+      "ops": 9.0,
+      "lucro_liq_usd": 360.635,
+      "acerto": 0.667
+     },
+     {
+      "g": "indices_asia",
+      "ops": 8.0,
+      "lucro_liq_usd": -1372.117,
+      "acerto": 0.0
+     },
+     {
+      "g": "energia",
+      "ops": 10.0,
+      "lucro_liq_usd": 172.78,
+      "acerto": 0.6
+     },
+     {
+      "g": "metais",
+      "ops": 14.0,
+      "lucro_liq_usd": -101.741,
+      "acerto": 0.5
+     },
+     {
+      "g": "cripto",
+      "ops": NaN,
+      "lucro_liq_usd": NaN,
+      "acerto": NaN
+     },
+     {
+      "g": "acoes_tec",
+      "ops": 14.0,
+      "lucro_liq_usd": 654.796,
+      "acerto": 0.643
+     },
+     {
+      "g": "acoes_outras",
+      "ops": 13.0,
+      "lucro_liq_usd": -1116.201,
+      "acerto": 0.308
+     }
+    ]
+   },
+   "2020-2026": {
+    "m": {
+     "cagr": -0.0004,
+     "sharpe": 0.0348,
+     "mdd": -0.1614,
+     "final": 9969.8464,
+     "n": 112.0,
+     "locked": "2020-10-14",
+     "ops_mes": 1.3517,
+     "acerto": 0.5268,
+     "acerto_empate": 0.5193,
+     "pf": 0.9969,
+     "dias_medio": 9.7857,
+     "custo_total": 760.0056,
+     "pct_dias_desc": 0.9883,
+     "pct_dias_desc_cal": 0.6373,
+     "cagr_estresse": -0.0,
+     "sharpe_estresse": 0.0393,
+     "aleat_vencidas": 75.0,
+     "aleat_cagr_mediana": -0.0132,
+     "percentil": 75.0
+    },
+    "grupos": [
+     {
+      "g": "moedas_usd",
+      "ops": 10,
+      "lucro_liq_usd": 302.413,
+      "acerto": 0.6
+     },
+     {
+      "g": "moedas_cruzadas",
+      "ops": 2,
+      "lucro_liq_usd": -353.171,
+      "acerto": 0.0
+     },
+     {
+      "g": "indices_eua",
+      "ops": 12,
+      "lucro_liq_usd": 574.207,
+      "acerto": 0.667
+     },
+     {
+      "g": "indices_europa",
+      "ops": 5,
+      "lucro_liq_usd": -557.58,
+      "acerto": 0.2
+     },
+     {
+      "g": "indices_asia",
+      "ops": 5,
+      "lucro_liq_usd": -619.236,
+      "acerto": 0.2
+     },
+     {
+      "g": "energia",
+      "ops": 16,
+      "lucro_liq_usd": -79.416,
+      "acerto": 0.5
+     },
+     {
+      "g": "metais",
+      "ops": 11,
+      "lucro_liq_usd": -244.326,
+      "acerto": 0.455
+     },
+     {
+      "g": "cripto",
+      "ops": 6,
+      "lucro_liq_usd": -87.045,
+      "acerto": 0.5
+     },
+     {
+      "g": "acoes_tec",
+      "ops": 29,
+      "lucro_liq_usd": 672.352,
+      "acerto": 0.586
+     },
+     {
+      "g": "acoes_outras",
+      "ops": 16,
+      "lucro_liq_usd": 361.649,
+      "acerto": 0.625
+     }
+    ]
+   },
+   "2010-2026": {
+    "m": {
+     "cagr": -0.0078,
+     "sharpe": -0.1789,
+     "mdd": -0.1533,
+     "final": 8762.0979,
+     "n": 89.0,
+     "locked": "2011-05-17",
+     "ops_mes": 0.4388,
+     "acerto": 0.4944,
+     "acerto_empate": 0.5257,
+     "pf": 0.8313,
+     "dias_medio": 9.1798,
+     "custo_total": 692.3198,
+     "pct_dias_desc": 0.9957,
+     "pct_dias_desc_cal": 0.6392,
+     "cagr_estresse": -0.0083,
+     "sharpe_estresse": -0.3168
+    },
+    "grupos": [
+     {
+      "g": "moedas_usd",
+      "ops": 5.0,
+      "lucro_liq_usd": -175.849,
+      "acerto": 0.4
+     },
+     {
+      "g": "moedas_cruzadas",
+      "ops": 7.0,
+      "lucro_liq_usd": 4.624,
+      "acerto": 0.571
+     },
+     {
+      "g": "indices_eua",
+      "ops": 9.0,
+      "lucro_liq_usd": 335.171,
+      "acerto": 0.667
+     },
+     {
+      "g": "indices_europa",
+      "ops": 9.0,
+      "lucro_liq_usd": 360.635,
+      "acerto": 0.667
+     },
+     {
+      "g": "indices_asia",
+      "ops": 8.0,
+      "lucro_liq_usd": -1372.117,
+      "acerto": 0.0
+     },
+     {
+      "g": "energia",
+      "ops": 10.0,
+      "lucro_liq_usd": 172.78,
+      "acerto": 0.6
+     },
+     {
+      "g": "metais",
+      "ops": 14.0,
+      "lucro_liq_usd": -101.741,
+      "acerto": 0.5
+     },
+     {
+      "g": "cripto",
+      "ops": NaN,
+      "lucro_liq_usd": NaN,
+      "acerto": NaN
+     },
+     {
+      "g": "acoes_tec",
+      "ops": 14.0,
+      "lucro_liq_usd": 654.796,
+      "acerto": 0.643
+     },
+     {
+      "g": "acoes_outras",
+      "ops": 13.0,
+      "lucro_liq_usd": -1116.201,
+      "acerto": 0.308
+     }
+    ]
+   }
+  },
+  "sem_trava": {
+   "2010-2019": {
+    "m": {
+     "cagr": -0.0794,
+     "sharpe": -0.3146,
+     "mdd": -0.5955,
+     "final": 4374.2106,
+     "n": 1043.0,
+     "locked": null,
+     "ops_mes": 8.6952,
+     "acerto": 0.5129,
+     "acerto_empate": 0.5314,
+     "pf": 0.9009,
+     "dias_medio": 12.1687,
+     "custo_total": 6802.4597,
+     "pct_dias_desc": 0.8956,
+     "pct_dias_desc_cal": 0.573,
+     "cagr_estresse": -0.1008,
+     "sharpe_estresse": -0.4269,
+     "aleat_vencidas": 79.0,
+     "aleat_cagr_mediana": -0.1078,
+     "percentil": 79.0
+    },
+    "grupos": [
+     {
+      "g": "moedas_usd",
+      "ops": 78,
+      "lucro_liq_usd": -1251.499,
+      "acerto": 0.436
+     },
+     {
+      "g": "moedas_cruzadas",
+      "ops": 59,
+      "lucro_liq_usd": -744.34,
+      "acerto": 0.441
+     },
+     {
+      "g": "indices_eua",
+      "ops": 113,
+      "lucro_liq_usd": 170.021,
+      "acerto": 0.558
+     },
+     {
+      "g": "indices_europa",
+      "ops": 98,
+      "lucro_liq_usd": -937.407,
+      "acerto": 0.48
+     },
+     {
+      "g": "indices_asia",
+      "ops": 103,
+      "lucro_liq_usd": -2395.303,
+      "acerto": 0.447
+     },
+     {
+      "g": "energia",
+      "ops": 101,
+      "lucro_liq_usd": -1456.406,
+      "acerto": 0.465
+     },
+     {
+      "g": "metais",
+      "ops": 93,
+      "lucro_liq_usd": 149.814,
+      "acerto": 0.538
+     },
+     {
+      "g": "cripto",
+      "ops": 45,
+      "lucro_liq_usd": 847.954,
+      "acerto": 0.644
+     },
+     {
+      "g": "acoes_tec",
+      "ops": 204,
+      "lucro_liq_usd": 1323.276,
+      "acerto": 0.559
+     },
+     {
+      "g": "acoes_outras",
+      "ops": 149,
+      "lucro_liq_usd": -1331.899,
+      "acerto": 0.53
+     }
+    ]
+   },
+   "2020-2026": {
+    "m": {
+     "cagr": -0.2096,
+     "sharpe": -0.9593,
+     "mdd": -0.8343,
+     "final": 1970.1096,
+     "n": 821.0,
+     "locked": null,
+     "ops_mes": 9.9085,
+     "acerto": 0.4726,
+     "acerto_empate": 0.5262,
+     "pf": 0.8476,
+     "dias_medio": 11.7783,
+     "custo_total": 5092.0416,
+     "pct_dias_desc": 0.901,
+     "pct_dias_desc_cal": 0.5811,
+     "cagr_estresse": -0.2106,
+     "sharpe_estresse": -0.9859,
+     "aleat_vencidas": 4.0,
+     "aleat_cagr_mediana": -0.1083,
+     "percentil": 4.0
+    },
+    "grupos": [
+     {
+      "g": "moedas_usd",
+      "ops": 53,
+      "lucro_liq_usd": -228.684,
+      "acerto": 0.453
+     },
+     {
+      "g": "moedas_cruzadas",
+      "ops": 23,
+      "lucro_liq_usd": -868.913,
+      "acerto": 0.391
+     },
+     {
+      "g": "indices_eua",
+      "ops": 85,
+      "lucro_liq_usd": -1724.229,
+      "acerto": 0.447
+     },
+     {
+      "g": "indices_europa",
+      "ops": 69,
+      "lucro_liq_usd": -1086.544,
+      "acerto": 0.464
+     },
+     {
+      "g": "indices_asia",
+      "ops": 86,
+      "lucro_liq_usd": -1702.978,
+      "acerto": 0.442
+     },
+     {
+      "g": "energia",
+      "ops": 79,
+      "lucro_liq_usd": 32.436,
+      "acerto": 0.481
+     },
+     {
+      "g": "metais",
+      "ops": 70,
+      "lucro_liq_usd": -1031.676,
+      "acerto": 0.514
+     },
+     {
+      "g": "cripto",
+      "ops": 56,
+      "lucro_liq_usd": 1087.534,
+      "acerto": 0.589
+     },
+     {
+      "g": "acoes_tec",
+      "ops": 162,
+      "lucro_liq_usd": -1177.042,
+      "acerto": 0.451
+     },
+     {
+      "g": "acoes_outras",
+      "ops": 138,
+      "lucro_liq_usd": -1329.796,
+      "acerto": 0.486
+     }
+    ]
+   },
+   "2010-2026": {
+    "m": {
+     "cagr": -0.1318,
+     "sharpe": -0.5745,
+     "mdd": -0.9115,
+     "final": 916.3331,
+     "n": 1859.0,
+     "locked": null,
+     "ops_mes": 9.1648,
+     "acerto": 0.496,
+     "acerto_empate": 0.5298,
+     "pf": 0.8879,
+     "dias_medio": 12.0425,
+     "custo_total": 9145.2492,
+     "pct_dias_desc": 0.8982,
+     "pct_dias_desc_cal": 0.5766,
+     "cagr_estresse": -0.1477,
+     "sharpe_estresse": -0.6687
+    },
+    "grupos": [
+     {
+      "g": "moedas_usd",
+      "ops": 132,
+      "lucro_liq_usd": -1291.967,
+      "acerto": 0.447
+     },
+     {
+      "g": "moedas_cruzadas",
+      "ops": 82,
+      "lucro_liq_usd": -1148.487,
+      "acerto": 0.427
+     },
+     {
+      "g": "indices_eua",
+      "ops": 194,
+      "lucro_liq_usd": -1015.173,
+      "acerto": 0.5
+     },
+     {
+      "g": "indices_europa",
+      "ops": 167,
+      "lucro_liq_usd": -1434.401,
+      "acerto": 0.473
+     },
+     {
+      "g": "indices_asia",
+      "ops": 189,
+      "lucro_liq_usd": -3175.052,
+      "acerto": 0.444
+     },
+     {
+      "g": "energia",
+      "ops": 180,
+      "lucro_liq_usd": -1244.989,
+      "acerto": 0.478
+     },
+     {
+      "g": "metais",
+      "ops": 162,
+      "lucro_liq_usd": -162.575,
+      "acerto": 0.537
+     },
+     {
+      "g": "cripto",
+      "ops": 101,
+      "lucro_liq_usd": 1353.785,
+      "acerto": 0.614
+     },
+     {
+      "g": "acoes_tec",
+      "ops": 365,
+      "lucro_liq_usd": 1097.622,
+      "acerto": 0.515
+     },
+     {
+      "g": "acoes_outras",
+      "ops": 287,
+      "lucro_liq_usd": -2062.43,
+      "acerto": 0.505
+     }
+    ]
+   }
+  }
+ },
+ "R2_reversao": {
+  "com_trava": {
+   "2010-2019": {
+    "m": {
+     "cagr": 0.0074,
+     "sharpe": 0.1374,
+     "mdd": -0.1517,
+     "final": 10768.075,
+     "n": 127.0,
+     "locked": "2012-02-23",
+     "ops_mes": 1.0588,
+     "acerto": 0.5512,
+     "acerto_empate": 0.5233,
+     "pf": 1.0671,
+     "dias_medio": 15.9685,
+     "custo_total": 1114.0806,
+     "pct_dias_desc": 0.9887,
+     "pct_dias_desc_cal": 0.684,
+     "cagr_estresse": -0.0092,
+     "sharpe_estresse": -0.1174,
+     "aleat_vencidas": 95.0,
+     "aleat_cagr_mediana": -0.0104,
+     "percentil": 95.0
+    },
+    "grupos": [
+     {
+      "g": "moedas_usd",
+      "ops": 25.0,
+      "lucro_liq_usd": 931.546,
+      "acerto": 0.6
+     },
+     {
+      "g": "moedas_cruzadas",
+      "ops": 17.0,
+      "lucro_liq_usd": 232.883,
+      "acerto": 0.588
+     },
+     {
+      "g": "indices_eua",
+      "ops": 4.0,
+      "lucro_liq_usd": -392.872,
+      "acerto": 0.25
+     },
+     {
+      "g": "indices_europa",
+      "ops": 10.0,
+      "lucro_liq_usd": -591.048,
+      "acerto": 0.4
+     },
+     {
+      "g": "indices_asia",
+      "ops": 9.0,
+      "lucro_liq_usd": 746.645,
+      "acerto": 0.778
+     },
+     {
+      "g": "energia",
+      "ops": 10.0,
+      "lucro_liq_usd": 247.23,
+      "acerto": 0.6
+     },
+     {
+      "g": "metais",
+      "ops": 7.0,
+      "lucro_liq_usd": -243.086,
+      "acerto": 0.429
+     },
+     {
+      "g": "cripto",
+      "ops": NaN,
+      "lucro_liq_usd": NaN,
+      "acerto": NaN
+     },
+     {
+      "g": "acoes_tec",
+      "ops": 26.0,
+      "lucro_liq_usd": -284.806,
+      "acerto": 0.538
+     },
+     {
+      "g": "acoes_outras",
+      "ops": 19.0,
+      "lucro_liq_usd": 121.583,
+      "acerto": 0.526
+     }
+    ]
+   },
+   "2020-2026": {
+    "m": {
+     "cagr": -0.0203,
+     "sharpe": -0.5245,
+     "mdd": -0.1538,
+     "final": 8676.5832,
+     "n": 22.0,
+     "locked": "2020-03-09",
+     "ops_mes": 0.2655,
+     "acerto": 0.3636,
+     "acerto_empate": 0.5232,
+     "pf": 0.4463,
+     "dias_medio": 10.3636,
+     "custo_total": 157.0747,
+     "pct_dias_desc": 0.9978,
+     "pct_dias_desc_cal": 0.7269,
+     "cagr_estresse": -0.0227,
+     "sharpe_estresse": -0.5806,
+     "aleat_vencidas": 37.0,
+     "aleat_cagr_mediana": -0.0169,
+     "percentil": 37.0
+    },
+    "grupos": [
+     {
+      "g": "moedas_usd",
+      "ops": 6.0,
+      "lucro_liq_usd": -365.749,
+      "acerto": 0.333
+     },
+     {
+      "g": "moedas_cruzadas",
+      "ops": 3.0,
+      "lucro_liq_usd": -0.299,
+      "acerto": 0.667
+     },
+     {
+      "g": "indices_eua",
+      "ops": 1.0,
+      "lucro_liq_usd": -244.364,
+      "acerto": 0.0
+     },
+     {
+      "g": "indices_europa",
+      "ops": NaN,
+      "lucro_liq_usd": NaN,
+      "acerto": NaN
+     },
+     {
+      "g": "indices_asia",
+      "ops": 2.0,
+      "lucro_liq_usd": -83.591,
+      "acerto": 0.5
+     },
+     {
+      "g": "energia",
+      "ops": 2.0,
+      "lucro_liq_usd": -19.572,
+      "acerto": 0.5
+     },
+     {
+      "g": "metais",
+      "ops": 1.0,
+      "lucro_liq_usd": -169.985,
+      "acerto": 0.0
+     },
+     {
+      "g": "cripto",
+      "ops": 2.0,
+      "lucro_liq_usd": -248.707,
+      "acerto": 0.0
+     },
+     {
+      "g": "acoes_tec",
+      "ops": 1.0,
+      "lucro_liq_usd": -126.506,
+      "acerto": 0.0
+     },
+     {
+      "g": "acoes_outras",
+      "ops": 4.0,
+      "lucro_liq_usd": -64.643,
+      "acerto": 0.5
+     }
+    ]
+   },
+   "2010-2026": {
+    "m": {
+     "cagr": 0.0044,
+     "sharpe": 0.1056,
+     "mdd": -0.1517,
+     "final": 10768.075,
+     "n": 127.0,
+     "locked": "2012-02-23",
+     "ops_mes": 0.6261,
+     "acerto": 0.5512,
+     "acerto_empate": 0.5233,
+     "pf": 1.0671,
+     "dias_medio": 15.9685,
+     "custo_total": 1114.0806,
+     "pct_dias_desc": 0.9937,
+     "pct_dias_desc_cal": 0.7034,
+     "cagr_estresse": -0.0054,
+     "sharpe_estresse": -0.0902
+    },
+    "grupos": [
+     {
+      "g": "moedas_usd",
+      "ops": 25.0,
+      "lucro_liq_usd": 931.546,
+      "acerto": 0.6
+     },
+     {
+      "g": "moedas_cruzadas",
+      "ops": 17.0,
+      "lucro_liq_usd": 232.883,
+      "acerto": 0.588
+     },
+     {
+      "g": "indices_eua",
+      "ops": 4.0,
+      "lucro_liq_usd": -392.872,
+      "acerto": 0.25
+     },
+     {
+      "g": "indices_europa",
+      "ops": 10.0,
+      "lucro_liq_usd": -591.048,
+      "acerto": 0.4
+     },
+     {
+      "g": "indices_asia",
+      "ops": 9.0,
+      "lucro_liq_usd": 746.645,
+      "acerto": 0.778
+     },
+     {
+      "g": "energia",
+      "ops": 10.0,
+      "lucro_liq_usd": 247.23,
+      "acerto": 0.6
+     },
+     {
+      "g": "metais",
+      "ops": 7.0,
+      "lucro_liq_usd": -243.086,
+      "acerto": 0.429
+     },
+     {
+      "g": "cripto",
+      "ops": NaN,
+      "lucro_liq_usd": NaN,
+      "acerto": NaN
+     },
+     {
+      "g": "acoes_tec",
+      "ops": 26.0,
+      "lucro_liq_usd": -284.806,
+      "acerto": 0.538
+     },
+     {
+      "g": "acoes_outras",
+      "ops": 19.0,
+      "lucro_liq_usd": 121.583,
+      "acerto": 0.526
+     }
+    ]
+   }
+  },
+  "sem_trava": {
+   "2010-2019": {
+    "m": {
+     "cagr": -0.0979,
+     "sharpe": -0.4882,
+     "mdd": -0.7296,
+     "final": 3569.9466,
+     "n": 841.0,
+     "locked": null,
+     "ops_mes": 7.0112,
+     "acerto": 0.5054,
+     "acerto_empate": 0.528,
+     "pf": 0.8974,
+     "dias_medio": 15.5006,
+     "custo_total": 6677.7991,
+     "pct_dias_desc": 0.933,
+     "pct_dias_desc_cal": 0.6455,
+     "cagr_estresse": -0.1419,
+     "sharpe_estresse": -0.7964,
+     "aleat_vencidas": 58.0,
+     "aleat_cagr_mediana": -0.1042,
+     "percentil": 58.0
+    },
+    "grupos": [
+     {
+      "g": "moedas_usd",
+      "ops": 152,
+      "lucro_liq_usd": 373.721,
+      "acerto": 0.526
+     },
+     {
+      "g": "moedas_cruzadas",
+      "ops": 88,
+      "lucro_liq_usd": -1226.577,
+      "acerto": 0.466
+     },
+     {
+      "g": "indices_eua",
+      "ops": 48,
+      "lucro_liq_usd": -124.86,
+      "acerto": 0.5
+     },
+     {
+      "g": "indices_europa",
+      "ops": 62,
+      "lucro_liq_usd": -565.097,
+      "acerto": 0.516
+     },
+     {
+      "g": "indices_asia",
+      "ops": 73,
+      "lucro_liq_usd": 516.48,
+      "acerto": 0.548
+     },
+     {
+      "g": "energia",
+      "ops": 81,
+      "lucro_liq_usd": -2275.189,
+      "acerto": 0.395
+     },
+     {
+      "g": "metais",
+      "ops": 50,
+      "lucro_liq_usd": -1594.721,
+      "acerto": 0.44
+     },
+     {
+      "g": "cripto",
+      "ops": 27,
+      "lucro_liq_usd": -717.987,
+      "acerto": 0.444
+     },
+     {
+      "g": "acoes_tec",
+      "ops": 145,
+      "lucro_liq_usd": -810.28,
+      "acerto": 0.552
+     },
+     {
+      "g": "acoes_outras",
+      "ops": 115,
+      "lucro_liq_usd": -5.543,
+      "acerto": 0.539
+     }
+    ]
+   },
+   "2020-2026": {
+    "m": {
+     "cagr": -0.111,
+     "sharpe": -0.4871,
+     "mdd": -0.577,
+     "final": 4437.4019,
+     "n": 695.0,
+     "locked": null,
+     "ops_mes": 8.3878,
+     "acerto": 0.4964,
+     "acerto_empate": 0.5263,
+     "pf": 0.8674,
+     "dias_medio": 14.541,
+     "custo_total": 4126.0422,
+     "pct_dias_desc": 0.9304,
+     "pct_dias_desc_cal": 0.6778,
+     "cagr_estresse": -0.1914,
+     "sharpe_estresse": -0.936,
+     "aleat_vencidas": 43.0,
+     "aleat_cagr_mediana": -0.1011,
+     "percentil": 43.0
+    },
+    "grupos": [
+     {
+      "g": "moedas_usd",
+      "ops": 115,
+      "lucro_liq_usd": -3086.83,
+      "acerto": 0.383
+     },
+     {
+      "g": "moedas_cruzadas",
+      "ops": 81,
+      "lucro_liq_usd": 1735.36,
+      "acerto": 0.63
+     },
+     {
+      "g": "indices_eua",
+      "ops": 39,
+      "lucro_liq_usd": -536.863,
+      "acerto": 0.513
+     },
+     {
+      "g": "indices_europa",
+      "ops": 64,
+      "lucro_liq_usd": -2181.57,
+      "acerto": 0.391
+     },
+     {
+      "g": "indices_asia",
+      "ops": 43,
+      "lucro_liq_usd": 1496.959,
+      "acerto": 0.698
+     },
+     {
+      "g": "energia",
+      "ops": 49,
+      "lucro_liq_usd": -295.163,
+      "acerto": 0.49
+     },
+     {
+      "g": "metais",
+      "ops": 33,
+      "lucro_liq_usd": -572.52,
+      "acerto": 0.485
+     },
+     {
+      "g": "cripto",
+      "ops": 58,
+      "lucro_liq_usd": -1052.042,
+      "acerto": 0.466
+     },
+     {
+      "g": "acoes_tec",
+      "ops": 106,
+      "lucro_liq_usd": 811.739,
+      "acerto": 0.528
+     },
+     {
+      "g": "acoes_outras",
+      "ops": 107,
+      "lucro_liq_usd": -1881.667,
+      "acerto": 0.486
+     }
+    ]
+   },
+   "2010-2026": {
+    "m": {
+     "cagr": -0.1017,
+     "sharpe": -0.4759,
+     "mdd": -0.8743,
+     "final": 1632.6809,
+     "n": 1538.0,
+     "locked": null,
+     "ops_mes": 7.5823,
+     "acerto": 0.502,
+     "acerto_empate": 0.5276,
+     "pf": 0.8923,
+     "dias_medio": 15.0839,
+     "custo_total": 8138.8293,
+     "pct_dias_desc": 0.9348,
+     "pct_dias_desc_cal": 0.6616,
+     "cagr_estresse": -0.1631,
+     "sharpe_estresse": -0.8608
+    },
+    "grupos": [
+     {
+      "g": "moedas_usd",
+      "ops": 271,
+      "lucro_liq_usd": -679.829,
+      "acerto": 0.469
+     },
+     {
+      "g": "moedas_cruzadas",
+      "ops": 168,
+      "lucro_liq_usd": -1047.188,
+      "acerto": 0.518
+     },
+     {
+      "g": "indices_eua",
+      "ops": 98,
+      "lucro_liq_usd": -246.307,
+      "acerto": 0.51
+     },
+     {
+      "g": "indices_europa",
+      "ops": 122,
+      "lucro_liq_usd": -1163.307,
+      "acerto": 0.467
+     },
+     {
+      "g": "indices_asia",
+      "ops": 112,
+      "lucro_liq_usd": 1088.086,
+      "acerto": 0.607
+     },
+     {
+      "g": "energia",
+      "ops": 131,
+      "lucro_liq_usd": -2460.79,
+      "acerto": 0.427
+     },
+     {
+      "g": "metais",
+      "ops": 80,
+      "lucro_liq_usd": -1730.244,
+      "acerto": 0.462
+     },
+     {
+      "g": "cripto",
+      "ops": 77,
+      "lucro_liq_usd": -1363.057,
+      "acerto": 0.403
+     },
+     {
+      "g": "acoes_tec",
+      "ops": 253,
+      "lucro_liq_usd": -575.017,
+      "acerto": 0.545
+     },
+     {
+      "g": "acoes_outras",
+      "ops": 226,
+      "lucro_liq_usd": -189.667,
+      "acerto": 0.535
+     }
+    ]
+   }
+  }
+ },
+ "SPY": {
+  "2010-2019": {
+   "cagr": 0.1326,
+   "sharpe": 0.922,
+   "mdd": -0.1935
+  },
+  "2020-2026": {
+   "cagr": 0.1397,
+   "sharpe": 0.752,
+   "mdd": -0.3372
+  },
+  "2010-2026": {
+   "cagr": 0.1361,
+   "sharpe": 0.832,
+   "mdd": -0.3372
+  }
+ }
+}

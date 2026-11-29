@@ -1,0 +1,35 @@
+{
+ "label": "cn_holdout_2025",
+ "market": "china",
+ "template": "conf_baseline.yaml",
+ "project": "/home/reina/Projetos/RD-Agent-Q-Lab-fix",
+ "parquet": null,
+ "periods": [
+  "2010-01-01",
+  "2017-12-31",
+  "2018-01-01",
+  "2019-12-31",
+  "2025-01-02",
+  "2026-11-18"
+ ],
+ "qrun": {
+  "exit_code": 0,
+  "seconds": 165
+ },
+ "read_exp_res": {
+  "exit_code": 0,
+  "seconds": 5
+ },
+ "min_available_mb": 8054,
+ "figures": {
+  "IC": 0.01248697327587906,
+  "Rank IC": 0.013880873250744568,
+  "1day.excess_return_with_cost.annualized_return": 0.015995738461347817,
+  "1day.excess_return_with_cost.max_drawdown": -0.11617321131125649,
+  "1day.excess_return_without_cost.annualized_return": 0.06345007472195384,
+  "model.best_iteration": 5.0,
+  "signal.median_distinct_scores": 278.0,
+  "signal.median_names": 300.0,
+  "signal.topk_share_in_ties": 0.002511013215859031
+ }
+}

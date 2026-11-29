@@ -1,0 +1,5 @@
+Arquivos guardados da maquina (nao fazem parte do projeto principal).
+Ultima atualizacao: 2026-11-29
+Cada arquivo passou por uma verificacao automatica e pela confirmacao do dono antes de subir.
+Pastas: projeto/ = arquivos da pasta do projeto; patches/ = commits locais, branches e stashes; as demais = pastas de fora.
+Para restaurar uma pasta:  git fetch origin maquina-arquivos && git checkout FETCH_HEAD -- <pasta>

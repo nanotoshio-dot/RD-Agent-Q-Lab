@@ -1,0 +1,35 @@
+{
+ "label": "us_base_fix",
+ "market": "us-sp500",
+ "template": "conf_baseline.yaml",
+ "project": "/home/reina/Projetos/RD-Agent-Q-Lab-fix",
+ "parquet": null,
+ "periods": [
+  "2010-01-01",
+  "2017-12-31",
+  "2018-01-01",
+  "2019-12-31",
+  "2021-01-04",
+  "2026-11-20"
+ ],
+ "qrun": {
+  "exit_code": 0,
+  "seconds": 187
+ },
+ "read_exp_res": {
+  "exit_code": 0,
+  "seconds": 28
+ },
+ "min_available_mb": 8236,
+ "figures": {
+  "IC": 0.0005894982127011537,
+  "Rank IC": 0.002175683691359251,
+  "1day.excess_return_with_cost.annualized_return": -0.011344621392589824,
+  "1day.excess_return_with_cost.max_drawdown": -0.3842923575876868,
+  "1day.excess_return_without_cost.annualized_return": 0.036236461818190416,
+  "model.best_iteration": 1.0,
+  "signal.median_distinct_scores": 21.0,
+  "signal.median_names": 481.0,
+  "signal.topk_share_in_ties": 0.3374036511156187
+ }
+}

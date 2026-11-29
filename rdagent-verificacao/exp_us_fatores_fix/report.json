@@ -1,0 +1,35 @@
+{
+ "label": "us_fatores_fix",
+ "market": "us-sp500",
+ "template": "conf_combined_factors.yaml",
+ "project": "/home/reina/Projetos/RD-Agent-Q-Lab-fix",
+ "parquet": "/home/reina/.rdagent/markets/us-sp500/workspace/46423b76f6824f10947a7ccba5b49c14/combined_factors_df.parquet",
+ "periods": [
+  "2010-01-01",
+  "2017-12-31",
+  "2018-01-01",
+  "2019-12-31",
+  "2021-01-04",
+  "2026-11-20"
+ ],
+ "qrun": {
+  "exit_code": 0,
+  "seconds": 198
+ },
+ "read_exp_res": {
+  "exit_code": 0,
+  "seconds": 35
+ },
+ "min_available_mb": 7817,
+ "figures": {
+  "IC": 0.0016589000138815693,
+  "Rank IC": 0.0022783102887625898,
+  "1day.excess_return_with_cost.annualized_return": -0.07267495345107561,
+  "1day.excess_return_with_cost.max_drawdown": -0.5586588769841706,
+  "1day.excess_return_without_cost.annualized_return": -0.02530812937817338,
+  "model.best_iteration": 1.0,
+  "signal.median_distinct_scores": 33.0,
+  "signal.median_names": 481.0,
+  "signal.topk_share_in_ties": 0.2958485463150778
+ }
+}

@@ -1,0 +1,35 @@
+{
+ "label": "cn_volatilidade_fix",
+ "market": "china",
+ "template": "conf_combined_factors.yaml",
+ "project": "/home/reina/Projetos/RD-Agent-Q-Lab-fix",
+ "parquet": "/home/reina/.rdagent/markets/china/workspace/4012f112428d418db6e05155a90370c0/combined_factors_df.parquet",
+ "periods": [
+  "2010-01-01",
+  "2017-12-31",
+  "2018-01-01",
+  "2019-12-31",
+  "2020-01-01",
+  "2024-12-31"
+ ],
+ "qrun": {
+  "exit_code": 0,
+  "seconds": 295
+ },
+ "read_exp_res": {
+  "exit_code": 0,
+  "seconds": 14
+ },
+ "min_available_mb": 3201,
+ "figures": {
+  "IC": 0.01522694186924276,
+  "Rank IC": 0.013809187505899998,
+  "1day.excess_return_with_cost.annualized_return": 0.04841829446999691,
+  "1day.excess_return_with_cost.max_drawdown": -0.19384764494653606,
+  "1day.excess_return_without_cost.annualized_return": 0.09600633306339294,
+  "model.best_iteration": 8.0,
+  "signal.median_distinct_scores": 297.0,
+  "signal.median_names": 300.0,
+  "signal.topk_share_in_ties": 0.000594059405940594
+ }
+}

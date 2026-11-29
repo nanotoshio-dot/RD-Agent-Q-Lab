@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# guardar_maquina.sh  (versao 4)
+# guardar_maquina.sh  (versao 5)
 # Guarda no GitHub (neste mesmo repositorio) o que esta na maquina e ainda falta no git.
 #
 # DESENHO (por que e seguro):
@@ -14,6 +14,8 @@
 #  * Voce confirma a lista com S/N antes de enviar (PUBLICAR=S pula a pergunta).
 # AVISO HONESTO: um filtro por padroes nao garante achar tudo. Por isso a lista final e mostrada
 # e confirmada por voce, e por isso o repositorio nunca deve receber arquivos que voce nao quer publicos.
+# Limites conhecidos: segredo escrito sem rotulo ou em forma exotica, numero de conta em layout incomum, e-mail
+# partido em linhas, e arquivo ja rastreado e alterado (so as linhas NOVAS sao conferidas). Na duvida, use EXCLUIR.
 #
 # Uso:    PRIVATE_RE='termo1|termo2' bash guardar_maquina.sh     (palavras simples; nada de regex)
 #         SIMULAR=1 PRIVATE_RE='...' bash guardar_maquina.sh     (so mostra o plano)
@@ -40,17 +42,19 @@ die() { say "$*"; exit 1; }
 case "$MAX_KB$MAX_TOTAL_KB" in *[!0-9]*|"") die "MAX_KB e MAX_TOTAL_KB devem ser numeros. Nada foi feito." ;; esac
 TMP="$(mktemp -d)" || die "Nao consegui criar pasta temporaria."
 trap 'rm -rf "$TMP"' EXIT
+trap 'say ""; say "Interrompido. Nada foi enviado."; exit 130' INT TERM HUP   # Ctrl-C cancela de verdade (mesmo com PUBLICAR=S)
 
 # ---------------- EXCLUIR: pastas/arquivos que voce NAO quer publicar (casa com qualquer parte do caminho) ----------------
-EXCL_TOK=(); EXCL_COUNT=0; TYPE_COUNT=0
+EXCL_TOK=(); EXCL_COUNT=0; TYPE_COUNT=0; declare -A EXCL_HITS=()
 if [ -n "$EXCLUIR" ]; then
   while IFS= read -r _t || [ -n "$_t" ]; do
     _t="$(printf '%s' "$_t" | tr -d '\r' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' | tr 'A-Z' 'a-z')"
     [ -z "$_t" ] && continue
     case "$_t" in .|..) die "EXCLUIR: '$_t' nao e um nome valido. Nada foi feito." ;; esac
     [[ "$_t" =~ ^[a-z0-9._\ -]+$ ]] || die "EXCLUIR so aceita nomes de pasta ou arquivo (letras, numeros, ponto, hifen, sublinhado), separados por virgula. Nada foi feito."
-    EXCL_TOK+=("$_t")
+    EXCL_TOK+=("$_t"); EXCL_HITS["$_t"]=0
   done < <(printf '%s' "$EXCLUIR" | tr ',' '\n')
+  [ "${#EXCL_TOK[@]}" -gt 0 ] || die "EXCLUIR esta vazio (so virgulas ou espacos). Nada foi feito."
 fi
 
 # ---------------- termos privados (nomes de corretora e de outros projetos seus) ----------------
@@ -92,21 +96,23 @@ if [ -n "$PRIV" ]; then
 fi
 
 # ---------------- padroes do filtro ----------------
-KW='(api[_-]?key|apikey|secret|p[a4]ssw[o0]rd|passwd|pass[_-]?phrase|pass_word|pwd|psw|pw|senha|chave|segredo|token|credential|authorization|private[_-]?key|client[_-]?secret|auth[_-]?key|license[_-]?key|mnemonic|seed[_-]?phrase|wif)'
-SECRET_RE="${KW}[A-Za-z0-9_]*[\"']?[[:space:]]*(->|=>|:=|[:=~])[[:space:]]*[\"']?[^[:space:]\"']{4,}|${KW}[A-Za-z0-9_]*[\"']?[[:space:]]*(->|=>|:=|[:=~])[[:space:]]*[\[{][[:space:]]*[\"'][^\"']{4,}|${KW}[A-Za-z0-9_]*[\"']?[[:space:]]*(=|:)?[[:space:]]*[(][[:space:]]*[\"']|(^|[^A-Za-z0-9])(pass|auth)[\"']?[[:space:]]*[:=][[:space:]]*[\"']?[^[:space:]\"']{4,}|://[^/[:space:]:@]+:[^/[:space:]@]*@|://:[^/[:space:]@]+@|(basic|bearer|token)[[:space:]]+[A-Za-z0-9._~+/=-]{12,}|sk[-_](live|test|ant|proj)[-_A-Za-z0-9]{6,}|sk-[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|glpat-[A-Za-z0-9_-]{15,}|hf_[A-Za-z0-9]{20,}|npm_[A-Za-z0-9]{20,}|xox[baprs]-[A-Za-z0-9-]{10,}|ya29[.][A-Za-z0-9_-]{20,}|1//[0-9A-Za-z_-]{20,}|(^|[^A-Za-z0-9])(trade_|account_|card_)?pin[\"']?[[:space:]]*[:=][[:space:]]*[\"']?[0-9]{4,8}([^0-9A-Za-z]|$)|rk_(live|test)_[A-Za-z0-9]{10,}|[5KL][1-9A-HJ-NP-Za-km-z]{50,51}|AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{30,}|[0-9]{8,10}:AA[A-Za-z0-9_-]{30,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|eyJ[A-Za-z0-9_-]{5,}[.][A-Za-z0-9_-]{5,}[.][A-Za-z0-9_-]{5,}|(curl|wget)[^|]*[[:space:]]-u[[:space:]]+[^[:space:]]+:[^[:space:]]+"
-EMAIL_RE="[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+[.][A-Za-z]{2,}"
+KW='(api[_-]?key|apikey|secret|p[a4]ssw[o0]rd|passwd|pass[_-]?phrase|pass_word|pwd|psw|pw|senha|chave|segredo|token|credential|credenciais?|authorization|private[_-]?key|client[_-]?secret|auth[_-]?key|license[_-]?key|access[_-]?key|shared[_-]?access[_-]?key|mnemonic|seed[_-]?phrase|wif)'
+SECRET_RE="${KW}[A-Za-z0-9_]*[\"']?[[:space:]]*(->|=>|:=|[:=~])[[:space:]]*[\"']?[^[:space:]\"']{4,}|${KW}[A-Za-z0-9_]*[\"']?[[:space:]]*(->|=>|:=|[:=~])[[:space:]]*[\[{][[:space:]]*[\"'][^\"']{4,}|${KW}[A-Za-z0-9_]*[\"']?[[:space:]]*(=|:)?[[:space:]]*[(][[:space:]]*[\"']|(^|[^A-Za-z0-9])(pass|auth)[\"']?[[:space:]]*[:=][[:space:]]*[\"']?[^[:space:]\"']{4,}|://[^/[:space:]:@]+:[^/[:space:]@]*@|://:[^/[:space:]@]+@|(basic|bearer|token)[[:space:]]+[A-Za-z0-9._~+/=-]{12,}|sk[-_](live|test|ant|proj)[-_A-Za-z0-9]{6,}|sk-[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|glpat-[A-Za-z0-9_-]{15,}|hf_[A-Za-z0-9]{20,}|npm_[A-Za-z0-9]{20,}|xox[baprs]-[A-Za-z0-9-]{10,}|ya29[.][A-Za-z0-9_-]{20,}|1//[0-9A-Za-z_-]{20,}|(^|[^A-Za-z0-9])(trade_|account_|card_)?pin[\"']?[[:space:]]*[:=][[:space:]]*[\"']?[0-9]{4,8}([^0-9A-Za-z]|$)|rk_(live|test)_[A-Za-z0-9]{10,}|[5KL][1-9A-HJ-NP-Za-km-z]{50,51}|AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{30,}|[0-9]{8,10}:AA[A-Za-z0-9_-]{30,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|eyJ[A-Za-z0-9_-]{5,}[.][A-Za-z0-9_-]{5,}[.][A-Za-z0-9_-]{5,}|(curl|wget)[^|]*[[:space:]]-u[[:space:]]+[^[:space:]]+:[^[:space:]]+|(password|passwd|passphrase|senha|pwd)[[:space:]]+(is[[:space:]]+|e[[:space:]]+|=[[:space:]]*|:[[:space:]]*)?[^[:space:]\"']{3,}[0-9!@#$%^&*][^[:space:]\"']*|[|][[:space:]]*(password|passwd|senha|secret|token|api[_-]?key)[[:space:]]*[|][[:space:]]*[^|[:space:]]{4,}|(sshpass|mysql|mysqldump|mongodump|mongo)[^|;&]*[[:space:]](-p|--password)[=[:space:]]*[^[:space:]-][^[:space:]]{3,}|[\"']cred[\"'][[:space:]]*:[[:space:]]*[\"'][^\"']{4,}"
+EMAIL_RE="[A-Za-z0-9._%+-]+(@|%40)[A-Za-z0-9.-]+[.][A-Za-z]{2,}|[A-Za-z0-9._%+-]+[[:space:]]*[[(]at[])][[:space:]]*[A-Za-z0-9.-]+[.][A-Za-z]{2,}"
+# numero de conta/login logo depois de uma palavra (datas e timestamps nao escondem esse caso)
+ACCT_RE="(login|conta|acct|account|agencia|cpf|cnpj|cartao|card)[^0-9A-Za-z]{0,6}[0-9]{7,}"
 LONGNUM_RE="(^|[^0-9])[0-9]{7,}([^0-9]|$)"
 NAME_BAD_RE="secret|credential|passw|token|private|id_rsa|id_ed25519|id_ecdsa|apikey|api[_-]key|[.]netrc|git-credentials|(^|[^a-z])env([^a-z]|$)|keystore|wallet|senha|chave|segredo|[.]pem|[.]key|[.]pfx|[.]p12|[.]kdbx"
 NAME_HARD_RE="(^|/)[.][^/]|(^|/)[.]env|id_rsa|id_ed25519|id_ecdsa|[.]pem$|[.]key$|[.]pfx$|[.]p12$|[.]kdbx$|[.]keystore$"
 OK_EXT="py|sh|md|ps1|txt|rst|yaml|yml|toml|cfg|ini|mq5|mqh|json|patch"
 
-for _re in "$SECRET_RE" "$EMAIL_RE" "$LONGNUM_RE" "$NAME_BAD_RE" "$NAME_HARD_RE"; do
+for _re in "$SECRET_RE" "$EMAIL_RE" "$ACCT_RE" "$LONGNUM_RE" "$NAME_BAD_RE" "$NAME_HARD_RE"; do
   printf 'x\n' | grep -a -i -E -e "$_re" >/dev/null 2>&1; [ $? -le 1 ] || die "Erro interno: um padrao do filtro e invalido. Nada foi feito."
 done
 
 SKIPPED=()   # barrados, com o motivo
 LIB_HINT=()  # nomes que voce poderia liberar depois de olhar
-SEEN=()      # nomes de destino ja usados
+declare -A SEEN_MAP=()   # nomes de destino ja usados
 SNAPS=(); NAMES=(); MODES=(); SIZES=()
 TOTAL_KB=0; NSNAP=0
 mkdir -p "$TMP/snap" "$TMP/work"
@@ -115,40 +121,56 @@ TEMPO_MAX="${TEMPO_MAX:-60}"; case "$TEMPO_MAX" in ""|*[!0-9]*|0|00*) die "TEMPO
 TO=""; command -v timeout >/dev/null 2>&1 && TO="timeout $TEMPO_MAX"   # estourou o tempo = erro = o arquivo NAO sobe
 count_hits() {   # $1=arquivo $2=regex ; imprime a contagem ; retorna 2 se o grep deu erro
   local n rc
-  n="$($TO grep -a -c -i -E -e "$2" -- "$1" 2>/dev/null)"; rc=$?
+  n="$(grep -a -c -i -E -e "$2" -- "$1" 2>/dev/null)"; rc=$?
   [ "$rc" -ge 2 ] && return 2
   printf '%s' "${n:-0}"
 }
 
-norm_digits() {  # tira datas exatas, timestamps, 1000000 e as casas decimais (0.0123456789); junta numeros escritos em grupos (1234 5678 90, 123.456.789-09, 123456-7, 1_234_567, 1,234,567)
+# Passes em numero FIXO (sem lacos): um laco que recomeca a busca depois de cada troca fica quadratico em linhas longas.
+_rep() { local i o=""; for i in $(seq 1 "$1"); do o="${o}$2;"; done; printf '%s' "$o"; }
+# decimal (4+ casas) so e "decimal" se for um item isolado: nao vale se depois vier separador + mais digitos (telefone 11.98765-4321, agencia.conta 1234.56789 0)
+export NORM_DEC="$(_rep 3 's#(^|[^0-9A-Za-z_.])([0-9]+)[.][0-9]{4,}($|[^0-9.,_[:space:]:/-]|[.]($|[^0-9])|[,_[:space:]:/-]+($|[^0-9,_[:space:]:/-]|[0-9]+[.][0-9F]))#\1\2.F\3#g')"
+export NORM_A="$(_rep 6 's/([0-9]{3,4})[ .-]([0-9]{2,4})/\1\2/g')"
+export NORM_B="$(_rep 6 's/([0-9]{1,3})[.]([0-9]{3})/\1\2/g')"
+export NORM_C="$(_rep 6 's/([0-9]{1,3}),([0-9]{3})/\1\2/g')"
+export NORM_D="$(_rep 6 's/([0-9]{1,3})_([0-9]{3})/\1\2/g')"
+norm_digits() {  # tira datas exatas, timestamps, 1000000 e decimais isolados; junta numeros escritos em grupos (1234 5678 90, 123.456.789-09, 123456-7, 1_234_567, 1,234,567)
   sed -E 's/(^|[^0-9])(19|20)[0-9]{2}[-_\/.]?(0[1-9]|1[0-2])[-_\/.]?(0[1-9]|[12][0-9]|3[01])([-_ T:]?[0-9]{2}[-_:]?[0-9]{2}([-_:]?[0-9]{2})?)?([^0-9]|$)/\1 \7/g; s/(^|[^0-9])(19|20)[0-9]{2}-(19|20)?[0-9]{2}([^0-9]|$)/\1 \4/g; s/(^|[^0-9])1(0{6,}|(_?000){2,})([^0-9]|$)/\1 \4/g' \
-    | sed -E ':e;s/(^|[^0-9.])([0-9]+)[.][0-9]{4,}([.]?([^0-9.]|$))/\1\2.F\3/g;te' \
-    | sed -E ':a;s/([0-9]{3,4})[ .-]([0-9]{2,4})/\1\2/g;ta' | sed -E ':b;s/([0-9]{1,3})[.]([0-9]{3})/\1\2/g;tb' \
-    | sed -E ':c;s/([0-9]{1,3}),([0-9]{3})/\1\2/g;tc' | sed -E ':d;s/([0-9]{1,3})_([0-9]{3})/\1\2/g;td' | sed -E 's/([0-9]{5,})-([0-9])/\1\2/g' | sed -E 's/([0-9]{2})-([0-9]{2})-([0-9]{2})-([0-9]{2})(-[0-9]{2})*/\1\2\3\4\5/g'
+    | sed -E "$NORM_DEC" | sed -E "$NORM_A" | sed -E "$NORM_B" \
+    | sed -E "$NORM_C" | sed -E "$NORM_D" | sed -E 's/([0-9]{5,})-([0-9])/\1\2/g' | sed -E 's/([0-9]{2})-([0-9]{2})-([0-9]{2})-([0-9]{2})(-[0-9]{2})*/\1\2\3\4\5/g'
 }
 export -f norm_digits   # para rodar com limite de tempo (timeout bash -c norm_digits)
 
 scan_text() {    # $1=arquivo de texto ; $2=rotulo ; 0 = limpo, 1 = sensivel OU erro (fail-closed)
   local f="$1" label="$2" bad=0 n s
+  tr '\n' ' ' < "$f" > "$f.j"     # o mesmo texto numa linha so: pega o que foi partido em varias linhas
   n="$(count_hits "$f" "$SECRET_RE")" || { say "      ! $label: erro no filtro de segredos"; return 1; }
   [ "$n" -gt 0 ] && { say "      ! $label: possivel segredo, senha, chave ou credencial em $n linha(s)"; bad=1; }
   if [ "$n" -eq 0 ]; then
-    tr '\n' ' ' < "$f" > "$f.j"
     n="$(count_hits "$f.j" "$SECRET_RE")" || { say "      ! $label: erro no filtro de segredos"; return 1; }
     [ "$n" -gt 0 ] && { say "      ! $label: possivel segredo, senha ou chave (valor em outra linha)"; bad=1; }
   fi
   n="$(count_hits "$f" "$EMAIL_RE")" || { say "      ! $label: erro no filtro"; return 1; }
   [ "$n" -gt 0 ] && { say "      ! $label: endereco de e-mail em $n linha(s)"; bad=1; }
+  sed -E 's/(^|[^0-9])1(0{6,}|(_?000){2,})([^0-9]|$)/\1 \4/g' "$f" > "$f.r"
+  n="$(count_hits "$f.r" "$ACCT_RE")" || { say "      ! $label: erro no filtro"; return 1; }
+  [ "$n" -gt 0 ] && { say "      ! $label: numero de conta/login logo depois de uma palavra em $n linha(s)"; bad=1; }
   if [ -n "$PRIV_RE" ]; then
     if [ -n "${OK_PALAVRAS:-}" ]; then sed -E "s/($OK_PALAVRAS)/ /Ig" "$f" > "$f.pv"; else cp -- "$f" "$f.pv"; fi
     n="$(count_hits "$f.pv" "$PRIV_RE")" || { say "      ! $label: erro no filtro de termos privados"; return 1; }
     if [ "$n" -eq 0 ]; then tr '\n' ' ' < "$f.pv" > "$f.pj"; n="$(count_hits "$f.pj" "$PRIV_RE")" || { say "      ! $label: erro no filtro de termos privados"; return 1; }; fi
+    if [ "$n" -eq 0 ]; then   # qualquer sequencia de separadores (espacos, recuos, caracteres invisiveis) vira um espaco so
+      tr -c 'A-Za-z0-9' ' ' < "$f.pv" | tr -s ' ' > "$f.pn"; n="$(count_hits "$f.pn" "$PRIV_RE")" || { say "      ! $label: erro no filtro de termos privados"; return 1; }
+    fi
     [ "$n" -gt 0 ] && { say "      ! $label: termo privado (corretora/outro projeto) em $n linha(s)"; bad=1; }
   fi
-  # pipefail: se QUALQUER etapa da normalizacao falhar ou estourar o tempo, o arquivo NAO sobe
-  if [ -n "$TO" ]; then $TO bash -c 'set -o pipefail; norm_digits' < "$f" > "$f.n" 2>/dev/null; else ( set -o pipefail; norm_digits < "$f" > "$f.n" 2>/dev/null ); fi || { say "      ! $label: erro ou demora demais ao conferir os numeros (barrado por seguranca)"; return 1; }
-  n="$(count_hits "$f.n" "$LONGNUM_RE")" || { say "      ! $label: erro no filtro de numeros"; return 1; }
-  [ "$n" -gt 0 ] && { say "      ! $label: numero longo (talvez conta, CPF, telefone) em $n linha(s)"; bad=1; }
+  # numero longo: so precisa normalizar se o texto tem 7 digitos ou mais (juntar grupos nao cria digitos novos)
+  if [ "$(tr -cd '0-9' < "$f" | wc -c)" -ge 7 ]; then
+    # pipefail: se QUALQUER etapa da normalizacao falhar ou estourar o tempo, o arquivo NAO sobe
+    if [ -n "$TO" ] && [ "$(wc -c < "$f")" -gt 20000 ]; then $TO bash -c 'set -o pipefail; norm_digits' < "$f" > "$f.n" 2>/dev/null; else ( set -o pipefail; norm_digits < "$f" > "$f.n" 2>/dev/null ); fi || { say "      ! $label: erro ou demora demais ao conferir os numeros (barrado por seguranca)"; return 1; }
+    n="$(count_hits "$f.n" "$LONGNUM_RE")" || { say "      ! $label: erro no filtro de numeros"; return 1; }
+    [ "$n" -gt 0 ] && { say "      ! $label: numero longo (talvez conta, CPF, telefone) em $n linha(s)"; bad=1; }
+  fi
   return "$bad"
 }
 
@@ -158,21 +180,22 @@ prep_text() {    # $1=arquivo $2=saida ; falha se for binario ou ilegivel. UTF-1
     case "$(head -c2 -- "$src" | od -An -tx1 | tr -d ' \n')" in fffe|feff) ;; *) return 1 ;; esac
     iconv -f UTF-16 -t UTF-8 -- "$src" > "$out.u" 2>/dev/null || return 1
     tr -d '\000' < "$out.u" | cmp -s - "$out.u" || return 1
-    tr -d '\r' < "$out.u" > "$out"; [ -s "$out" ] || return 1
+    # confere as DUAS leituras: o texto convertido E os bytes crus sem os nulos (um arquivo "meio UTF-16" nao esconde texto simples)
+    { tr -d '\r' < "$out.u"; printf '\n'; tr -d '\000\r' < "$src"; } > "$out"; [ -s "$out" ] || return 1
     return 0
   fi
   tr -d '\r' < "$src" | sed '1s/^\xEF\xBB\xBF//' > "$out"
 }
 
-is_liberado() { case ",$LIBERAR," in *",$1,"*) return 0 ;; esac; return 1; }
+is_liberado() { case "$1" in *,*) return 1 ;; esac; case ",$LIBERAR," in *",$1,"*) return 0 ;; esac; return 1; }
 
 # gate_file SRC NAME KIND   (KIND = novo | alterado) -> 0 aprovado (copia em SNAPS), 1 barrado
 gate_file() {
-  local src="$1" name="$2" kind="$3" lname base ext kb snap txt n lp t
-  case "$name" in *$'\n'*|*$'\r'*) SKIPPED+=("(nome com quebra de linha)  nao enviado"); return 1 ;; esac
+  local src="$1" name="$2" kind="$3" lname base ext kb snap txt n lp t drc
+  case "$name" in *[[:cntrl:]]*) SKIPPED+=("(nome com caracter de controle ou quebra de linha)  nao enviado"); return 1 ;; esac
   if [ "${#EXCL_TOK[@]}" -gt 0 ]; then
     lp="/$(printf '%s' "$name" | tr 'A-Z' 'a-z')/"
-    for t in "${EXCL_TOK[@]}"; do case "$lp" in *"/$t/"*) EXCL_COUNT=$(( EXCL_COUNT + 1 )); return 1 ;; esac; done
+    for t in "${EXCL_TOK[@]}"; do case "$lp" in *"/$t/"*) EXCL_COUNT=$(( EXCL_COUNT + 1 )); EXCL_HITS["$t"]=$(( ${EXCL_HITS["$t"]} + 1 )); return 1 ;; esac; done
   fi
   if [ -L "$src" ]; then SKIPPED+=("$name  (link simbolico)"); return 1; fi
   [ -f "$src" ] || return 1
@@ -186,7 +209,7 @@ gate_file() {
   fi
   kb=$(( ( $(wc -c < "$src") + 1023 ) / 1024 ))
   if [ "$kb" -gt "$MAX_KB" ]; then SKIPPED+=("$name  (grande demais: ${kb} KB)"); return 1; fi
-  for n in "${SEEN[@]:-}"; do [ "$n" = "$name" ] && { SKIPPED+=("$name  (nome repetido)"); return 1; }; done
+  if [ -n "${SEEN_MAP["$name"]+x}" ]; then SKIPPED+=("$name  (nome repetido)"); return 1; fi
   NSNAP=$(( NSNAP + 1 )); snap="$TMP/snap/$NSNAP"; txt="$TMP/work/$NSNAP"
   cp -- "$src" "$snap" 2>/dev/null || { SKIPPED+=("$name  (nao consegui copiar)"); return 1; }
   if ! is_liberado "$name"; then
@@ -197,12 +220,18 @@ gate_file() {
     if [ "$ext" = patch ]; then
       grep -a '^diff --git ' "$txt" | sed -E 's#^diff --git a/(.*) b/(.*)$#\1\n\2#' | tr 'A-Z' 'a-z' > "$txt.paths"
       if grep -a -q -E -e "$NAME_HARD_RE|$NAME_BAD_RE" "$txt.paths"; then say "      ! $name: o patch contem arquivo com nome de credencial"; SKIPPED+=("$name  (o patch inclui arquivo com nome de credencial)"); LIB_HINT+=("$name"); return 1; fi
+      for t in "${EXCL_TOK[@]:-}"; do
+        [ -n "$t" ] || continue
+        if sed 's#^#/#; s#$#/#' "$txt.paths" | grep -a -q -F -e "/$t/"; then SKIPPED+=("$name  (o patch inclui caminho de EXCLUIR: $t)"); return 1; fi
+      done
     fi
     if [ "$kind" = alterado ]; then
       # linhas novas = texto convertido da versao nova menos o da versao do HEAD (funciona com UTF-16 e sem depender do diff do git)
       : > "$txt.old.t"
       if git show "refs/remotes/$REMOTE/$BASE_BRANCH:$src" > "$txt.old" 2>/dev/null && prep_text "$txt.old" "$txt.old.t.n"; then cp -- "$txt.old.t.n" "$txt.old.t"; fi
-      diff -- "$txt.old.t" "$txt" 2>/dev/null | sed -n 's/^> //p' > "$txt.add"
+      $TO diff -- "$txt.old.t" "$txt" > "$txt.diff" 2>/dev/null; drc=$?
+      if [ "$drc" -gt 1 ]; then say "      ! $name: nao consegui comparar com a versao ja publica (barrado por seguranca)"; SKIPPED+=("$name  (comparacao falhou)"); LIB_HINT+=("$name"); return 1; fi
+      sed -n 's/^> //p' "$txt.diff" > "$txt.add"
       scan_text "$txt.add" "$name" || { SKIPPED+=("$name  (parece conter algo sensivel, veja acima)"); LIB_HINT+=("$name"); return 1; }
     else
       scan_text "$txt" "$name" || { SKIPPED+=("$name  (parece conter algo sensivel, veja acima)"); LIB_HINT+=("$name"); return 1; }
@@ -213,8 +242,20 @@ gate_file() {
   TOTAL_KB=$(( TOTAL_KB + kb ))
   if [ "$TOTAL_KB" -gt "$MAX_TOTAL_KB" ]; then TOTAL_KB=$(( TOTAL_KB - kb )); SKIPPED+=("$name  (passaria do limite total de ${MAX_TOTAL_KB} KB)"); return 1; fi
   local mode=100644; [ -x "$src" ] && mode=100755
-  SNAPS+=("$snap"); NAMES+=("$name"); MODES+=("$mode"); SEEN+=("$name")
+  SNAPS+=("$snap"); NAMES+=("$name"); MODES+=("$mode"); SEEN_MAP["$name"]=1
   return 0
+}
+
+excl_filter_patch() {   # tira do .patch as partes de arquivos cujo caminho tem uma pasta/arquivo de EXCLUIR
+  local p="$1" toks
+  [ "${#EXCL_TOK[@]}" -gt 0 ] || return 0
+  toks="$(IFS='|'; printf '%s' "${EXCL_TOK[*]}")"
+  awk -v toks="$toks" -v cnt="$p.exn" 'BEGIN{n=split(toks,T,"|"); skip=0; ex=0}
+    /^diff --git /{ skip=0; h=tolower($0) " "; for(k=1;k<=n;k++){ if (index(h,"/" T[k] "/")>0 || index(h,"/" T[k] " ")>0) { skip=1; ex++; break } } }
+    { if (!skip) print }
+    END{ print ex > cnt }' "$p" > "$p.f" || return 1
+  EXCL_COUNT=$(( EXCL_COUNT + $(cat "$p.exn" 2>/dev/null || echo 0) ))
+  mv -- "$p.f" "$p"
 }
 
 slugify() { printf '%s' "$1" | sed -E 's/^(WIP on|On) [^:]+: //; s/^[0-9a-f]{7,} //' | tr 'A-Z' 'a-z' | sed 's/[^a-z0-9]\{1,\}/-/g; s/^-//; s/-$//' | cut -c1-40; }
@@ -227,15 +268,28 @@ case "$(printf '%s' "$url" | tr 'A-Z' 'a-z')" in
   *nanotoshio-dot/rd-agent-q-lab*) ;;
   *) die "Remoto inesperado ($url). Por seguranca, nao vou enviar nada." ;;
 esac
+while IFS= read -r pu; do   # pushurl configurada
+  [ -z "$pu" ] && continue
+  case "$(printf '%s' "$pu" | tr 'A-Z' 'a-z')" in *nanotoshio-dot/rd-agent-q-lab*) ;; *) die "O envio esta configurado para outro destino (pushurl: $pu). Por seguranca, nao vou enviar nada." ;; esac
+done < <(git config --get-all "remote.$REMOTE.pushurl" 2>/dev/null)
+while IFS= read -r line; do   # url.<base>.pushInsteadOf que reescreve o destino do envio
+  [ -z "$line" ] && continue
+  key="${line%% *}"; val="${line#* }"; base="${key#url.}"; base="${base%.pushinsteadof}"
+  case "$url" in "$val"*) newurl="${base}${url#"$val"}"
+    case "$(printf '%s' "$newurl" | tr 'A-Z' 'a-z')" in *nanotoshio-dot/rd-agent-q-lab*) ;; *) die "O envio seria redirecionado para outro destino ($newurl, por pushInsteadOf). Por seguranca, nao vou enviar nada." ;; esac ;;
+  esac
+done < <(git config --get-regexp '^url\..*\.pushinsteadof$' 2>/dev/null)
 git fetch -q "$REMOTE" || die "Nao consegui falar com o GitHub (git fetch falhou). Nada foi feito."
 
-say "== Guardar a maquina no git (versao 4) =="
+say "== Guardar a maquina no git (versao 5) =="
 [ -z "$PRIV" ] && say "AVISO: sem lista de termos privados; so confiro segredos, e-mails e numeros longos."
 [ "$SIMULAR" = 1 ] && say "(MODO SIMULACAO: nada sera enviado)"
 [ "${#EXCL_TOK[@]}" -gt 0 ] && say "Fora da publicacao por pedido seu (EXCLUIR): ${EXCL_TOK[*]}"
 # So testa o login (git push --dry-run: nao cria nada no GitHub). Se falhar, avisa ANTES de gastar tempo.
-if [ "$SIMULAR" != 1 ]; then
-  if GIT_TERMINAL_PROMPT=0 git push -q --dry-run --no-verify "$REMOTE" "HEAD:refs/heads/zz-teste-de-acesso-nunca-sera-criada" > "$TMP/pushcheck" 2>&1; then
+if [ "$SIMULAR" != 1 ] && ! git rev-parse -q --verify HEAD >/dev/null 2>&1; then
+  say "(este repositorio ainda nao tem commits: pulei o teste de login)"
+elif [ "$SIMULAR" != 1 ]; then
+  if GIT_TERMINAL_PROMPT=0 git push -q --dry-run --no-verify --no-follow-tags --recurse-submodules=no "$REMOTE" "HEAD:refs/heads/zz-teste-de-acesso-nunca-sera-criada" > "$TMP/pushcheck" 2>&1; then
     say "Login no GitHub: ok (so testei, nada foi enviado)."
   else
     say "O git deste computador NAO conseguiu entrar no GitHub para enviar:"
@@ -259,11 +313,12 @@ if git rev-parse -q --verify "$base_ref" >/dev/null; then
     if git rev-parse -q --verify "refs/remotes/$REMOTE/$b" >/dev/null; then ref="refs/remotes/$REMOTE/$b"; else ref="$base_ref"; fi
     mb="$(git merge-base "$ref" "refs/heads/$b" 2>/dev/null)" || continue
     [ "$mb" = "$(git rev-parse "refs/heads/$b")" ] && continue
-    p="$TMP/patch-$(slugify "$b").patch"
+    pn="branch-$(slugify "$b")-$(printf '%s' "$b" | sha1sum | cut -c1-6).patch"; p="$TMP/patch-$pn"
     git diff "$mb" "refs/heads/$b" 2>/dev/null | sed '/^index [0-9a-f]*[.][.][0-9a-f]*/d' > "$p" || continue
+    excl_filter_patch "$p" || continue
     [ -s "$p" ] || continue
     printf '%s\n' "$b" > "$TMP/nm.txt"; scan_text "$TMP/nm.txt" "nome da branch" >/dev/null || { say "      ! branch '$b': o nome parece sensivel"; SKIPPED+=("branch $b  (nome sensivel)"); continue; }
-    gate_file "$p" "patches/branch-$(slugify "$b").patch" novo && say "   + patches/branch-$(slugify "$b").patch"
+    gate_file "$p" "patches/$pn" novo && say "   + patches/$pn"
   done < <(git for-each-ref --format='%(refname:short)' refs/heads)
 else
   say "   (nao achei $REMOTE/$BASE_BRANCH; pulei)"
@@ -275,7 +330,7 @@ si=0
 while IFS='|' read -r sha ref msg; do
   [ -z "$sha" ] && continue; si=$(( si + 1 ))
   if git rev-parse -q --verify "$sha^3" >/dev/null; then SKIPPED+=("$ref  (stash com arquivos nao rastreados: veja antes)"); continue; fi
-  p="$TMP/stash-$si.patch"; git diff "$sha^1" "$sha" 2>/dev/null | sed '/^index [0-9a-f]*[.][.][0-9a-f]*/d' > "$p" || continue; [ -s "$p" ] || continue
+  p="$TMP/stash-$si.patch"; git diff "$sha^1" "$sha" 2>/dev/null | sed '/^index [0-9a-f]*[.][.][0-9a-f]*/d' > "$p" || continue; excl_filter_patch "$p" || continue; [ -s "$p" ] || continue
   printf '%s\n' "$msg" > "$TMP/nm.txt"; scan_text "$TMP/nm.txt" "mensagem do stash" >/dev/null || { say "      ! $ref: a mensagem parece sensivel"; SKIPPED+=("$ref  (mensagem sensivel)"); continue; }
   gate_file "$p" "patches/stash-$si-$(slugify "$msg").patch" novo && say "   + patches/stash-$si-$(slugify "$msg").patch"
 done < <(git stash list --format='%H|%gd|%gs')
@@ -310,6 +365,7 @@ if [ "$TYPE_COUNT" -gt 0 ]; then
   say "Tipos que nunca sobem (binarios, logs, dados, modelos): $TYPE_COUNT arquivo(s). Mais comuns: $(sort "$TMP/ext.list" | uniq -c | sort -rn | head -6 | sed -E 's/^ *([0-9]+) (.*)$/\2 \1/' | paste -sd',' - | sed 's/,/, /g')"
 fi
 [ "$EXCL_COUNT" -gt 0 ] && say "Deixados de fora por pedido seu (EXCLUIR): $EXCL_COUNT arquivo(s)"
+for t in "${EXCL_TOK[@]:-}"; do [ -n "$t" ] && [ "${EXCL_HITS["$t"]:-0}" -eq 0 ] && say "   (EXCLUIR '$t' nao casou com nenhum arquivo ou pasta; confira o nome)"; done
 if [ "${#LIB_HINT[@]}" -gt 0 ]; then
   say "Os arquivos marcados com ! acima foram barrados por parecer ter segredo, e-mail, termo privado ou numero longo."
   say "Se VOCE abriu um deles, conferiu o conteudo e quer enviar mesmo assim, rode de novo com LIBERAR='caminho' (so os que voce conferiu, separados por virgula; nunca todos de uma vez)."
@@ -356,7 +412,7 @@ if [ -n "$parent" ] && [ "$tree" = "$(git rev-parse "$parent^{tree}")" ]; then s
 } > "$TMP/msg"
 commit="$(git commit-tree "$tree" ${parent:+-p "$parent"} -F "$TMP/msg")" || die "Falha ao criar o commit (o git sabe quem voce e? git config user.name / user.email). Nada foi enviado."
 unset GIT_INDEX_FILE
-if git push -q --no-verify "$REMOTE" "$commit:refs/heads/$OUT_BRANCH" 2>&1; then
+if git push -q --no-verify --no-follow-tags --recurse-submodules=no "$REMOTE" "$commit:refs/heads/$OUT_BRANCH" 2>&1; then
   say ""
   say "PRONTO: ${OKN} arquivo(s) guardados na branch $OUT_BRANCH."
   say "Ver:  https://github.com/nanotoshio-dot/RD-Agent-Q-Lab/tree/$OUT_BRANCH"

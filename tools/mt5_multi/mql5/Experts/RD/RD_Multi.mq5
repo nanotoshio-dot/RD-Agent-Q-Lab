@@ -7,7 +7,7 @@
 //| Rode em um unico computador.                                     |
 //+------------------------------------------------------------------+
 #property copyright "RD-Agent-Q-Lab"
-#property version   "1.04"
+#property version   "1.05"
 #property description "Multi-mercado. Lote pelo risco, stop e alvo 1 para 1, limites de risco somado, margem, grupo, perda do dia e queda do topo."
 #property description "Conta real so com 'Permitir conta REAL' e o numero da conta nos parametros. Regras de entrada em teste: nenhuma vantagem demonstrada."
 
@@ -672,6 +672,21 @@ string Apelidos(const string item)
       return "BITCOIN,BTCUSDT";
    if(u == "ETHUSD")
       return "ETHEREUM,ETHUSDT";
+   // acoes que algumas corretoras chamam pelo nome da empresa
+   if(u == "AMZN")
+      return "AMAZON";
+   if(u == "CSCO")
+      return "CISCO";
+   if(u == "DIS")
+      return "DISNEY";
+   if(u == "INTC")
+      return "INTEL";
+   if(u == "NVDA")
+      return "NVIDIA";
+   if(u == "BABA")
+      return "ALIBABA";
+   if(u == "BIDU")
+      return "BAIDU";
    return "";
   }
 
@@ -1404,6 +1419,34 @@ bool AcaoDosEUA(const string nome)
    return SymbolInfoString(nome, SYMBOL_CURRENCY_PROFIT) == "USD";
   }
 
+// segundos de negociacao no dia da semana, somando as sessoes
+long SegundosDeSessao(const string nome, const ENUM_DAY_OF_WEEK dia)
+  {
+   long total = 0;
+   for(uint i = 0; i < 16; i++)
+     {
+      datetime de, ate;
+      if(!SymbolInfoSessionTrade(nome, dia, i, de, ate))
+         break;
+      if(ate > de)
+         total += (long)(ate - de);
+     }
+   return total;
+  }
+
+// versao 24/7 ou 24h de uma acao (negocia no sabado ou mais de 20 horas por dia): o horario dela nao e o
+// da bolsa e a janela de compra cairia de madrugada, entao o ranking nao a usa
+bool Opera24x7(const string nome)
+  {
+   bool estava = (bool)SymbolInfoInteger(nome, SYMBOL_SELECT);
+   if(!estava)
+      SymbolSelect(nome, true);
+   bool fora = SegundosDeSessao(nome, SATURDAY) > 0 || SegundosDeSessao(nome, WEDNESDAY) > 20 * 3600;
+   if(!estava && fora)
+      SymbolSelect(nome, false);
+   return fora;
+  }
+
 void ResolverRanking()
   {
    if(ArraySize(g_todos) == 0)
@@ -1413,14 +1456,15 @@ void ResolverRanking()
       if(g_rk[j].nome != "")
          continue;
       string nome = AcharNome(g_rk[j].ticker);
-      if(nome != "" && AcaoDosEUA(nome) && !Excluido(nome))
+      bool so247 = (nome != "" && Opera24x7(nome));
+      if(nome != "" && !so247 && AcaoDosEUA(nome) && !Excluido(nome))
         {
          g_rk[j].nome = nome;
          SymbolSelect(nome, true);
          g_rk[j].motivo = "";
         }
       else
-         g_rk[j].motivo = "nao existe na corretora";
+         g_rk[j].motivo = so247 ? "so existe na versao 24/7" : "nao existe na corretora";
      }
   }
 
@@ -1847,7 +1891,7 @@ void Painel()
    string conta = Testador() ? "TESTE" : estado == 0 ? "DEMO" : estado == 1 ? "REAL" : "sem conexao";
    int l = 0;
    bool ranking = InpRegra == RD_REGRA_RANKING;
-   Linha(l++, "RD MULTI 1.04  |  conta " + conta + "  |  regra " +
+   Linha(l++, "RD MULTI 1.05  |  conta " + conta + "  |  regra " +
          (ranking ? "sinais do RD" : InpRegra == RD_REGRA_TENDENCIA ? "tendencia" : "reversao"), clrGoldenrod);
    if(!livre)
       Linha(l++, "ORDENS PARADAS: " + motivo, clrOrange);

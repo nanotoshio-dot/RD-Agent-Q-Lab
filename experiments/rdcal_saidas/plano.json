@@ -1,0 +1,44 @@
+{
+ "name": "rdcal_saidas_2026-11-30",
+ "question": "Does a way of taking profit, or a shorter holding period, do better than the expert's current exit (10 days, off the list, 20% stop, no target)?",
+ "written": "2026-11-30, before running",
+ "only_a_test": "nothing in the expert changes because of this test",
+ "data_model": "as in experiments/rdcal_travas and experiments/rdcal_china: current S&P 500 members with at least 750 sessions, the pre-registered model (experiments/rdcal_china/preregistro.json, 'model'), fixed 26 rounds",
+ "walk_forward": "retrain every year 2016..2026 on 2010-01-01 to the last session of the previous year, purged by 1+10 sessions, and predict that year, as experiments/rdcal/scripts/test.py does from 2020",
+ "periods": {
+  "selection": ["2016-01-04", "2019-12-31"],
+  "test": ["2020-01-02", "2026-11-27"]
+ },
+ "money_management_and_locks": "exactly experiments/rdcal_travas/plano.json 'ea_rules', 'accounting' and 'costs', except the exit rules below",
+ "scenarios": {
+  "A": "no locks (rdcal_travas A_no_locks)",
+  "C": "both locks, unlocked the next session (rdcal_travas C_locks_unlocked_next_day)"
+ },
+ "variants": {
+  "V1_atual": "10 calendar days, off the top-20 list, 20% stop, no target (the expert today)",
+  "V2_alvo_20": "V1 plus a target at +20% (1 R)",
+  "V3_alvo_10": "V1 plus a target at +10% (0.5 R)",
+  "V4_stop_sobe": "V1, and once a day's high has reached +10% over the entry, from the next session the stop is the larger of the entry and 90% of the highest high since entry; it is updated at each close and never moves down",
+  "V5_qlib": "no holding limit: sells only off the top-20 list or at the 20% stop; no target",
+  "V6_5dias": "V1 with 5 calendar days instead of 10"
+ },
+ "fills": {
+  "stop_or_target_at_the_open": "if the open is at or beyond the stop or the target, sell at the open",
+  "intraday": "a low at or below the stop sells at the stop; a high at or above the target sells at the target; if both happen in the same session, assume the stop came first",
+  "order_of_events": "as rdcal_travas, with targets checked next to the stops (open, then intraday) and the V4 stop updated at the close"
+ },
+ "costs": "base (0.15% round trip, 5% a year financing) and stress (0.40%, 7.5%), as rdcal_travas",
+ "selection_rule": "the variant with the highest Sharpe in the selection period, scenario A, base cost",
+ "report": [
+  "for each variant, scenario, cost and period: annual return, Sharpe, max drawdown, worst calendar year, trades, hit rate, mean holding days, mean winning and losing trade, exits by reason (term, off list, stop, target, rising stop)",
+  "for V1 in both periods: the share of trades that were up 10% or more at some close and ended at a loss",
+  "which variant the selection rule picks, and whether it beats V1 in the test period on both annual return and max drawdown (scenario A, base cost)",
+  "a check that V1, scenario A, base cost, in the test period lands near rdcal_travas A base (+15.5% a year), with the same sensitivity caveat"
+ ],
+ "caveats_to_state": [
+  "survivorship: only current S&P 500 members, which is worse for 2016-2019",
+  "no slippage; daily bars cannot tell whether the stop or the target came first, so the stop is assumed first",
+  "fractional sizing",
+  "comparing six variants on the test period is optimistic for whichever looks best; only the variant picked in 2016-2019 is a fair test"
+ ]
+}

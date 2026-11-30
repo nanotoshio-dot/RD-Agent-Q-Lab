@@ -115,7 +115,7 @@ principal() {
         fi
     done
     if [ "$FALHAS" -eq 0 ]; then
-        echo "PRONTO. No grafico o robo recarrega sozinho; o painel deve mostrar RD MULTI $VERSAO."
+        echo "PRONTO. No MT5, tire o robo do grafico e coloque de novo: o painel deve mostrar a versao $VERSAO."
     else
         echo "Terminou com $FALHAS problema(s). Me mande esta saida."
         exit 1

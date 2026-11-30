@@ -1,0 +1,59 @@
+{
+ "name": "rdcal_travas_2026-11-30",
+ "question": "What would the deployed US setup, the calibrated ranking traded by RD_Multi 1.05 with its lot sizing and locks, have done from 2020 to 2026?",
+ "written": "2026-11-30, before running",
+ "nothing_is_selected_or_tuned": true,
+ "data_model_predictions": "exactly as in experiments/rdcal_china: current S&P 500 members with at least 750 sessions, the pre-registered model, the yearly walk-forward 2020-2026. Reuse experiments/rdcal_china/scripts. The China universe is not used.",
+ "check": "simulate(topk=20, maxpos=5, maxdays=10, stop=0.20, cost=0.0015) from lib.py on these predictions over the test period must give an annual return close to +30.5%, as in experiments/rdcal_china/resultados/check_sp500.json",
+ "test_period": ["2020-01-02", "2026-11-27"],
+ "ea_rules": {
+  "list": "the top 20 of the ranking from the close of t-1; trades at the open of t",
+  "max_positions": 5,
+  "max_buys_per_day": 10,
+  "holding_calendar_days": 10,
+  "stop": 0.20,
+  "target": "none",
+  "exit_when_off_list": true,
+  "no_rebuy_same_day": "a share sold or stopped on day t is not bought again on day t",
+  "risk_per_trade": "2% of the base; base = 80% of equity at the open, so 1.6% of equity",
+  "size": "notional = risk / 0.20 = 8% of equity at the open; fractional shares",
+  "risk_cap": "sum of the open positions' risk (entry minus stop, times size) plus the new risk at most 10% of the base",
+  "margin_cap": "sum of notional times 0.20 (leverage 5 for shares) plus the new one at most 30% of equity",
+  "daily_lock": "no buys on day t when equity at the open of t is 4% or more below equity at the close of t-1",
+  "drawdown_lock": "the peak is the highest equity seen at any open or close; when equity at an open or a close is 15% or more below the peak, no new buys; open positions keep their exits (term, off list, stop)",
+  "order_of_events_each_day": [
+   "charge financing for the calendar days since the previous session",
+   "equity at the open; check both locks",
+   "stops hit by a gap: sell at the open",
+   "exits at the open: 10 calendar days held, or off the list",
+   "buys at the open in ranking order, within the limits",
+   "intraday stops at the stop price",
+   "mark at the close; update the peak; check the drawdown lock"
+  ]
+ },
+ "accounting": "CFD style: equity = cash + unrealized P&L of open positions; half the round-trip cost on each side; financing = yearly rate / 365 x calendar days x notional marked at the previous close",
+ "costs": {
+  "base": {"round_trip": 0.0015, "financing_per_year": 0.05},
+  "stress": {"round_trip": 0.004, "financing_per_year": 0.075}
+ },
+ "scenarios": {
+  "A_no_locks": "lot sizing and caps; no daily lock and no drawdown lock",
+  "B_locks_never_unlocked": "both locks; after the first drawdown lock, no new buys until the end of the test",
+  "C_locks_unlocked_next_day": "both locks; on the session after each drawdown lock the peak restarts at that open's equity and buys resume, as the expert's Destravar does"
+ },
+ "references": [
+  "the check above: full investment in 5 equal slots, no locks, no financing",
+  "SPY with dividends"
+ ],
+ "report": [
+  "for each scenario at both costs: annual return, Sharpe, max drawdown, worst calendar year, trades, hit rate, mean holding days, mean invested fraction of equity, financing paid, number and dates of drawdown locks, days with buys blocked by each lock",
+  "the equity curves as CSV"
+ ],
+ "caveats_to_state": [
+  "survivorship: only current S&P 500 members",
+  "no slippage; fills exact at the open or at the stop",
+  "fractional sizing: small accounts round to the broker's minimum lot",
+  "the expert's peak also sees intraday equity, so it can lock a little earlier than here",
+  "the financing rate is an assumption, as in research/backtest_multimercado"
+ ]
+}

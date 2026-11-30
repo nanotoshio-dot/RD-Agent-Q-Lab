@@ -1,0 +1,295 @@
+{
+ "plan": "rdcal_travas_2026-11-30",
+ "test_period": [
+  "2020-01-02",
+  "2026-11-27"
+ ],
+ "universe": 493,
+ "costs": {
+  "base": {
+   "round_trip": 0.0015,
+   "fin": 0.05
+  },
+  "stress": {
+   "round_trip": 0.004,
+   "fin": 0.075
+  }
+ },
+ "results": {
+  "A_base": {
+   "cagr": 0.15497930064069343,
+   "sharpe": 0.8694121389620081,
+   "mdd": -0.3453518284831598,
+   "worst_year": 2022,
+   "worst_year_return": -0.24370265912914624,
+   "final_equity": 2.698153898880891,
+   "trades": 1423,
+   "year_returns": {
+    "2020": 0.35390665345549843,
+    "2021": 0.06905903131756075,
+    "2022": -0.24370265912914624,
+    "2023": 0.7938709899316103,
+    "2024": 0.04248390661435586,
+    "2025": 0.19607816658135913,
+    "2026": 0.1019543567278618
+   },
+   "hit": 0.5221363316936051,
+   "mean_hold_cal_days": 8.04427266338721,
+   "mean_hold_sessions": 5.536191145467322,
+   "exits": {
+    "term": 793,
+    "off_list": 569,
+    "stop": 47,
+    "gap_stop": 14
+   },
+   "mean_invested_fraction": 0.36548853032171025,
+   "financing_paid": 0.21681543693345404,
+   "financing_paid_pct_of_start": 0.21681543693345404,
+   "costs_paid": 0.2889107235548909,
+   "dd_locks": 0,
+   "dd_lock_dates": [],
+   "days_buys_blocked_daily_lock": 0,
+   "days_buys_blocked_dd_lock": 0,
+   "open_positions_at_end": 4
+  },
+  "B_base": {
+   "cagr": -0.019214577677929667,
+   "sharpe": -0.5063318312192695,
+   "mdd": -0.14772551319923133,
+   "worst_year": 2020,
+   "worst_year_return": -0.12510841918395244,
+   "final_equity": 0.8748915808160476,
+   "trades": 43,
+   "year_returns": {
+    "2020": -0.12510841918395244,
+    "2021": 0.0,
+    "2022": 0.0,
+    "2023": 0.0,
+    "2024": 0.0,
+    "2025": 0.0,
+    "2026": 0.0
+   },
+   "hit": 0.3488372093023256,
+   "mean_hold_cal_days": 7.790697674418604,
+   "mean_hold_sessions": 5.255813953488372,
+   "exits": {
+    "term": 25,
+    "stop": 9,
+    "off_list": 8,
+    "gap_stop": 1
+   },
+   "mean_invested_fraction": 0.010532062022503926,
+   "financing_paid": 0.0037115407855202857,
+   "financing_paid_pct_of_start": 0.0037115407855202857,
+   "costs_paid": 0.005053985228124373,
+   "dd_locks": 1,
+   "dd_lock_dates": [
+    "2020-03-16 (open)"
+   ],
+   "days_buys_blocked_daily_lock": 2,
+   "days_buys_blocked_dd_lock": 1686,
+   "open_positions_at_end": 0
+  },
+  "C_base": {
+   "cagr": 0.14991713979885035,
+   "sharpe": 0.8444711919373162,
+   "mdd": -0.35134042819383304,
+   "worst_year": 2022,
+   "worst_year_return": -0.25062112653466595,
+   "final_equity": 2.6177315271904544,
+   "trades": 1424,
+   "year_returns": {
+    "2020": 0.35390665345549843,
+    "2021": 0.06905903131756075,
+    "2022": -0.25062112653466595,
+    "2023": 0.7938709899316143,
+    "2024": 0.02655791860039458,
+    "2025": 0.18930974863787364,
+    "2026": 0.10195435672786135
+   },
+   "hit": 0.5217696629213483,
+   "mean_hold_cal_days": 8.026685393258427,
+   "mean_hold_sessions": 5.52317415730337,
+   "exits": {
+    "term": 788,
+    "off_list": 573,
+    "stop": 49,
+    "gap_stop": 14
+   },
+   "mean_invested_fraction": 0.3648597348980955,
+   "financing_paid": 0.21305472358791214,
+   "financing_paid_pct_of_start": 0.21305472358791214,
+   "costs_paid": 0.2844570322845882,
+   "dd_locks": 5,
+   "dd_lock_dates": [
+    "2020-03-16 (open)",
+    "2022-01-24 (open)",
+    "2022-04-21 (close)",
+    "2022-12-27 (close)",
+    "2025-04-07 (open)"
+   ],
+   "days_buys_blocked_daily_lock": 3,
+   "days_buys_blocked_dd_lock": 3,
+   "open_positions_at_end": 4
+  },
+  "A_stress": {
+   "cagr": 0.07278182272828815,
+   "sharpe": 0.47230049878622016,
+   "mdd": -0.37893023292992933,
+   "worst_year": 2022,
+   "worst_year_return": -0.29878121808250413,
+   "final_equity": 1.6225186113282801,
+   "trades": 1406,
+   "year_returns": {
+    "2020": 0.22587384724588966,
+    "2021": 0.017818173116953773,
+    "2022": -0.29878121808250413,
+    "2023": 0.7169875237084637,
+    "2024": -0.04284463033338426,
+    "2025": -0.007994032785542227,
+    "2026": 0.13751282590318104
+   },
+   "hit": 0.5085348506401138,
+   "mean_hold_cal_days": 8.116642958748223,
+   "mean_hold_sessions": 5.581792318634424,
+   "exits": {
+    "term": 799,
+    "off_list": 548,
+    "stop": 45,
+    "gap_stop": 14
+   },
+   "mean_invested_fraction": 0.36422646483368576,
+   "financing_paid": 0.24269691064707097,
+   "financing_paid_pct_of_start": 0.24269691064707097,
+   "costs_paid": 0.5735959296676398,
+   "dd_locks": 0,
+   "dd_lock_dates": [],
+   "days_buys_blocked_daily_lock": 0,
+   "days_buys_blocked_dd_lock": 0,
+   "open_positions_at_end": 4
+  },
+  "B_stress": {
+   "cagr": -0.020702687332721514,
+   "sharpe": -0.5454482802500273,
+   "mdd": -0.15109496061737115,
+   "worst_year": 2020,
+   "worst_year_return": -0.1342122589440038,
+   "final_equity": 0.8657877410559962,
+   "trades": 43,
+   "year_returns": {
+    "2020": -0.1342122589440038,
+    "2021": 0.0,
+    "2022": 0.0,
+    "2023": 0.0,
+    "2024": 0.0,
+    "2025": 0.0,
+    "2026": 0.0
+   },
+   "hit": 0.32558139534883723,
+   "mean_hold_cal_days": 7.790697674418604,
+   "mean_hold_sessions": 5.255813953488372,
+   "exits": {
+    "term": 25,
+    "stop": 9,
+    "off_list": 8,
+    "gap_stop": 1
+   },
+   "mean_invested_fraction": 0.010540008536195212,
+   "financing_paid": 0.00554731451886301,
+   "financing_paid_pct_of_start": 0.00554731451886301,
+   "costs_paid": 0.013415825242752817,
+   "dd_locks": 1,
+   "dd_lock_dates": [
+    "2020-03-16 (open)"
+   ],
+   "days_buys_blocked_daily_lock": 2,
+   "days_buys_blocked_dd_lock": 1686,
+   "open_positions_at_end": 0
+  },
+  "C_stress": {
+   "cagr": 0.07129060164373979,
+   "sharpe": 0.46478805848994026,
+   "mdd": -0.37893023292992933,
+   "worst_year": 2022,
+   "worst_year_return": -0.29878121808250413,
+   "final_equity": 1.6070449762297803,
+   "trades": 1405,
+   "year_returns": {
+    "2020": 0.22587384724588966,
+    "2021": 0.017818173116953773,
+    "2022": -0.29878121808250413,
+    "2023": 0.7169875237084637,
+    "2024": -0.044957264966714705,
+    "2025": -0.01528112220682698,
+    "2026": 0.1375128259031797
+   },
+   "hit": 0.5103202846975089,
+   "mean_hold_cal_days": 8.114590747330961,
+   "mean_hold_sessions": 5.579359430604982,
+   "exits": {
+    "term": 796,
+    "off_list": 549,
+    "stop": 46,
+    "gap_stop": 14
+   },
+   "mean_invested_fraction": 0.36384213499516144,
+   "financing_paid": 0.241504522940926,
+   "financing_paid_pct_of_start": 0.241504522940926,
+   "costs_paid": 0.5709024914454826,
+   "dd_locks": 7,
+   "dd_lock_dates": [
+    "2020-03-16 (open)",
+    "2022-01-21 (close)",
+    "2022-04-21 (close)",
+    "2022-06-16 (close)",
+    "2022-12-19 (close)",
+    "2025-02-24 (close)",
+    "2025-04-08 (close)"
+   ],
+   "days_buys_blocked_daily_lock": 3,
+   "days_buys_blocked_dd_lock": 1,
+   "open_positions_at_end": 4
+  },
+  "ref_check_full_investment": {
+   "cagr": 0.35295346292903584,
+   "sharpe": 0.8609573012604073,
+   "mdd": -0.6968035193002853,
+   "worst_year": 2022,
+   "worst_year_return": -0.5742981843889599,
+   "final_equity": 8.024038905743788,
+   "year_returns": {
+    "2020": 0.6253901900313328,
+    "2021": 0.38802360053103535,
+    "2022": -0.5742981843889599,
+    "2023": 3.080384851217925,
+    "2024": 0.13527772020815565,
+    "2025": 0.3221251418732718,
+    "2026": 0.3641346270590433
+   }
+  },
+  "ref_spy_total_return": {
+   "cagr": 0.14150813539336493,
+   "sharpe": 0.7584866364325591,
+   "mdd": -0.33717275321149764,
+   "worst_year": 2022,
+   "worst_year_return": -0.18175352729801397,
+   "final_equity": 2.4886654596789852,
+   "year_returns": {
+    "2020": 0.18331631162305784,
+    "2021": 0.28728782529269226,
+    "2022": -0.18175352729801397,
+    "2023": 0.26175758664898363,
+    "2024": 0.24886462945796883,
+    "2025": 0.17719063776702648,
+    "2026": 0.07638534337219194
+   }
+  }
+ },
+ "notes": {
+  "cagr": "annualized with 252 sessions a year, as lib.stats",
+  "days_blocked": "sessions on which the lock was in force at the buy step",
+  "hold": "mean_hold_cal_days in calendar days; mean_hold_sessions in sessions",
+  "invested": "mean over sessions of notional marked at the close / equity at the close",
+  "end": "positions still open on 2026-11-27 are marked at the close, not closed"
+ }
+}

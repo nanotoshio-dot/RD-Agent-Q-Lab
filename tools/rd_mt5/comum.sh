@@ -8,14 +8,21 @@ E=${RD_ESTADO:-$HOME/.rdagent/rd_mt5}         # registros, trava e ultimo arquiv
 export RD_PROJETO="$P" RD_DADOS="$Q" RD_ESTADO="$E"
 
 pasta_mt5() {  # pasta comum do MetaTrader onde os robos leem os sinais (RD_MT5_COMUM)
-    local appdata
+    local appdata achadas
     if [ -n "${RD_MT5_COMUM:-}" ]; then
         printf '%s\n' "$RD_MT5_COMUM"
         return
     fi
     # chcp 65001: um nome de usuario com acento chega em UTF-8
-    appdata=$(cd /mnt/c && /mnt/c/Windows/System32/cmd.exe /d /c 'chcp 65001 >nul & echo %APPDATA%' 2> /dev/null | tr -d '\r') || return 1
-    [[ -n "$appdata" && "$appdata" != %* ]] || return 1
-    appdata=$(wslpath -u "$appdata") && [ -d "$appdata" ] || return 1
-    printf '%s/MetaQuotes/Terminal/Common/Files/RD\n' "$appdata"
+    appdata=$(cd /mnt/c && /mnt/c/Windows/System32/cmd.exe /d /c 'chcp 65001 >nul & echo %APPDATA%' < /dev/null 2> /dev/null |
+        tr -d '\r') || appdata=""
+    if [[ -n "$appdata" && "$appdata" != %* ]] && appdata=$(wslpath -u "$appdata") && [ -d "$appdata" ]; then
+        printf '%s/MetaQuotes/Terminal/Common/Files/RD\n' "$appdata"
+        return
+    fi
+    # depois de uma hibernacao o Linux as vezes nao consegue rodar o cmd.exe: procura a pasta comum direto
+    # no disco do Windows, e so a usa se houver uma unica (um so usuario do Windows com o MetaTrader)
+    achadas=$(compgen -G '/mnt/c/Users/*/AppData/Roaming/MetaQuotes/Terminal/Common/Files' || true)
+    [ -n "$achadas" ] && [ "$(printf '%s\n' "$achadas" | wc -l)" -eq 1 ] || return 1
+    printf '%s/RD\n' "$achadas"
 }

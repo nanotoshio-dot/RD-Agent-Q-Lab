@@ -93,4 +93,4 @@ stop the daily updates until the membership list changes. The window and `auto_b
 | `RD_PYTHON` | `$RD_PROJETO/.venv/bin/python` | Python of the project |
 | `RD_DADOS` | `~/.qlib/qlib_data` | Qlib data folder |
 | `RD_ESTADO` | `~/.rdagent/rd_mt5` | Logs, lock, list of builds, last ranking |
-| `RD_MT5_COMUM` | `%APPDATA%\MetaQuotes\Terminal\Common\Files\RD` | Folder the experts read |
+| `RD_MT5_COMUM` | `%APPDATA%\MetaQuotes\Terminal\Common\Files\RD` | Folder the experts read. Found through `cmd.exe`, or, when WSL cannot run Windows programs (after a hibernation), on the Windows disk if only one user has it |

@@ -7,7 +7,7 @@
 //| Rode em um unico computador.                                     |
 //+------------------------------------------------------------------+
 #property copyright "RD-Agent-Q-Lab"
-#property version   "1.03"
+#property version   "1.04"
 #property description "Multi-mercado. Lote pelo risco, stop e alvo 1 para 1, limites de risco somado, margem, grupo, perda do dia e queda do topo."
 #property description "Conta real so com 'Permitir conta REAL' e o numero da conta nos parametros. Regras de entrada em teste: nenhuma vantagem demonstrada."
 
@@ -273,7 +273,7 @@ double PatrimonioInicioDia()
                !GlobalVariableCheck(chave) || GlobalVariableGet(chave) <= 0;
    if(novo)
      {
-      if(EstadoConta() < 0 || patrimonio <= 0)
+      if(EstadoConta() < 0 || ContaMudou() || !Sincronizado() || patrimonio <= 0) // so com a conta ja sincronizada
          return 0.0;
       GlobalVariableSet(chave, patrimonio);
       GlobalVariableSet(chave_data, hoje);
@@ -363,7 +363,8 @@ double Topo()
   {
    CarregarEstado();
    double patrimonio = AccountInfoDouble(ACCOUNT_EQUITY);
-   if(EstadoConta() >= 0 && !ContaMudou() && patrimonio > g_topo && patrimonio > 0)
+   // so depois de sincronizada: logo ao abrir ou trocar de conta, o MT5 pode mostrar um patrimonio de antes
+   if(EstadoConta() >= 0 && !ContaMudou() && Sincronizado() && patrimonio > g_topo && patrimonio > 0)
      {
       bool gravar = g_topo <= 0 || patrimonio > g_topo * 1.001; // grava a cada 0,1% de topo novo
       g_topo = patrimonio;
@@ -1846,7 +1847,7 @@ void Painel()
    string conta = Testador() ? "TESTE" : estado == 0 ? "DEMO" : estado == 1 ? "REAL" : "sem conexao";
    int l = 0;
    bool ranking = InpRegra == RD_REGRA_RANKING;
-   Linha(l++, "RD MULTI 1.03  |  conta " + conta + "  |  regra " +
+   Linha(l++, "RD MULTI 1.04  |  conta " + conta + "  |  regra " +
          (ranking ? "sinais do RD" : InpRegra == RD_REGRA_TENDENCIA ? "tendencia" : "reversao"), clrGoldenrod);
    if(!livre)
       Linha(l++, "ORDENS PARADAS: " + motivo, clrOrange);

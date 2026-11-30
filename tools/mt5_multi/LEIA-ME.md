@@ -1,6 +1,6 @@
 # RD_Multi: robô multi-mercado para MetaTrader 5
 
-Versão 1.03. Opera os sinais do RD e calcula o lote de cada operação pelo risco.
+Versão 1.04. Opera os sinais do RD e calcula o lote de cada operação pelo risco.
 
 ## Regra padrão: Sinais do RD
 O robô lê o ranking calibrado que o Linux grava todo dia às 07:00, em `Common\Files\RD\rd_sinais.csv`. Ele opera como no teste que deu +30% ao ano de 2020 a 2026, com queda máxima de -66% e sem garantia:

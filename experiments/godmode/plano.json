@@ -1,0 +1,176 @@
+{
+ "name": "godmode_2026-12-01",
+ "question": "Which robot design, among a small set fixed in advance, is best supported by the data, and does it beat the current robot, a random ranking and simply holding the index, after this broker's kind of costs?",
+ "written": "2026-12-01, after stage 1 (data, signals, simulators) and before any performance number of this research was computed; revised the same day after two independent reviews (statistics; costs and feasibility), still before any performance number",
+ "only_a_test": "nothing in the expert or the tools changes because of this research",
+ "base": "stage 1 of FUNDACAO.md: the panels, the PIT, ATUAL and NEGOCIAVEL universes, the signals, the regime series, sim.py, alloc.py and runner.py",
+
+ "implementation_changes_first": {
+  "rule": "add these before any run, each with a plain-assert test on hand-made paths; defaults must leave every existing test and the ea_sim equality test passing",
+  "sim_cap_mode": "rule cap_mode: 'stop' (default, as ea_sim: a risk or margin cap hit ends the day's buying) or 'skip' (the share is skipped and the next on the list is tried, as the expert does). Every run of this plan uses 'skip', except where E2 says otherwise",
+  "sim_stale_exit": "rule stale_exit_sessions: None (default) or n: a position whose share has had no bar for n sessions is closed at its last close, and such exits are counted. Every run of this plan uses 5, except where E2 says otherwise",
+  "sim_buyable": "optional boolean mask date x ticker: a share that is not buyable on the day is skipped as a buy (it does not use up a buy) but keeps its rank",
+  "sim_signal_lag": "rule signal_lag: 1 (default: the list of session i comes from the close of i-1) or 2",
+  "signals_single_seeds": "save the 10 single-seed ML panels that ML_ENS averages, as ML_s42 .. ML_s51 (ML is ML_s42)",
+  "normal_scores": "a helper that turns a score panel into daily normal scores inside a universe mask: q = inverse normal CDF of rank / (n + 1), ranks ascending by score among the shares of the universe that have a score that day"
+ },
+
+ "costs": {
+  "base": {"round_trip": 0.0015, "fin_markup": 0.03},
+  "stress": {"round_trip": 0.004, "fin_markup": 0.055},
+  "severe_information_only": {"round_trip": 0.008, "fin_markup": 0.065},
+  "note": "financing is (risk-free + markup) on the notional, per calendar day, as sim.py does with fin_markup. The levels are assumptions; nothing was measured at the broker yet. Base is a lower bound for a robot that trades right after the open"
+ },
+
+ "periods": {
+  "DEV_ML": ["2016-01-04", "2019-12-31"],
+  "DEV_MOM": ["2005-01-03", "2019-12-31"],
+  "DEV_MOM_AFTER_2008": ["2010-01-04", "2019-12-31"],
+  "HOLDOUT": ["2020-01-02", "2026-11-27"]
+ },
+
+ "robot_defaults": {
+  "universe": "PIT",
+  "scenario": "A",
+  "stop": 0.20,
+  "max_buys": 10,
+  "margin_cap": 0.30,
+  "leverage": 5,
+  "lot_step": 0.1,
+  "account_start": 1000,
+  "cap_mode": "skip",
+  "stale_exit_sessions": 5,
+  "note": "every run starts again from account_start at the first day of its period"
+ },
+
+ "factors": {
+  "signal": ["ML", "ML_ENS", "MOM_12_1"],
+  "sizing": {
+   "P5x8": {"max_positions": 5, "notional_pct": 0.08, "list_size": 20, "risk_cap": 0.08},
+   "P10x4": {"max_positions": 10, "notional_pct": 0.04, "list_size": 20, "risk_cap": 0.08},
+   "P10x8": {"max_positions": 10, "notional_pct": 0.08, "list_size": 20, "risk_cap": 0.16},
+   "P20x5": {"max_positions": 20, "notional_pct": 0.05, "list_size": 40, "risk_cap": 0.20}
+  },
+  "selectable_sizing": ["P5x8", "P10x4"],
+  "why_only_two_sizings_are_selectable": "P10x8 and P20x5 carry 2 to 2.5 times the exposure of the current robot. More exposure is a risk choice, not a better design, and at USD 1,000 it cannot be scaled back down with 0.1-share lots. They are run for information only",
+  "exit": {
+   "X1": {"hold_days": 10, "exit_off_list": true, "sell_rank": "list_size"},
+   "X2": {"hold_days": null, "exit_off_list": true, "sell_rank": "list_size"},
+   "X3": {"hold_days": null, "exit_off_list": true, "sell_rank": "2 x list_size"}
+  },
+  "regime": {
+   "R0": {"regime": null},
+   "R1": {"regime": "SMA200_ON", "regime_mode": "no_new_buys"},
+   "R2": {"regime": "SMA200_ON", "regime_mode": "flat"}
+  },
+  "current_robot": "C0 = signal ML, sizing P5x8, exit X1, regime R0"
+ },
+
+ "draws": {
+  "why": "earlier experiments showed that tiny changes in the scores move a 5-slot robot by several points a year, and a retrained model is a different draw. Every configuration is judged on the average of many draws, and comparisons are paired by draw",
+  "normal_scores": "every signal is first turned into daily normal scores inside the run's universe (see implementation_changes_first); only ranks matter to the robot",
+  "noise": "for draw d >= 1, Z_d = numpy.random.default_rng(1000 + d).standard_normal(shape of the full date x ticker panel); the score used is normal score + 0.06 x Z_d, added after masking to the run's universe and before ranking; the same Z_d for every signal and configuration",
+  "model_seed": "for the signal ML, draw d >= 1 uses the single-seed panel ML_s(42 + ((d - 1) mod 10)), so the draws also carry the difference between retrained models; ML_ENS and MOM_12_1 have one panel each",
+  "draw_0": "no noise; ML is ML_s42. This is the robot as it runs",
+  "selection_draws": "1..20",
+  "holdout_draws": "1..50",
+  "report_before_any_return": "how far two model seeds are apart on PIT rows: the standard deviation of the difference of their daily z-scores, its day-to-day autocorrelation, and the mean number of top-5 and top-20 names that differ, next to the same figures for the 0.06 noise"
+ },
+
+ "metrics": {
+  "definitions": "as sim.metrics: annual return with 252 sessions a year, Sharpe = mean / standard deviation of daily returns x sqrt(252), max drawdown from the equity curve. CFD runs already pay the risk-free rate inside the financing; for SPY_TR and EW_PIT compute the Sharpe on returns in excess of the risk-free rate, and say so beside the table",
+  "draw_averaged": "the mean of a metric over the draws (draw 0 left out)",
+  "matched_pairs": "two cells that differ only in one factor's level, same draw"
+ },
+
+ "selection": {
+  "uses_only": "DEV_ML and DEV_MOM; no HOLDOUT number may be computed before selecao.json is committed and pushed",
+  "per_family": "ML family: cells = {ML, ML_ENS} x selectable sizing x exit, regime R0, period DEV_ML, default levels ML, P5x8, X1. MOM family: cells = MOM_12_1 x selectable sizing x exit, regime R0, period DEV_MOM, default levels P5x8, X1",
+  "level_rule": "inside a family, take one factor at a time. The marginal mean of a level is its draw-averaged Sharpe at base cost averaged over all the family's cells that have that level. An alternative level replaces the default level only if (a) its marginal mean is at least 0.10 above the default level's, (b) it has the higher Sharpe in at least 70% of the matched pairs, and (c) at the stress cost its marginal mean is not below the default level's. For the sizing factor, (a) and (b) must also hold with lot_step None. If two alternative levels of a factor qualify, take the one with the higher marginal mean",
+  "family_cell": "the combination of the chosen levels: P_ML and P_MOM",
+  "regime_overlay": "on P_MOM's sizing and exit over DEV_MOM, 20 draws, base cost, compare R0, R1 and R2. R1 or R2 qualifies if (i) its draw-averaged max drawdown is at most 0.80 of R0's in size, (ii) its draw-averaged Sharpe is not more than 0.05 below R0's, and (iii) on DEV_MOM_AFTER_2008, from the same runs, its draw-averaged Sharpe is not more than 0.10 below R0's. If both qualify take the higher Sharpe; call it R*. P_MOM adopts R*. P_ML adopts R* only if, on DEV_ML and its own cell, the draw-averaged Sharpe with R* is not more than 0.10 below the one with R0 and the draw-averaged max drawdown with R* is no worse than with R0",
+  "result": "two finalists, F_ML and F_MOM. F_ML may be C0 itself"
+ },
+
+ "holdout": {
+  "runs": "F_ML, F_MOM and C0 on HOLDOUT, draw 0 and draws 1..50, base and stress costs",
+  "benchmarks": {
+   "SPY_TR": "SPY with dividends, no cost",
+   "SPY_CFD": "alloc.py: target weight 1 on SPY every session, rebalance_band 0.05, fractional, round trip 0.0015, financing risk-free + 0.03",
+   "IDX_FUT": "the same with round trip 0.0005 and financing risk-free + 0.005: the cheap way to hold the index at this kind of broker, a futures-based CFD",
+   "IDX": "the better of SPY_CFD and IDX_FUT by Sharpe",
+   "T1": "SPY when SMA200_ON, else nothing, under both cost models; used only if a finalist carries R1 or R2",
+   "EW_PIT": "equal weight of the PIT universe, rebalanced daily, no cost (information only)",
+   "NULL": "100 runs of a random ranking with the finalist's own rules, regime, lots and base costs: standard normal scores for the shares of PIT, redrawn every 10 sessions in blocks from the first day of the period, rng numpy.random.default_rng(5000 + k)"
+  },
+  "criteria_for_each_finalist_F": {
+   "K1": "draw-averaged Sharpe of F at least 0.10 above C0's (base cost)",
+   "K2": "risk-matched drawdown: for each draw, scale F's daily returns by the standard deviation of C0's daily returns over F's, and take the max drawdown of the scaled series; the mean over draws must be no worse than C0's draw-averaged max drawdown. Report F's unscaled drawdown beside it",
+   "K3": "time bootstrap: stationary bootstrap of the holdout sessions, mean block 20, 5000 resamples, the same resampled sessions for every run and draw; for each resample, the Sharpe of F minus the Sharpe of C0, averaged over draws 1..50. K3 holds if at least 90% of the resamples are positive; between 80% and 90% it is 'indicative'",
+   "K4": "draw-averaged Sharpe of F above the Sharpe of IDX; if F carries R1 or R2, also above the better T1",
+   "K5": "at the stress cost, the draw-averaged annual return of F is above zero. Also report K1 and K4 at the stress cost",
+   "K6": "on the NEGOCIAVEL universe (ranks and noise inside it), draws 1..50, base cost: the draw-averaged Sharpe of F is above C0's",
+   "K7": "the draw-averaged Sharpe of F is above the 90th percentile of its own NULL. Report the same for C0"
+  },
+  "verdict_for_each_finalist": {
+   "PASSA": "K2, K4, K5, K6 and K7 hold, and either (a) K1 holds and K3 is at least 90%, or (b) F's draw-averaged Sharpe is at most 0.05 below C0's and F's unscaled draw-averaged max drawdown is at most 0.80 of C0's in size",
+   "INDICATIVO": "as PASSA by route (a), but K3 is between 80% and 90%",
+   "NAO_CEGO": "if F has exit X2 or X3, also run its X1 twin on HOLDOUT; if the twin keeps less than half of F's Sharpe gap over C0, add 'NAO CEGO' to the verdict: the no-limit exit was already seen to do well in 2020-2026",
+   "SEM_MUDANCA": "if F_ML is C0: say that no alternative cleared the bar on the window the default was tuned on, which is not the same as the default being best; report C0 against K4, K5 and K7",
+   "NAO_PASSA": "otherwise, saying which criteria failed",
+   "two_finalists": "two candidates roughly double the chance of a false PASSA; say so"
+  },
+  "also_report": "for F_ML, F_MOM and C0: the 10th and 90th percentile over draws of annual return, Sharpe and max drawdown (the trader runs one draw, not the average); draw 0; trades a year, mean sessions held, trading cost and financing paid as % of equity a year, mean positions held, invested fraction, skipped buys by reason, stale exits"
+ },
+
+ "information_only": {
+  "E1_signal_quality": "for ML (mean of the 10 single-seed panels), ML_ENS and MOM_12_1 on PIT, and ML_ATUAL on ATUAL, by period (DEV_ML, HOLDOUT, and 2005-2015 for MOM_12_1): mean daily rank IC against the forward return of the next 10 sessions, from the close of t+1 to the close of t+11, and of the next 21; mean excess return over the universe's equal weight of the top 20 and of the top decile over those horizons; the share of the top 20 replaced from one day to the next",
+  "E2_survivorship": "the earlier setup (signal ML_ATUAL, universe ATUAL, C0 rules, fractional lots, flat financing 0.05, round trip 0.0015, cap_mode 'stop', no stale exit, draw 0, raw scores) against the same with signal ML on PIT, in DEV_ML and HOLDOUT; the first should land near rdcal_alvo8's V1 (+24.2% and +9.9% a year), within the known sensitivity",
+  "E3_factorial": "all 108 cells (3 signals x 4 sizings x 3 exits x 3 regimes), draws 1..20, base cost, on their development period (ML cells on DEV_ML, MOM cells on DEV_MOM) and on HOLDOUT. Report only: the marginal means of Sharpe, annual return and max drawdown by factor level in each period; the rank of F_ML, F_MOM and C0 among the 108 on HOLDOUT; and the rank correlation between development and holdout Sharpe across cells. Do not print the table of cells for HOLDOUT in the README",
+  "E4_variants": "for F_ML, F_MOM and C0 on HOLDOUT, draws 1..20, base cost unless said: lock scenarios B and C with the lock dates of draw 0; lot_step None; account_start 500 and 5000; universe ATUAL; the as-live case (PIT ranks, with only the shares in dados/negociaveis.txt buyable); signal_lag 2; the severe cost; and a break-even grid of round trip {0.0015, 0.004, 0.008, 0.012} x fin_markup {0.03, 0.05, 0.08}",
+  "E4_feasibility_today": "restart C0, the finalists and the four sizing levels (signal ML, exit X1, regime R0) at USD 1,000 on the last 252 sessions of HOLDOUT, draw 0, on PIT and on the as-live case. Report only counters: share of list names refused for lot size, realised over target ticket, mean positions, invested fraction, cap skips",
+  "E5_index_and_etf_trend": {
+   "rules": {
+    "T0": "hold SPY",
+    "T1": "SPY when SMA200_ON, else nothing; checked daily",
+    "T2": "SPY when SMA10M_ON, else nothing",
+    "G1": "one third each in SPY, EFA and EEM, each held only when its own month-end close is above the average of its last 10 month-end closes; decided at month end"
+   },
+   "cost_models": {
+    "cash_cfd": {"round_trip": 0.0015, "fin_markup": 0.03, "note": "right for ETF share CFDs; for an index cash CFD the trading cost is overstated"},
+    "futures_cfd": {"round_trip": 0.0005, "fin_markup": 0.005}
+   },
+   "periods": ["2005-01-03 to 2019-12-31", "HOLDOUT"],
+   "lots": "fractional; and for T1 and T2 under futures_cfd also min_units 1.0 on SPY with account_start 1000 (one SPY share stands for 0.1 index lot). G1 is not holdable at USD 1,000 and must be marked so"
+  }
+ },
+
+ "execution": {
+  "order": [
+   "1. Rebuild stage 1 in /tmp/godmode with the scripts in experiments/godmode/scripts (dl.py, build.py, signals.py), make the implementation changes with their tests, and run every test; all must pass",
+   "2. Report the seed distance (draws.report_before_any_return)",
+   "3. Run the development cells and the selection; write resultados/fatorial_dev.csv and resultados/selecao.json, with the finalists and the numbers behind every decision",
+   "4. Commit and push selecao.json before computing anything on HOLDOUT",
+   "5. Run the holdout runs, benchmarks, criteria and verdicts; write resultados/holdout.json",
+   "6. Run the information-only parts E1 to E5",
+   "7. Write README.md and push"
+  ],
+  "if_time_is_short": "the selection and the holdout criteria keep their draws; E3 and E4 may drop to draws 1..10, and the README must say so",
+  "save": [
+   "resultados/distancia_sementes.json, fatorial_dev.csv, selecao.json, holdout.json",
+   "resultados/e1_sinais.csv, e2_sobrevivencia.csv, e3_medias_por_nivel.csv, e4_variantes.csv, e4_viabilidade.csv, e5_tendencia.csv",
+   "resultados/curvas.csv: daily equity on HOLDOUT of the finalists and C0 (draw 0, base cost) and of the benchmarks, and of T1"
+  ],
+  "readme_in_portuguese": [
+   "the question and the method in a few lines",
+   "how much the point-in-time universe changes the earlier numbers (E2)",
+   "what each signal is worth (E1), in one small table",
+   "the selection: what each step chose and the numbers that decided it",
+   "the holdout: the finalists, C0, the random ranking and the benchmarks; the seven criteria and the verdict of each finalist",
+   "what each finalist would need in the expert's parameters and code and in the daily job, as a list; no code is changed",
+   "the information-only parts, marked as exploratory",
+   "caveats: Yahoo has no delisted companies, so survivorship is reduced but not removed (name SIVB, SBNY, FRC and the other recent members without data); no slippage; fills at the official open; HOLDOUT was looked at five times before for the ML ranking, and the no-limit exit was seen to do well there; the cost levels are assumptions; the live job retrains every day and the research once a year; the expert blocks a re-buy one session longer than the simulator; without a holding limit a failed daily job leaves positions with only the stop"
+  ],
+  "final_message_in_portuguese": "the finalists, the verdict of each with the seven criteria, the main holdout table, and the commit hash"
+ }
+}

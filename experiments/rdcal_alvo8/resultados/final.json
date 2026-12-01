@@ -1,0 +1,1026 @@
+{
+ "plan": "rdcal_alvo8_2026-12-01",
+ "periods": {
+  "selection": [
+   "2016-01-04",
+   "2019-12-31"
+  ],
+  "test": [
+   "2020-01-02",
+   "2026-11-27"
+  ]
+ },
+ "universe": 493,
+ "costs": {
+  "base": {
+   "round_trip": 0.0015,
+   "fin": 0.05
+  },
+  "stress": {
+   "round_trip": 0.004,
+   "fin": 0.075
+  }
+ },
+ "variants": {
+  "V1_atual": {},
+  "V7_zero5_alvo8": {
+   "be_trigger": 0.05,
+   "target": 0.08
+  }
+ },
+ "verdict": {
+  "rule": "V7 is better only if, in scenario A at base cost, it beats V1 on annual return in BOTH the 2016-2019 and the 2020-2026 periods, and its max drawdown is not worse than V1's in 2020-2026",
+  "cagr": {
+   "selection": {
+    "V1": 0.2423829078255504,
+    "V7": 0.19822563870451715
+   },
+   "test": {
+    "V1": 0.099254562171877,
+    "V7": 0.0483987563073609
+   }
+  },
+  "mdd_test": {
+   "V1": -0.3378262875486765,
+   "V7": -0.304705789695501
+  },
+  "beats_on_return": {
+   "selection": false,
+   "test": false
+  },
+  "mdd_test_not_worse": true,
+  "V7_better": false
+ },
+ "v7_exit_shares": {
+  "selection|V7_zero5_alvo8|A|base": {
+   "trades": 959,
+   "target": 0.23253388946819603,
+   "breakeven": 0.08342022940563086,
+   "stop_20": 0.009384775808133473
+  },
+  "selection|V7_zero5_alvo8|A|stress": {
+   "trades": 965,
+   "target": 0.24041450777202072,
+   "breakeven": 0.0922279792746114,
+   "stop_20": 0.011398963730569948
+  },
+  "selection|V7_zero5_alvo8|C|base": {
+   "trades": 959,
+   "target": 0.23253388946819603,
+   "breakeven": 0.08342022940563086,
+   "stop_20": 0.009384775808133473
+  },
+  "selection|V7_zero5_alvo8|C|stress": {
+   "trades": 965,
+   "target": 0.24041450777202072,
+   "breakeven": 0.0922279792746114,
+   "stop_20": 0.011398963730569948
+  },
+  "test|V7_zero5_alvo8|A|base": {
+   "trades": 1889,
+   "target": 0.304923239809423,
+   "breakeven": 0.13446267866596082,
+   "stop_20": 0.04182106934886183
+  },
+  "test|V7_zero5_alvo8|A|stress": {
+   "trades": 1881,
+   "target": 0.30462519936204147,
+   "breakeven": 0.13556618819776714,
+   "stop_20": 0.04093567251461988
+  },
+  "test|V7_zero5_alvo8|C|base": {
+   "trades": 1887,
+   "target": 0.3047164811870694,
+   "breakeven": 0.13460519342872285,
+   "stop_20": 0.041865394806571275
+  },
+  "test|V7_zero5_alvo8|C|stress": {
+   "trades": 1879,
+   "target": 0.3044172432144758,
+   "breakeven": 0.13571048430015967,
+   "stop_20": 0.04097924427887174
+  }
+ },
+ "check_vs_rdcal_saidas": {
+  "what": "V1 here vs rdcal_saidas V1, same key (period|V1_atual|scenario|cost)",
+  "items": {
+   "selection|V1_atual|A|base": {
+    "this_cagr": 0.2423829078255504,
+    "saidas_cagr": 0.22330437936671133,
+    "diff_points": 1.9078528458839061,
+    "this_mdd": -0.109593347665637,
+    "saidas_mdd": -0.13616678455421616,
+    "this_trades": 806,
+    "saidas_trades": 820
+   },
+   "selection|V1_atual|A|stress": {
+    "this_cagr": 0.2006717117403387,
+    "saidas_cagr": 0.13376139660726416,
+    "diff_points": 6.691031513307455,
+    "this_mdd": -0.12271987301285758,
+    "saidas_mdd": -0.15916439932822535,
+    "this_trades": 807,
+    "saidas_trades": 806
+   },
+   "selection|V1_atual|C|base": {
+    "this_cagr": 0.2423829078255504,
+    "saidas_cagr": 0.22330437936671133,
+    "diff_points": 1.9078528458839061,
+    "this_mdd": -0.109593347665637,
+    "saidas_mdd": -0.13616678455421616,
+    "this_trades": 806,
+    "saidas_trades": 820
+   },
+   "selection|V1_atual|C|stress": {
+    "this_cagr": 0.2006717117403387,
+    "saidas_cagr": 0.13376139660726416,
+    "diff_points": 6.691031513307455,
+    "this_mdd": -0.12271987301285758,
+    "saidas_mdd": -0.15916439932822535,
+    "this_trades": 807,
+    "saidas_trades": 806
+   },
+   "test|V1_atual|A|base": {
+    "this_cagr": 0.099254562171877,
+    "saidas_cagr": 0.09069798264983664,
+    "diff_points": 0.8556579522040364,
+    "this_mdd": -0.3378262875486765,
+    "saidas_mdd": -0.3527149277690359,
+    "this_trades": 1431,
+    "saidas_trades": 1431
+   },
+   "test|V1_atual|A|stress": {
+    "this_cagr": 0.02958638394467661,
+    "saidas_cagr": 0.04038781505775457,
+    "diff_points": -1.0801431113077964,
+    "this_mdd": -0.3719787760043395,
+    "saidas_mdd": -0.3692152440933548,
+    "this_trades": 1427,
+    "saidas_trades": 1425
+   },
+   "test|V1_atual|C|base": {
+    "this_cagr": 0.09664032012677226,
+    "saidas_cagr": 0.09122710027049385,
+    "diff_points": 0.5413219856278406,
+    "this_mdd": -0.3378262875486787,
+    "saidas_mdd": -0.3493010268824941,
+    "this_trades": 1428,
+    "saidas_trades": 1432
+   },
+   "test|V1_atual|C|stress": {
+    "this_cagr": 0.02526032970717562,
+    "saidas_cagr": 0.03755001824424897,
+    "diff_points": -1.228968853707335,
+    "this_mdd": -0.3802535454331203,
+    "saidas_mdd": -0.36612358111896015,
+    "this_trades": 1422,
+    "saidas_trades": 1426
+   }
+  },
+  "caveat": "the 5-slot strategy is very sensitive to small changes in the scores (rdcal_travas and rdcal_saidas README, Confer\u00eancia): a fresh download and refit can move the annual return by several points"
+ },
+ "results": {
+  "selection|V1_atual|A|base": {
+   "cagr": 0.2423829078255504,
+   "sharpe": 1.9688023512941937,
+   "mdd": -0.109593347665637,
+   "worst_year": 2018,
+   "worst_year_return": 0.17904617685555801,
+   "final_equity": 2.3783393008414775,
+   "trades": 806,
+   "year_returns": {
+    "2016": 0.30234792344485273,
+    "2017": 0.25859031643677977,
+    "2018": 0.17904617685555801,
+    "2019": 0.23064159569304366
+   },
+   "hit": 0.5918114143920595,
+   "mean_hold_cal_days": 8.37468982630273,
+   "mean_hold_sessions": 5.780397022332506,
+   "exits": {
+    "term": 482,
+    "off_list": 315,
+    "stop": 8,
+    "gap_stop": 1
+   },
+   "exits_by_reason": {
+    "term": 482,
+    "off_list": 315,
+    "stop": 9,
+    "target": 0,
+    "rising_stop": 0,
+    "breakeven": 0
+   },
+   "mean_win_trade": 0.05488793613420784,
+   "mean_loss_trade": -0.04563728523694092,
+   "trades_up10_at_a_close": 92,
+   "share_up10_then_loss": 0.0037220843672456576,
+   "share_of_up10_ending_at_loss": 0.03260869565217391,
+   "mean_invested_fraction": 0.3748890835413064,
+   "financing_paid": 0.12687884856829781,
+   "financing_paid_pct_of_start": 0.12687884856829781,
+   "costs_paid": 0.1619741884152929,
+   "dd_locks": 0,
+   "dd_lock_dates": [],
+   "days_buys_blocked_daily_lock": 0,
+   "days_buys_blocked_dd_lock": 0,
+   "open_positions_at_end": 5
+  },
+  "selection|V1_atual|A|stress": {
+   "cagr": 0.2006717117403387,
+   "sharpe": 1.633075971323845,
+   "mdd": -0.12271987301285758,
+   "worst_year": 2018,
+   "worst_year_return": 0.11733024018652527,
+   "final_equity": 2.075232513501378,
+   "trades": 807,
+   "year_returns": {
+    "2016": 0.23477517903155198,
+    "2017": 0.24580427145107553,
+    "2018": 0.11733024018652527,
+    "2019": 0.2073898027703005
+   },
+   "hit": 0.5563816604708798,
+   "mean_hold_cal_days": 8.322180916976455,
+   "mean_hold_sessions": 5.749690210656754,
+   "exits": {
+    "term": 482,
+    "off_list": 317,
+    "stop": 7,
+    "gap_stop": 1
+   },
+   "exits_by_reason": {
+    "term": 482,
+    "off_list": 317,
+    "stop": 8,
+    "target": 0,
+    "rising_stop": 0,
+    "breakeven": 0
+   },
+   "mean_win_trade": 0.05574486415577656,
+   "mean_loss_trade": -0.04347386504090742,
+   "trades_up10_at_a_close": 96,
+   "share_up10_then_loss": 0.004956629491945477,
+   "share_of_up10_ending_at_loss": 0.041666666666666664,
+   "mean_invested_fraction": 0.3736850778750736,
+   "financing_paid": 0.172881337565312,
+   "financing_paid_pct_of_start": 0.172881337565312,
+   "costs_paid": 0.3963183147282014,
+   "dd_locks": 0,
+   "dd_lock_dates": [],
+   "days_buys_blocked_daily_lock": 0,
+   "days_buys_blocked_dd_lock": 0,
+   "open_positions_at_end": 5
+  },
+  "selection|V1_atual|C|base": {
+   "cagr": 0.2423829078255504,
+   "sharpe": 1.9688023512941937,
+   "mdd": -0.109593347665637,
+   "worst_year": 2018,
+   "worst_year_return": 0.17904617685555801,
+   "final_equity": 2.3783393008414775,
+   "trades": 806,
+   "year_returns": {
+    "2016": 0.30234792344485273,
+    "2017": 0.25859031643677977,
+    "2018": 0.17904617685555801,
+    "2019": 0.23064159569304366
+   },
+   "hit": 0.5918114143920595,
+   "mean_hold_cal_days": 8.37468982630273,
+   "mean_hold_sessions": 5.780397022332506,
+   "exits": {
+    "term": 482,
+    "off_list": 315,
+    "stop": 8,
+    "gap_stop": 1
+   },
+   "exits_by_reason": {
+    "term": 482,
+    "off_list": 315,
+    "stop": 9,
+    "target": 0,
+    "rising_stop": 0,
+    "breakeven": 0
+   },
+   "mean_win_trade": 0.05488793613420784,
+   "mean_loss_trade": -0.04563728523694092,
+   "trades_up10_at_a_close": 92,
+   "share_up10_then_loss": 0.0037220843672456576,
+   "share_of_up10_ending_at_loss": 0.03260869565217391,
+   "mean_invested_fraction": 0.3748890835413064,
+   "financing_paid": 0.12687884856829781,
+   "financing_paid_pct_of_start": 0.12687884856829781,
+   "costs_paid": 0.1619741884152929,
+   "dd_locks": 0,
+   "dd_lock_dates": [],
+   "days_buys_blocked_daily_lock": 0,
+   "days_buys_blocked_dd_lock": 0,
+   "open_positions_at_end": 5
+  },
+  "selection|V1_atual|C|stress": {
+   "cagr": 0.2006717117403387,
+   "sharpe": 1.633075971323845,
+   "mdd": -0.12271987301285758,
+   "worst_year": 2018,
+   "worst_year_return": 0.11733024018652527,
+   "final_equity": 2.075232513501378,
+   "trades": 807,
+   "year_returns": {
+    "2016": 0.23477517903155198,
+    "2017": 0.24580427145107553,
+    "2018": 0.11733024018652527,
+    "2019": 0.2073898027703005
+   },
+   "hit": 0.5563816604708798,
+   "mean_hold_cal_days": 8.322180916976455,
+   "mean_hold_sessions": 5.749690210656754,
+   "exits": {
+    "term": 482,
+    "off_list": 317,
+    "stop": 7,
+    "gap_stop": 1
+   },
+   "exits_by_reason": {
+    "term": 482,
+    "off_list": 317,
+    "stop": 8,
+    "target": 0,
+    "rising_stop": 0,
+    "breakeven": 0
+   },
+   "mean_win_trade": 0.05574486415577656,
+   "mean_loss_trade": -0.04347386504090742,
+   "trades_up10_at_a_close": 96,
+   "share_up10_then_loss": 0.004956629491945477,
+   "share_of_up10_ending_at_loss": 0.041666666666666664,
+   "mean_invested_fraction": 0.3736850778750736,
+   "financing_paid": 0.172881337565312,
+   "financing_paid_pct_of_start": 0.172881337565312,
+   "costs_paid": 0.3963183147282014,
+   "dd_locks": 0,
+   "dd_lock_dates": [],
+   "days_buys_blocked_daily_lock": 0,
+   "days_buys_blocked_dd_lock": 0,
+   "open_positions_at_end": 5
+  },
+  "selection|V7_zero5_alvo8|A|base": {
+   "cagr": 0.19822563870451715,
+   "sharpe": 1.7823245933162633,
+   "mdd": -0.12440333469583231,
+   "worst_year": 2017,
+   "worst_year_return": 0.17397589271693015,
+   "final_equity": 2.0584063355590905,
+   "trades": 959,
+   "year_returns": {
+    "2016": 0.20720882698244347,
+    "2017": 0.17397589271693015,
+    "2018": 0.19057275455890132,
+    "2019": 0.21992628516829726
+   },
+   "hit": 0.5578727841501564,
+   "mean_hold_cal_days": 6.699687174139729,
+   "mean_hold_sessions": 4.622523461939521,
+   "exits": {
+    "term": 361,
+    "off_list": 286,
+    "target": 189,
+    "breakeven": 64,
+    "gap_target": 34,
+    "gap_breakeven": 16,
+    "stop": 6,
+    "gap_stop": 3
+   },
+   "exits_by_reason": {
+    "term": 361,
+    "off_list": 286,
+    "stop": 9,
+    "target": 223,
+    "rising_stop": 0,
+    "breakeven": 80
+   },
+   "mean_win_trade": 0.05056141120960452,
+   "mean_loss_trade": -0.041894529689062925,
+   "trades_up10_at_a_close": 0,
+   "share_up10_then_loss": 0.0,
+   "share_of_up10_ending_at_loss": NaN,
+   "mean_invested_fraction": 0.35170860866105,
+   "financing_paid": 0.10646529703025086,
+   "financing_paid_pct_of_start": 0.10646529703025086,
+   "costs_paid": 0.17329103262993864,
+   "dd_locks": 0,
+   "dd_lock_dates": [],
+   "days_buys_blocked_daily_lock": 0,
+   "days_buys_blocked_dd_lock": 0,
+   "open_positions_at_end": 4
+  },
+  "selection|V7_zero5_alvo8|A|stress": {
+   "cagr": 0.16283343827497365,
+   "sharpe": 1.4834671294850794,
+   "mdd": -0.1220770225168637,
+   "worst_year": 2018,
+   "worst_year_return": 0.13270965323114137,
+   "final_equity": 1.8262072681525519,
+   "trades": 965,
+   "year_returns": {
+    "2016": 0.1814457303057153,
+    "2017": 0.14879785620739616,
+    "2018": 0.13270965323114137,
+    "2019": 0.18788410647415543
+   },
+   "hit": 0.5295336787564767,
+   "mean_hold_cal_days": 6.614507772020725,
+   "mean_hold_sessions": 4.566839378238342,
+   "exits": {
+    "term": 348,
+    "off_list": 285,
+    "target": 196,
+    "breakeven": 74,
+    "gap_target": 36,
+    "gap_breakeven": 15,
+    "stop": 7,
+    "gap_stop": 4
+   },
+   "exits_by_reason": {
+    "term": 348,
+    "off_list": 285,
+    "stop": 11,
+    "target": 232,
+    "rising_stop": 0,
+    "breakeven": 89
+   },
+   "mean_win_trade": 0.05144650922010699,
+   "mean_loss_trade": -0.04075725162851881,
+   "trades_up10_at_a_close": 0,
+   "share_up10_then_loss": 0.0,
+   "share_of_up10_ending_at_loss": NaN,
+   "mean_invested_fraction": 0.3500759533396388,
+   "financing_paid": 0.14942408859098144,
+   "financing_paid_pct_of_start": 0.14942408859098144,
+   "costs_paid": 0.43854455458629665,
+   "dd_locks": 0,
+   "dd_lock_dates": [],
+   "days_buys_blocked_daily_lock": 0,
+   "days_buys_blocked_dd_lock": 0,
+   "open_positions_at_end": 4
+  },
+  "selection|V7_zero5_alvo8|C|base": {
+   "cagr": 0.19822563870451715,
+   "sharpe": 1.7823245933162633,
+   "mdd": -0.12440333469583231,
+   "worst_year": 2017,
+   "worst_year_return": 0.17397589271693015,
+   "final_equity": 2.0584063355590905,
+   "trades": 959,
+   "year_returns": {
+    "2016": 0.20720882698244347,
+    "2017": 0.17397589271693015,
+    "2018": 0.19057275455890132,
+    "2019": 0.21992628516829726
+   },
+   "hit": 0.5578727841501564,
+   "mean_hold_cal_days": 6.699687174139729,
+   "mean_hold_sessions": 4.622523461939521,
+   "exits": {
+    "term": 361,
+    "off_list": 286,
+    "target": 189,
+    "breakeven": 64,
+    "gap_target": 34,
+    "gap_breakeven": 16,
+    "stop": 6,
+    "gap_stop": 3
+   },
+   "exits_by_reason": {
+    "term": 361,
+    "off_list": 286,
+    "stop": 9,
+    "target": 223,
+    "rising_stop": 0,
+    "breakeven": 80
+   },
+   "mean_win_trade": 0.05056141120960452,
+   "mean_loss_trade": -0.041894529689062925,
+   "trades_up10_at_a_close": 0,
+   "share_up10_then_loss": 0.0,
+   "share_of_up10_ending_at_loss": NaN,
+   "mean_invested_fraction": 0.35170860866105,
+   "financing_paid": 0.10646529703025086,
+   "financing_paid_pct_of_start": 0.10646529703025086,
+   "costs_paid": 0.17329103262993864,
+   "dd_locks": 0,
+   "dd_lock_dates": [],
+   "days_buys_blocked_daily_lock": 0,
+   "days_buys_blocked_dd_lock": 0,
+   "open_positions_at_end": 4
+  },
+  "selection|V7_zero5_alvo8|C|stress": {
+   "cagr": 0.16283343827497365,
+   "sharpe": 1.4834671294850794,
+   "mdd": -0.1220770225168637,
+   "worst_year": 2018,
+   "worst_year_return": 0.13270965323114137,
+   "final_equity": 1.8262072681525519,
+   "trades": 965,
+   "year_returns": {
+    "2016": 0.1814457303057153,
+    "2017": 0.14879785620739616,
+    "2018": 0.13270965323114137,
+    "2019": 0.18788410647415543
+   },
+   "hit": 0.5295336787564767,
+   "mean_hold_cal_days": 6.614507772020725,
+   "mean_hold_sessions": 4.566839378238342,
+   "exits": {
+    "term": 348,
+    "off_list": 285,
+    "target": 196,
+    "breakeven": 74,
+    "gap_target": 36,
+    "gap_breakeven": 15,
+    "stop": 7,
+    "gap_stop": 4
+   },
+   "exits_by_reason": {
+    "term": 348,
+    "off_list": 285,
+    "stop": 11,
+    "target": 232,
+    "rising_stop": 0,
+    "breakeven": 89
+   },
+   "mean_win_trade": 0.05144650922010699,
+   "mean_loss_trade": -0.04075725162851881,
+   "trades_up10_at_a_close": 0,
+   "share_up10_then_loss": 0.0,
+   "share_of_up10_ending_at_loss": NaN,
+   "mean_invested_fraction": 0.3500759533396388,
+   "financing_paid": 0.14942408859098144,
+   "financing_paid_pct_of_start": 0.14942408859098144,
+   "costs_paid": 0.43854455458629665,
+   "dd_locks": 0,
+   "dd_lock_dates": [],
+   "days_buys_blocked_daily_lock": 0,
+   "days_buys_blocked_dd_lock": 0,
+   "open_positions_at_end": 4
+  },
+  "selection|SPY": {
+   "cagr": 0.14332820868397933,
+   "sharpe": 1.1051660622450232,
+   "mdd": -0.19348927005236538,
+   "worst_year": 2018,
+   "worst_year_return": -0.04569000679765267,
+   "final_equity": 1.7069547203946724
+  },
+  "test|V1_atual|A|base": {
+   "cagr": 0.099254562171877,
+   "sharpe": 0.6016659441793024,
+   "mdd": -0.3378262875486765,
+   "worst_year": 2022,
+   "worst_year_return": -0.2547301142434685,
+   "final_equity": 1.9192054218542558,
+   "trades": 1431,
+   "year_returns": {
+    "2020": 0.1046558179335384,
+    "2021": 0.14343976720474516,
+    "2022": -0.2547301142434685,
+    "2023": 0.6940385193976151,
+    "2024": -0.06291232490821375,
+    "2025": 0.16161096184828727,
+    "2026": 0.10561367972268187
+   },
+   "hit": 0.519916142557652,
+   "mean_hold_cal_days": 7.9741439552760305,
+   "mean_hold_sessions": 5.484975541579315,
+   "exits": {
+    "term": 788,
+    "off_list": 584,
+    "stop": 44,
+    "gap_stop": 15
+   },
+   "exits_by_reason": {
+    "term": 788,
+    "off_list": 584,
+    "stop": 59,
+    "target": 0,
+    "rising_stop": 0,
+    "breakeven": 0
+   },
+   "mean_win_trade": 0.07730224027654195,
+   "mean_loss_trade": -0.06976470707889201,
+   "trades_up10_at_a_close": 249,
+   "share_up10_then_loss": 0.012578616352201259,
+   "share_of_up10_ending_at_loss": 0.07228915662650602,
+   "mean_invested_fraction": 0.3640909763327846,
+   "financing_paid": 0.16998277327489233,
+   "financing_paid_pct_of_start": 0.16998277327489233,
+   "costs_paid": 0.22804265585097272,
+   "dd_locks": 0,
+   "dd_lock_dates": [],
+   "days_buys_blocked_daily_lock": 0,
+   "days_buys_blocked_dd_lock": 0,
+   "open_positions_at_end": 4
+  },
+  "test|V1_atual|A|stress": {
+   "cagr": 0.02958638394467661,
+   "sharpe": 0.2502449315140655,
+   "mdd": -0.3719787760043395,
+   "worst_year": 2022,
+   "worst_year_return": -0.31031344872488154,
+   "final_equity": 1.2224540865102995,
+   "trades": 1427,
+   "year_returns": {
+    "2020": 0.08762447319906719,
+    "2021": 0.07036609926904625,
+    "2022": -0.31031344872488154,
+    "2023": 0.4165769507975081,
+    "2024": -0.10149477032348098,
+    "2025": 0.06711478492556489,
+    "2026": 0.12097922741250255
+   },
+   "hit": 0.4933426769446391,
+   "mean_hold_cal_days": 7.985984583041345,
+   "mean_hold_sessions": 5.499649614576033,
+   "exits": {
+    "term": 779,
+    "off_list": 586,
+    "stop": 46,
+    "gap_stop": 16
+   },
+   "exits_by_reason": {
+    "term": 779,
+    "off_list": 586,
+    "stop": 62,
+    "target": 0,
+    "rising_stop": 0,
+    "breakeven": 0
+   },
+   "mean_win_trade": 0.07733010014986164,
+   "mean_loss_trade": -0.06991387694026721,
+   "trades_up10_at_a_close": 237,
+   "share_up10_then_loss": 0.01401541695865452,
+   "share_of_up10_ending_at_loss": 0.08438818565400844,
+   "mean_invested_fraction": 0.364064402374114,
+   "financing_paid": 0.19866270716894704,
+   "financing_paid_pct_of_start": 0.19866270716894704,
+   "costs_paid": 0.47953414361697677,
+   "dd_locks": 0,
+   "dd_lock_dates": [],
+   "days_buys_blocked_daily_lock": 0,
+   "days_buys_blocked_dd_lock": 0,
+   "open_positions_at_end": 4
+  },
+  "test|V1_atual|C|base": {
+   "cagr": 0.09664032012677226,
+   "sharpe": 0.5897786953764045,
+   "mdd": -0.3378262875486787,
+   "worst_year": 2022,
+   "worst_year_return": -0.2547301142434716,
+   "final_equity": 1.8879821670714256,
+   "trades": 1428,
+   "year_returns": {
+    "2020": 0.10254803742397023,
+    "2021": 0.1434397672047414,
+    "2022": -0.2547301142434716,
+    "2023": 0.6940385193976162,
+    "2024": -0.07639533971182921,
+    "2025": 0.16161096184828905,
+    "2026": 0.1056136797226852
+   },
+   "hit": 0.5203081232492998,
+   "mean_hold_cal_days": 7.983893557422969,
+   "mean_hold_sessions": 5.490896358543417,
+   "exits": {
+    "term": 788,
+    "off_list": 582,
+    "stop": 44,
+    "gap_stop": 14
+   },
+   "exits_by_reason": {
+    "term": 788,
+    "off_list": 582,
+    "stop": 58,
+    "target": 0,
+    "rising_stop": 0,
+    "breakeven": 0
+   },
+   "mean_win_trade": 0.07679307914090999,
+   "mean_loss_trade": -0.06962809306275355,
+   "trades_up10_at_a_close": 247,
+   "share_up10_then_loss": 0.012605042016806723,
+   "share_of_up10_ending_at_loss": 0.0728744939271255,
+   "mean_invested_fraction": 0.36366945189238004,
+   "financing_paid": 0.16845120857645943,
+   "financing_paid_pct_of_start": 0.16845120857645943,
+   "costs_paid": 0.2258211110488671,
+   "dd_locks": 4,
+   "dd_lock_dates": [
+    "2020-03-12 (open)",
+    "2022-01-25 (close)",
+    "2022-04-22 (close)",
+    "2025-03-06 (open)"
+   ],
+   "days_buys_blocked_daily_lock": 4,
+   "days_buys_blocked_dd_lock": 2,
+   "open_positions_at_end": 4
+  },
+  "test|V1_atual|C|stress": {
+   "cagr": 0.02526032970717562,
+   "sharpe": 0.227559799713021,
+   "mdd": -0.3802535454331203,
+   "worst_year": 2022,
+   "worst_year_return": -0.3194007167532189,
+   "final_equity": 1.1875045443665477,
+   "trades": 1422,
+   "year_returns": {
+    "2020": 0.08578077556241137,
+    "2021": 0.07036609926905024,
+    "2022": -0.3194007167532189,
+    "2023": 0.41657695079750257,
+    "2024": -0.1140271239042614,
+    "2025": 0.06711478492556755,
+    "2026": 0.12097922741250322
+   },
+   "hit": 0.4929676511954993,
+   "mean_hold_cal_days": 7.9985935302391,
+   "mean_hold_sessions": 5.50773558368495,
+   "exits": {
+    "term": 778,
+    "off_list": 582,
+    "stop": 47,
+    "gap_stop": 15
+   },
+   "exits_by_reason": {
+    "term": 778,
+    "off_list": 582,
+    "stop": 62,
+    "target": 0,
+    "rising_stop": 0,
+    "breakeven": 0
+   },
+   "mean_win_trade": 0.07687984806873768,
+   "mean_loss_trade": -0.06987254682210972,
+   "trades_up10_at_a_close": 237,
+   "share_up10_then_loss": 0.014064697609001406,
+   "share_of_up10_ending_at_loss": 0.08438818565400844,
+   "mean_invested_fraction": 0.36329618937218433,
+   "financing_paid": 0.1952411715689864,
+   "financing_paid_pct_of_start": 0.1952411715689864,
+   "costs_paid": 0.47083501399747935,
+   "dd_locks": 6,
+   "dd_lock_dates": [
+    "2020-03-16 (open)",
+    "2022-01-25 (close)",
+    "2022-03-08 (open)",
+    "2022-05-09 (close)",
+    "2024-09-05 (close)",
+    "2025-04-04 (close)"
+   ],
+   "days_buys_blocked_daily_lock": 4,
+   "days_buys_blocked_dd_lock": 2,
+   "open_positions_at_end": 4
+  },
+  "test|V7_zero5_alvo8|A|base": {
+   "cagr": 0.0483987563073609,
+   "sharpe": 0.3754508168014442,
+   "mdd": -0.304705789695501,
+   "worst_year": 2022,
+   "worst_year_return": -0.2364873730118615,
+   "final_equity": 1.3848564486503645,
+   "trades": 1889,
+   "year_returns": {
+    "2020": -0.005345607710901756,
+    "2021": 0.0915493370103726,
+    "2022": -0.2364873730118615,
+    "2023": 0.4654057490377592,
+    "2024": -0.026807392336944402,
+    "2025": 0.10608125672648527,
+    "2026": 0.05908113818416183
+   },
+   "hit": 0.5050291159343568,
+   "mean_hold_cal_days": 5.597670725251456,
+   "mean_hold_sessions": 3.84065643197459,
+   "exits": {
+    "term": 503,
+    "off_list": 477,
+    "target": 466,
+    "breakeven": 162,
+    "gap_target": 110,
+    "gap_breakeven": 92,
+    "stop": 63,
+    "gap_stop": 16
+   },
+   "exits_by_reason": {
+    "term": 503,
+    "off_list": 477,
+    "stop": 79,
+    "target": 576,
+    "rising_stop": 0,
+    "breakeven": 254
+   },
+   "mean_win_trade": 0.06173437393839684,
+   "mean_loss_trade": -0.057632795167559536,
+   "trades_up10_at_a_close": 0,
+   "share_up10_then_loss": 0.0,
+   "share_of_up10_ending_at_loss": NaN,
+   "mean_invested_fraction": 0.3298653900061715,
+   "financing_paid": 0.12610850947756155,
+   "financing_paid_pct_of_start": 0.12610850947756155,
+   "costs_paid": 0.248120128512198,
+   "dd_locks": 0,
+   "dd_lock_dates": [],
+   "days_buys_blocked_daily_lock": 0,
+   "days_buys_blocked_dd_lock": 0,
+   "open_positions_at_end": 5
+  },
+  "test|V7_zero5_alvo8|A|stress": {
+   "cagr": -0.016784875377318542,
+   "sharpe": -0.02820950678288782,
+   "mdd": -0.39803937732257455,
+   "worst_year": 2022,
+   "worst_year_return": -0.2969209201738472,
+   "final_equity": 0.8899317102785526,
+   "trades": 1881,
+   "year_returns": {
+    "2020": -0.05130278763959695,
+    "2021": -0.02458800322613708,
+    "2022": -0.2969209201738472,
+    "2023": 0.3225276438444631,
+    "2024": -0.06556977366690409,
+    "2025": 0.05669944738463384,
+    "2026": 0.04745089443363337
+   },
+   "hit": 0.49175970228601806,
+   "mean_hold_cal_days": 5.597022860180755,
+   "mean_hold_sessions": 3.8378522062732587,
+   "exits": {
+    "term": 502,
+    "off_list": 474,
+    "target": 467,
+    "breakeven": 164,
+    "gap_target": 106,
+    "gap_breakeven": 91,
+    "stop": 61,
+    "gap_stop": 16
+   },
+   "exits_by_reason": {
+    "term": 502,
+    "off_list": 474,
+    "stop": 77,
+    "target": 573,
+    "rising_stop": 0,
+    "breakeven": 255
+   },
+   "mean_win_trade": 0.060857122657393736,
+   "mean_loss_trade": -0.059413332572257116,
+   "trades_up10_at_a_close": 0,
+   "share_up10_then_loss": 0.0,
+   "share_of_up10_ending_at_loss": NaN,
+   "mean_invested_fraction": 0.32850005900380935,
+   "financing_paid": 0.14563179101313864,
+   "financing_paid_pct_of_start": 0.14563179101313864,
+   "costs_paid": 0.5126644781926559,
+   "dd_locks": 0,
+   "dd_lock_dates": [],
+   "days_buys_blocked_daily_lock": 0,
+   "days_buys_blocked_dd_lock": 0,
+   "open_positions_at_end": 5
+  },
+  "test|V7_zero5_alvo8|C|base": {
+   "cagr": 0.04755472117270232,
+   "sharpe": 0.3702348444232031,
+   "mdd": -0.30470578969550133,
+   "worst_year": 2022,
+   "worst_year_return": -0.2364873730118635,
+   "final_equity": 1.3771941582495395,
+   "trades": 1887,
+   "year_returns": {
+    "2020": -0.010848944038359343,
+    "2021": 0.09154933701037482,
+    "2022": -0.2364873730118635,
+    "2023": 0.4654057490377601,
+    "2024": -0.02680739233694185,
+    "2025": 0.1060812567264815,
+    "2026": 0.05908113818415983
+   },
+   "hit": 0.5050344462109168,
+   "mean_hold_cal_days": 5.6030736618971915,
+   "mean_hold_sessions": 3.8441971383147853,
+   "exits": {
+    "term": 503,
+    "off_list": 476,
+    "target": 465,
+    "breakeven": 162,
+    "gap_target": 110,
+    "gap_breakeven": 92,
+    "stop": 63,
+    "gap_stop": 16
+   },
+   "exits_by_reason": {
+    "term": 503,
+    "off_list": 476,
+    "stop": 79,
+    "target": 575,
+    "rising_stop": 0,
+    "breakeven": 254
+   },
+   "mean_win_trade": 0.06171684442521573,
+   "mean_loss_trade": -0.05768400266785984,
+   "trades_up10_at_a_close": 0,
+   "share_up10_then_loss": 0.0,
+   "share_of_up10_ending_at_loss": NaN,
+   "mean_invested_fraction": 0.329821776676237,
+   "financing_paid": 0.12541935867940318,
+   "financing_paid_pct_of_start": 0.12541935867940318,
+   "costs_paid": 0.24656614516744363,
+   "dd_locks": 4,
+   "dd_lock_dates": [
+    "2020-03-16 (open)",
+    "2022-01-27 (close)",
+    "2022-04-21 (close)",
+    "2025-04-08 (close)"
+   ],
+   "days_buys_blocked_daily_lock": 2,
+   "days_buys_blocked_dd_lock": 1,
+   "open_positions_at_end": 5
+  },
+  "test|V7_zero5_alvo8|C|stress": {
+   "cagr": -0.017518561181702252,
+   "sharpe": -0.032779025821776636,
+   "mdd": -0.3980393773225753,
+   "worst_year": 2022,
+   "worst_year_return": -0.29692092017384775,
+   "final_equity": 0.8853669989470309,
+   "trades": 1879,
+   "year_returns": {
+    "2020": -0.05616892384468741,
+    "2021": -0.024588003226139188,
+    "2022": -0.29692092017384775,
+    "2023": 0.3225276438444633,
+    "2024": -0.06556977366689931,
+    "2025": 0.05669944738463051,
+    "2026": 0.04745089443363426
+   },
+   "hit": 0.49175093134646086,
+   "mean_hold_cal_days": 5.602448110697179,
+   "mean_hold_sessions": 3.84140500266099,
+   "exits": {
+    "term": 502,
+    "off_list": 473,
+    "target": 466,
+    "breakeven": 164,
+    "gap_target": 106,
+    "gap_breakeven": 91,
+    "stop": 61,
+    "gap_stop": 16
+   },
+   "exits_by_reason": {
+    "term": 502,
+    "off_list": 473,
+    "stop": 77,
+    "target": 572,
+    "rising_stop": 0,
+    "breakeven": 255
+   },
+   "mean_win_trade": 0.06084090742217447,
+   "mean_loss_trade": -0.059462601422235174,
+   "trades_up10_at_a_close": 0,
+   "share_up10_then_loss": 0.0,
+   "share_of_up10_ending_at_loss": NaN,
+   "mean_invested_fraction": 0.3284563657053318,
+   "financing_paid": 0.14489547591280835,
+   "financing_paid_pct_of_start": 0.14489547591280835,
+   "costs_paid": 0.5095401712178182,
+   "dd_locks": 7,
+   "dd_lock_dates": [
+    "2020-03-16 (open)",
+    "2020-10-28 (open)",
+    "2022-01-05 (close)",
+    "2022-03-07 (close)",
+    "2022-06-13 (close)",
+    "2022-12-16 (close)",
+    "2025-03-10 (close)"
+   ],
+   "days_buys_blocked_daily_lock": 2,
+   "days_buys_blocked_dd_lock": 2,
+   "open_positions_at_end": 5
+  },
+  "test|SPY": {
+   "cagr": 0.1415081008349257,
+   "sharpe": 0.758486812499797,
+   "mdd": -0.33717265401236196,
+   "worst_year": 2022,
+   "worst_year_return": -0.18175366421200423,
+   "final_equity": 2.4886649406510055
+  }
+ },
+ "notes": {
+  "cagr": "annualized with 252 sessions a year, as lib.stats",
+  "key": "period|variant|scenario|cost",
+  "trade_return": "net P&L (after costs and financing) over the notional",
+  "hit": "share of trades with net P&L > 0; losing trades are net <= 0",
+  "breakeven": "exits at the entry-price stop of V7 (intraday at the entry, or at the open after a gap below it)",
+  "risk_cap": "open risk = (entry - current stop) x size, floored at 0, as rdcal_saidas: a V7 position at break-even counts 0",
+  "end": "each period starts from 1.0 with no positions; positions open at the period end are marked at the close"
+ }
+}

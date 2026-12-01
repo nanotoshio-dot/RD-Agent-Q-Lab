@@ -1,0 +1,63 @@
+{
+ "ML": {
+  "shape": [
+   6767,
+   679
+  ],
+  "first": "2015-12-31",
+  "last": "2026-11-25",
+  "scored_per_day_mean": 455.2388767323122,
+  "scored_per_day_min": 390,
+  "nan_share_inside_PIT": 0.0,
+  "scored_outside_PIT": 0
+ },
+ "ML_ENS": {
+  "shape": [
+   6767,
+   679
+  ],
+  "first": "2015-12-31",
+  "last": "2026-11-25",
+  "scored_per_day_mean": 455.2388767323122,
+  "scored_per_day_min": 390,
+  "nan_share_inside_PIT": 0.0,
+  "scored_outside_PIT": 0
+ },
+ "ML_ATUAL": {
+  "shape": [
+   6767,
+   679
+  ],
+  "first": "2015-12-31",
+  "last": "2026-11-25",
+  "scored_per_day_mean": 483.5164113785558,
+  "scored_per_day_min": 463,
+  "nan_share_inside_PIT": 0.0915142217397748,
+  "scored_outside_PIT": 191771,
+  "universe": 493
+ },
+ "MOM_12_1": {
+  "shape": [
+   6767,
+   679
+  ],
+  "first": "2001-01-02",
+  "last": "2026-11-27",
+  "scored_per_day_mean": 557.5923254029163,
+  "scored_per_day_min": 430,
+  "nan_share_inside_PIT": 1.8517505008985106e-05,
+  "scored_outside_PIT": 1202626
+ },
+ "regimes": {
+  "SMA200_ON": {
+   "first_on": "2002-01-04",
+   "share_on_from_2005": 0.7833424060968971,
+   "switches_from_2005": 151
+  },
+  "SMA10M_ON": {
+   "first_on": "2002-03-28",
+   "share_on_from_2005": 0.802576664852114,
+   "switches_from_2005": 32
+  }
+ }
+}

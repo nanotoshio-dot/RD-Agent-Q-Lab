@@ -15,14 +15,21 @@ Numa conta de US$ 1.000, o lote mínimo do índice (0,1) vale uns US$ 740, ou 74
 
 **Filtro opcional, desligado no padrão:** o robô só fica comprado quando o fechamento do dia está acima da média de 200 dias, e vende tudo quando fica abaixo. Rende menos, mas cai bem menos.
 
-| Período | Estratégia | Retorno ao ano | Queda máxima |
-|---|---|---|---|
-| 2020 a 2026 | Segurar o S&P 500 | +10,4% | -34% |
-| 2020 a 2026 | Com o filtro | +6,5% | -23% |
-| 2005 a 2019 | Segurar o S&P 500 | +7,2% | -57% |
-| 2005 a 2019 | Com o filtro | +5,2% | -19% |
+O retorno ao ano depende do tipo de CFD, porque o custo de segurar é diferente:
 
-Os números supõem o custo de um CFD de futuro do índice. O CFD à vista (`SP500`) cobra um financiamento por noite, que aparece no painel. Não há garantia: em 2008, o índice caiu mais de 50%.
+| Período | Estratégia | Pelo CFD de futuro | Pelo CFD à vista | Queda máxima |
+|---|---|---|---|---|
+| 2020 a 2026 | Segurar o S&P 500 | +10,4% | +8,0% | -34% |
+| 2020 a 2026 | Com o filtro | +6,5% | +4,1% | -23% |
+| 2005 a 2019 | Segurar o S&P 500 | +7,2% | +4,4% | -57% |
+| 2005 a 2019 | Com o filtro | +5,2% | +2,8% | -19% |
+
+**O custo do CFD pesa muito.** O padrão do robô (`US500`) acha o CFD à vista, então vale a coluna dele.
+- O teste supôs, para o CFD à vista, um financiamento igual ao juro dos EUA mais 3% ao ano. Em dezembro de 2026, o painel de uma conta demo mostrou 7,8% ao ano, perto disso.
+- Com esse custo, sobra pouco de um ano comum do índice. Em 2026, até novembro, o S&P 500 rendeu +7,6% com dividendos, e o mesmo teste pelo CFD à vista ficou em +1,5%.
+- Um ETF do índice não paga financiamento: de 2020 a 2026, rendeu +14% ao ano. Para segurar com dinheiro de verdade, o ETF sai mais barato que qualquer CFD.
+
+O custo por noite do ativo escolhido aparece no painel. Não há garantia: em 2008, o índice caiu mais de 50%.
 
 **Travas:** a perda do dia e a queda desde o topo impedem compras novas, também as do índice. Elas nunca vendem nada. A venda do filtro acontece mesmo com o robô travado.
 
@@ -118,4 +125,4 @@ Nos dois casos, o robô não envia ordens novas. As posições abertas continuam
 Cada ordem, descarte e trava vai para `Common\Files\RD\rd_multi_ordens.csv`. As ordens do índice aparecem com o grupo `indice`. O arquivo abre no Excel.
 
 ## Aviso
-Segurar o índice foi o melhor resultado nos testes, mas o índice pode cair muito e ficar anos abaixo do topo. Teste na demo antes de pensar em conta real.
+Segurar o índice foi o melhor resultado nos testes, mas o índice pode cair muito e ficar anos abaixo do topo. Pelo CFD à vista, o financiamento come boa parte do retorno. Teste na demo antes de pensar em conta real, e compare antes com um ETF do índice.

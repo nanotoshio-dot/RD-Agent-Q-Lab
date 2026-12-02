@@ -14,6 +14,7 @@ import re
 import select
 import shutil
 import subprocess
+import sys
 import time
 import uuid
 import zipfile
@@ -843,6 +844,18 @@ class DockerConf(EnvConf):
                 )
             ]
         return self
+
+
+class QlibLocalConf(LocalConf):
+    default_entry: str = "qrun conf.yaml"
+    enable_cache: bool = False
+    bin_path: str = f"{Path(sys.executable).parent}:{os.environ.get('PATH', '')}"
+
+
+class QlibLocalEnv(LocalEnv[QlibLocalConf]):
+    """Qlib environment using the active Python virtual environment."""
+
+    pass
 
 
 class QlibCondaConf(CondaConf):

@@ -2569,6 +2569,9 @@ int OnInit()
       else
          Print("RD MULTI: conta REAL; ordens so com 'Permitir conta REAL' ligado e o numero desta conta nos parametros.");
      }
+   // o primeiro painel ja mostra a posicao do indice, sem esperar o primeiro ciclo
+   if(g_idx != "")
+      g_idx_lotes = IdxLotes(g_idx_lucro);
    Painel();
    Print("RD MULTI iniciado. ", InpOperar ? "Ordens ligadas" : "Modo sombra (ordens desligadas)", " nos parametros; indice ",
          InpIndice ? "ligado" : "desligado", "; entradas ", InpEntradas ? "ligadas." : "desligadas.");

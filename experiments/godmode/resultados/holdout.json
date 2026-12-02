@@ -1,0 +1,660 @@
+{
+ "plan_sha256": "fe9a758e86ceebf789e2fd5086b84458670ebef1c1489e133d524b714b46a812",
+ "period": [
+  "2020-01-02",
+  "2026-11-27"
+ ],
+ "sessions": 1736,
+ "finalists": {
+  "F_ML": {
+   "signal": "ML",
+   "sizing": "P5x8",
+   "exit": "X2",
+   "regime": "R0"
+  },
+  "F_MOM": {
+   "signal": "MOM_12_1",
+   "sizing": "P5x8",
+   "exit": "X2",
+   "regime": "R0"
+  },
+  "C0": {
+   "signal": "ML",
+   "sizing": "P5x8",
+   "exit": "X1",
+   "regime": "R0"
+  }
+ },
+ "bootstrap": {
+  "kind": "stationary",
+  "mean_block": 20,
+  "resamples": 5000,
+  "seed": 20261201
+ },
+ "benchmarks": {
+  "SPY_TR": {
+   "sharpe": 0.61587,
+   "sharpe_without_rf": 0.758487,
+   "cagr": 0.141508,
+   "mdd": -0.337173,
+   "vol": 0.201314
+  },
+  "EW_PIT": {
+   "sharpe": 0.525189,
+   "sharpe_without_rf": 0.661535,
+   "cagr": 0.124213,
+   "mdd": -0.400847,
+   "vol": 0.210727
+  },
+  "SPY_CFD": {
+   "sharpe": 0.47573,
+   "cagr": 0.079592,
+   "mdd": -0.342308,
+   "vol": 0.205481,
+   "trades": 8,
+   "invested": 1.025399,
+   "costs_paid": 0.001136,
+   "financing_paid": 0.573298
+  },
+  "IDX_FUT": {
+   "sharpe": 0.586619,
+   "cagr": 0.103848,
+   "mdd": -0.339121,
+   "vol": 0.204017,
+   "trades": 5,
+   "invested": 1.018686,
+   "costs_paid": 0.000328,
+   "financing_paid": 0.37084
+  },
+  "T1_cash_cfd": {
+   "sharpe": 0.379054,
+   "cagr": 0.041249,
+   "mdd": -0.243942,
+   "vol": 0.12852,
+   "trades": 46,
+   "invested": 0.808723,
+   "costs_paid": 0.0335,
+   "financing_paid": 0.40017
+  },
+  "T1_futures_cfd": {
+   "sharpe": 0.555087,
+   "cagr": 0.064686,
+   "mdd": -0.227488,
+   "vol": 0.127673,
+   "trades": 43,
+   "invested": 0.802145,
+   "costs_paid": 0.01184,
+   "financing_paid": 0.259148
+  },
+  "IDX": {
+   "sharpe": 0.586619,
+   "cagr": 0.103848,
+   "mdd": -0.339121,
+   "vol": 0.204017,
+   "trades": 5,
+   "invested": 1.018686,
+   "costs_paid": 0.000328,
+   "financing_paid": 0.37084,
+   "is_": "IDX_FUT"
+  }
+ },
+ "IDX_is": "IDX_FUT",
+ "T1_better": "T1_futures_cfd",
+ "runs": {
+  "F_ML": {
+   "base": {
+    "draw_averaged": {
+     "cagr": -0.058677,
+     "sharpe": -0.266644,
+     "mdd": -0.490422,
+     "vol": 0.171914,
+     "trades_year": 182.133871,
+     "mean_hold_sessions": 6.812318,
+     "hit": 0.534162,
+     "cost_pct_year": 0.020378,
+     "fin_pct_year": 0.020401,
+     "mean_positions": 4.945806,
+     "invested": 0.359396,
+     "stale_exits": 0.0
+    },
+    "p10": {
+     "cagr": -0.075849,
+     "sharpe": -0.377215,
+     "mdd": -0.543683
+    },
+    "p90": {
+     "cagr": -0.037345,
+     "sharpe": -0.138075,
+     "mdd": -0.440421
+    },
+    "draw_0": {
+     "cagr": -0.039424,
+     "sharpe": -0.14104,
+     "mdd": -0.436335,
+     "trades_year": 175.5,
+     "worst_year": 2024.0,
+     "worst_year_return": -0.250774,
+     "final_equity": 0.757989
+    },
+    "skipped_buys_per_year": {
+     "lot_too_small": 8.927419,
+     "risk_cap": 18.484839,
+     "margin_cap": 0.0,
+     "regime": 0.0,
+     "daily_lock": 0.0,
+     "dd_lock": 0.0
+    },
+    "exits_per_year": {
+     "term": 0.0,
+     "off_list": 165.152903,
+     "stop": 16.980968,
+     "target": 0.0,
+     "rising_stop": 0.0,
+     "breakeven": 0.0,
+     "regime": 0.0,
+     "stale": 0.0
+    }
+   },
+   "stress": {
+    "draw_averaged": {
+     "cagr": -0.092487,
+     "sharpe": -0.481263,
+     "mdd": -0.561734,
+     "vol": 0.171339,
+     "trades_year": 182.920645,
+     "mean_hold_sessions": 6.785022,
+     "hit": 0.519021,
+     "cost_pct_year": 0.055027,
+     "fin_pct_year": 0.028826,
+     "mean_positions": 4.945749,
+     "invested": 0.355856,
+     "stale_exits": 0.0
+    },
+    "p10": {
+     "cagr": -0.107108,
+     "sharpe": -0.578904,
+     "mdd": -0.60927
+    },
+    "p90": {
+     "cagr": -0.0807,
+     "sharpe": -0.405347,
+     "mdd": -0.502269
+    },
+    "draw_0": {
+     "cagr": -0.094559,
+     "sharpe": -0.488203,
+     "mdd": -0.559019,
+     "trades_year": 174.919355,
+     "worst_year": 2024.0,
+     "worst_year_return": -0.32745,
+     "final_equity": 0.504445
+    },
+    "skipped_buys_per_year": {
+     "lot_too_small": 16.246452,
+     "risk_cap": 18.275806,
+     "margin_cap": 0.0,
+     "regime": 0.0,
+     "daily_lock": 0.0,
+     "dd_lock": 0.0
+    },
+    "exits_per_year": {
+     "term": 0.0,
+     "off_list": 165.991935,
+     "stop": 16.92871,
+     "target": 0.0,
+     "rising_stop": 0.0,
+     "breakeven": 0.0,
+     "regime": 0.0,
+     "stale": 0.0
+    }
+   },
+   "negociavel_base": {
+    "sharpe": 0.019743,
+    "cagr": -0.010492,
+    "mdd": -0.338398
+   },
+   "null": {
+    "runs": 100,
+    "sharpe_mean": 0.183272,
+    "sharpe_p50": 0.178838,
+    "sharpe_p90": 0.387433,
+    "cagr_mean": 0.012824,
+    "cagr_p90": 0.031632,
+    "mdd_mean": -0.191931,
+    "share_of_null_below": 0.0
+   }
+  },
+  "F_MOM": {
+   "base": {
+    "draw_averaged": {
+     "cagr": 0.066112,
+     "sharpe": 0.393968,
+     "mdd": -0.416766,
+     "vol": 0.227332,
+     "trades_year": 17.120323,
+     "mean_hold_sessions": 67.238276,
+     "hit": 0.438022,
+     "cost_pct_year": 0.001679,
+     "fin_pct_year": 0.028414,
+     "mean_positions": 4.983986,
+     "invested": 0.447801,
+     "stale_exits": 1.0
+    },
+    "p10": {
+     "cagr": 0.052043,
+     "sharpe": 0.338024,
+     "mdd": -0.437942
+    },
+    "p90": {
+     "cagr": 0.086489,
+     "sharpe": 0.466682,
+     "mdd": -0.393442
+    },
+    "draw_0": {
+     "cagr": 0.062784,
+     "sharpe": 0.385525,
+     "mdd": -0.41183,
+     "trades_year": 15.677419,
+     "worst_year": 2021.0,
+     "worst_year_return": -0.019035,
+     "final_equity": 1.521165
+    },
+    "skipped_buys_per_year": {
+     "lot_too_small": 1.471935,
+     "risk_cap": 2.87129,
+     "margin_cap": 0.0,
+     "regime": 0.0,
+     "daily_lock": 0.0,
+     "dd_lock": 0.0
+    },
+    "exits_per_year": {
+     "term": 0.0,
+     "off_list": 11.636129,
+     "stop": 5.339032,
+     "target": 0.0,
+     "rising_stop": 0.0,
+     "breakeven": 0.0,
+     "regime": 0.0,
+     "stale": 0.145161
+    }
+   },
+   "stress": {
+    "draw_averaged": {
+     "cagr": 0.050224,
+     "sharpe": 0.328764,
+     "mdd": -0.420384,
+     "vol": 0.226892,
+     "trades_year": 17.01871,
+     "mean_hold_sessions": 67.670126,
+     "hit": 0.42368,
+     "cost_pct_year": 0.004505,
+     "fin_pct_year": 0.039712,
+     "mean_positions": 4.984171,
+     "invested": 0.448385,
+     "stale_exits": 1.0
+    },
+    "p10": {
+     "cagr": 0.037467,
+     "sharpe": 0.277667,
+     "mdd": -0.43879
+    },
+    "p90": {
+     "cagr": 0.063448,
+     "sharpe": 0.386966,
+     "mdd": -0.397622
+    },
+    "draw_0": {
+     "cagr": 0.041055,
+     "sharpe": 0.292029,
+     "mdd": -0.414944,
+     "trades_year": 15.532258,
+     "worst_year": 2021.0,
+     "worst_year_return": -0.071479,
+     "final_equity": 1.319396
+    },
+    "skipped_buys_per_year": {
+     "lot_too_small": 1.561935,
+     "risk_cap": 2.119355,
+     "margin_cap": 0.0,
+     "regime": 0.0,
+     "daily_lock": 0.0,
+     "dd_lock": 0.0
+    },
+    "exits_per_year": {
+     "term": 0.0,
+     "off_list": 11.540323,
+     "stop": 5.333226,
+     "target": 0.0,
+     "rising_stop": 0.0,
+     "breakeven": 0.0,
+     "regime": 0.0,
+     "stale": 0.145161
+    }
+   },
+   "negociavel_base": {
+    "sharpe": 0.415485,
+    "cagr": 0.070261,
+    "mdd": -0.407481
+   },
+   "null": {
+    "runs": 100,
+    "sharpe_mean": 0.183272,
+    "sharpe_p50": 0.178838,
+    "sharpe_p90": 0.387433,
+    "cagr_mean": 0.012824,
+    "cagr_p90": 0.031632,
+    "mdd_mean": -0.191931,
+    "share_of_null_below": 0.9
+   }
+  },
+  "C0": {
+   "base": {
+    "draw_averaged": {
+     "cagr": -0.052924,
+     "sharpe": -0.226239,
+     "mdd": -0.495757,
+     "vol": 0.174102,
+     "trades_year": 272.325484,
+     "mean_hold_sessions": 4.584251,
+     "hit": 0.510499,
+     "cost_pct_year": 0.030192,
+     "fin_pct_year": 0.020267,
+     "mean_positions": 4.960691,
+     "invested": 0.360584,
+     "stale_exits": 0.0
+    },
+    "p10": {
+     "cagr": -0.076538,
+     "sharpe": -0.375436,
+     "mdd": -0.546601
+    },
+    "p90": {
+     "cagr": -0.030244,
+     "sharpe": -0.091589,
+     "mdd": -0.439386
+    },
+    "draw_0": {
+     "cagr": -0.05273,
+     "sharpe": -0.234377,
+     "mdd": -0.482379,
+     "trades_year": 267.241935,
+     "worst_year": 2024.0,
+     "worst_year_return": -0.162032,
+     "final_equity": 0.688541
+    },
+    "skipped_buys_per_year": {
+     "lot_too_small": 14.019677,
+     "risk_cap": 15.738387,
+     "margin_cap": 0.0,
+     "regime": 0.0,
+     "daily_lock": 0.0,
+     "dd_lock": 0.0
+    },
+    "exits_per_year": {
+     "term": 102.42871,
+     "off_list": 157.874516,
+     "stop": 12.022258,
+     "target": 0.0,
+     "rising_stop": 0.0,
+     "breakeven": 0.0,
+     "regime": 0.0,
+     "stale": 0.0
+    }
+   },
+   "stress": {
+    "draw_averaged": {
+     "cagr": -0.107116,
+     "sharpe": -0.566761,
+     "mdd": -0.601264,
+     "vol": 0.173582,
+     "trades_year": 273.570968,
+     "mean_hold_sessions": 4.563653,
+     "hit": 0.491165,
+     "cost_pct_year": 0.080957,
+     "fin_pct_year": 0.028462,
+     "mean_positions": 4.960622,
+     "invested": 0.355991,
+     "stale_exits": 0.0
+    },
+    "p10": {
+     "cagr": -0.132154,
+     "sharpe": -0.729148,
+     "mdd": -0.651285
+    },
+    "p90": {
+     "cagr": -0.086539,
+     "sharpe": -0.447715,
+     "mdd": -0.555751
+    },
+    "draw_0": {
+     "cagr": -0.118364,
+     "sharpe": -0.655337,
+     "mdd": -0.592054,
+     "trades_year": 269.129032,
+     "worst_year": 2023.0,
+     "worst_year_return": -0.163515,
+     "final_equity": 0.41986
+    },
+    "skipped_buys_per_year": {
+     "lot_too_small": 30.945484,
+     "risk_cap": 14.010968,
+     "margin_cap": 0.0,
+     "regime": 0.0,
+     "daily_lock": 0.0,
+     "dd_lock": 0.0
+    },
+    "exits_per_year": {
+     "term": 102.286452,
+     "off_list": 159.282581,
+     "stop": 12.001935,
+     "target": 0.0,
+     "rising_stop": 0.0,
+     "breakeven": 0.0,
+     "regime": 0.0,
+     "stale": 0.0
+    }
+   },
+   "negociavel_base": {
+    "sharpe": -0.018004,
+    "cagr": -0.016893,
+    "mdd": -0.356762
+   },
+   "null": {
+    "runs": 100,
+    "sharpe_mean": 0.003497,
+    "sharpe_p50": 0.008903,
+    "sharpe_p90": 0.232877,
+    "cagr_mean": -0.003721,
+    "cagr_p90": 0.01771,
+    "mdd_mean": -0.208999,
+    "share_of_null_below": 0.09
+   }
+  }
+ },
+ "sharpe_note": "CFD runs pay the risk-free rate inside the financing; the Sharpe of SPY_TR and EW_PIT is on returns in excess of the risk-free rate",
+ "criteria": {
+  "C0": {
+   "K4": {
+    "sharpe": -0.226239,
+    "idx": 0.586619,
+    "holds": false
+   },
+   "K5": {
+    "cagr_stress": -0.107116,
+    "holds": false
+   },
+   "K7": {
+    "sharpe": -0.226239,
+    "null_p90": 0.232877,
+    "holds": false
+   }
+  },
+  "F_ML": {
+   "K1": {
+    "sharpe_F": -0.266644,
+    "sharpe_C0": -0.226239,
+    "gap": -0.040405,
+    "holds": false,
+    "at_stress": {
+     "sharpe_F": -0.481263,
+     "sharpe_C0": -0.566761,
+     "gap": 0.085497,
+     "holds": false
+    }
+   },
+   "K2": {
+    "mdd_F_risk_matched": -0.49511,
+    "mdd_C0": -0.495757,
+    "mdd_F_unscaled": -0.490422,
+    "holds": true
+   },
+   "K3": {
+    "share_positive": 0.2938,
+    "mean": -0.03957,
+    "p05": -0.160611,
+    "p95": 0.078769,
+    "holds": false,
+    "indicative": false
+   },
+   "K4": {
+    "sharpe_F": -0.266644,
+    "idx": 0.586619,
+    "t1": null,
+    "holds": false,
+    "at_stress": {
+     "sharpe_F": -0.481263,
+     "holds": false,
+     "note": "against the same IDX and T1, which keep their own cost models"
+    }
+   },
+   "K5": {
+    "cagr_stress": -0.092487,
+    "holds": false
+   },
+   "K6": {
+    "sharpe_F": 0.019743,
+    "sharpe_C0": -0.018004,
+    "holds": true
+   },
+   "K7": {
+    "sharpe_F": -0.266644,
+    "null_p90": 0.387433,
+    "holds": false
+   }
+  },
+  "F_MOM": {
+   "K1": {
+    "sharpe_F": 0.393968,
+    "sharpe_C0": -0.226239,
+    "gap": 0.620206,
+    "holds": true,
+    "at_stress": {
+     "sharpe_F": 0.328764,
+     "sharpe_C0": -0.566761,
+     "gap": 0.895524,
+     "holds": true
+    }
+   },
+   "K2": {
+    "mdd_F_risk_matched": -0.331748,
+    "mdd_C0": -0.495757,
+    "mdd_F_unscaled": -0.416766,
+    "holds": true
+   },
+   "K3": {
+    "share_positive": 0.9274,
+    "mean": 0.627002,
+    "p05": -0.075516,
+    "p95": 1.310144,
+    "holds": true,
+    "indicative": false
+   },
+   "K4": {
+    "sharpe_F": 0.393968,
+    "idx": 0.586619,
+    "t1": null,
+    "holds": false,
+    "at_stress": {
+     "sharpe_F": 0.328764,
+     "holds": false,
+     "note": "against the same IDX and T1, which keep their own cost models"
+    }
+   },
+   "K5": {
+    "cagr_stress": 0.050224,
+    "holds": true
+   },
+   "K6": {
+    "sharpe_F": 0.415485,
+    "sharpe_C0": -0.018004,
+    "holds": true
+   },
+   "K7": {
+    "sharpe_F": 0.393968,
+    "null_p90": 0.387433,
+    "holds": true
+   }
+  }
+ },
+ "verdicts": {
+  "F_ML": {
+   "verdict": "NAO_PASSA",
+   "route_a": false,
+   "route_b": false,
+   "route_b_numbers": {
+    "sharpe_gap": -0.040405,
+    "mdd_ratio": 0.989238
+   },
+   "failed": [
+    "K1",
+    "K3",
+    "K4",
+    "K5",
+    "K7"
+   ],
+   "x1_twin": {
+    "twin": {
+     "signal": "ML",
+     "sizing": "P5x8",
+     "exit": "X1",
+     "regime": "R0"
+    },
+    "sharpe_twin": -0.226239,
+    "cagr_twin": -0.052924,
+    "mdd_twin": -0.495757,
+    "gap_F": -0.040405,
+    "gap_twin": 0.0,
+    "nao_cego": false,
+    "note": "the gap of F over C0 is not positive, so the test does not apply"
+   }
+  },
+  "F_MOM": {
+   "verdict": "NAO_PASSA",
+   "route_a": true,
+   "route_b": false,
+   "route_b_numbers": {
+    "sharpe_gap": 0.620206,
+    "mdd_ratio": 0.840666
+   },
+   "failed": [
+    "K4"
+   ],
+   "x1_twin": {
+    "twin": {
+     "signal": "MOM_12_1",
+     "sizing": "P5x8",
+     "exit": "X1",
+     "regime": "R0"
+    },
+    "sharpe_twin": 0.414035,
+    "cagr_twin": 0.052976,
+    "mdd_twin": -0.197646,
+    "gap_F": 0.620206,
+    "gap_twin": 0.640274,
+    "nao_cego": false,
+    "note": ""
+   }
+  }
+ },
+ "two_finalists_note": "two candidates roughly double the chance of a false PASSA"
+}

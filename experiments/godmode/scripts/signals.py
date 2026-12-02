@@ -51,6 +51,19 @@ def make_score(A, weights, mask=None, how='z', extra=None):
     return tot
 
 
+def normal_scores(x, mask=None):
+    """Daily normal scores inside a universe mask (plano.json, implementation_changes_first.normal_scores):
+    q = inverse normal CDF of rank / (n + 1), ranks ascending by score (ties: average rank) among the shares of the
+    universe that have a score that day; n is that day's count. NaN elsewhere. x: DataFrame date x ticker; mask: boolean
+    DataFrame or array of the same shape (None = every share with a score)."""
+    from scipy.special import ndtri
+    if mask is not None:
+        m = mask.reindex(index=x.index, columns=x.columns).fillna(False).values.astype(bool) if hasattr(mask, 'reindex') else np.asarray(mask, bool)
+        x = x.where(m)
+    r = x.rank(axis=1, method='average'); n = x.notna().sum(axis=1)
+    return pd.DataFrame(ndtri(r.values / (n.values[:, None] + 1.0)), index=x.index, columns=x.columns)
+
+
 # ---------- regime series from ^GSPC; the value on day t is known at the close of t and governs day t+1
 def regimes(A):
     g = A['close']['^GSPC']                               # an index: adjusted close = close
@@ -81,13 +94,15 @@ def build_ml():
     keep = pit.reindex(X.index).fillna(False).values.astype(bool)
     Xp, yp = X[keep], y[keep]
     print('PIT rows', Xp.shape, 'from', Xp.index.get_level_values(0).min().date(), 'label NaN share %.4f' % yp.isna().mean(), flush=True)
-    ml = walk_forward(Xp, yp, cal, range(2016, 2027), params=P)
-    ml.to_pickle(f'{W}/pred_ML.pkl')
-    zs = []
+    # plano.json (signals_single_seeds): the 10 single-seed panels that ML_ENS averages are saved as ML_s42 .. ML_s51,
+    # and ML is ML_s42 (the separate fit with only `seed` set, which stage 1 called ML, is no longer made)
+    zs = []; single = {}
     for seed in range(42, 52):
         p = dict(P, seed=seed, bagging_seed=seed, feature_fraction_seed=seed)
         s = walk_forward(Xp, yp, cal, range(2016, 2027), params=p, quiet=True)
+        s.to_pickle(f'{W}/pred_ML_s{seed}.pkl'); single[f'ML_s{seed}'] = s
         zs.append(zday(s)); print('seed', seed, 'done', len(s), flush=True)
+    ml = single['ML_s42']
     ens = pd.concat(zs, axis=1).mean(axis=1)
     ens.to_pickle(f'{W}/pred_ML_ENS.pkl')
     del X, y, Xp, yp
@@ -100,7 +115,7 @@ def build_ml():
     Xa, ya = panel(A9, Ua)
     atual = walk_forward(Xa, ya, A9['close'].index, range(2016, 2027), params=P)
     atual.to_pickle(f'{W}/pred_ML_ATUAL.pkl')
-    return dict(ML=ml, ML_ENS=ens, ML_ATUAL=atual), len(Ua)
+    return dict(ML=ml, ML_ENS=ens, ML_ATUAL=atual, **single), len(Ua)
 
 
 if __name__ == '__main__':

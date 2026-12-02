@@ -36,6 +36,126 @@
   "scored_outside_PIT": 191771,
   "universe": 493
  },
+ "ML_s42": {
+  "shape": [
+   6767,
+   679
+  ],
+  "first": "2015-12-31",
+  "last": "2026-11-25",
+  "scored_per_day_mean": 455.2388767323122,
+  "scored_per_day_min": 390,
+  "nan_share_inside_PIT": 0.0,
+  "scored_outside_PIT": 0
+ },
+ "ML_s43": {
+  "shape": [
+   6767,
+   679
+  ],
+  "first": "2015-12-31",
+  "last": "2026-11-25",
+  "scored_per_day_mean": 455.2388767323122,
+  "scored_per_day_min": 390,
+  "nan_share_inside_PIT": 0.0,
+  "scored_outside_PIT": 0
+ },
+ "ML_s44": {
+  "shape": [
+   6767,
+   679
+  ],
+  "first": "2015-12-31",
+  "last": "2026-11-25",
+  "scored_per_day_mean": 455.2388767323122,
+  "scored_per_day_min": 390,
+  "nan_share_inside_PIT": 0.0,
+  "scored_outside_PIT": 0
+ },
+ "ML_s45": {
+  "shape": [
+   6767,
+   679
+  ],
+  "first": "2015-12-31",
+  "last": "2026-11-25",
+  "scored_per_day_mean": 455.2388767323122,
+  "scored_per_day_min": 390,
+  "nan_share_inside_PIT": 0.0,
+  "scored_outside_PIT": 0
+ },
+ "ML_s46": {
+  "shape": [
+   6767,
+   679
+  ],
+  "first": "2015-12-31",
+  "last": "2026-11-25",
+  "scored_per_day_mean": 455.2388767323122,
+  "scored_per_day_min": 390,
+  "nan_share_inside_PIT": 0.0,
+  "scored_outside_PIT": 0
+ },
+ "ML_s47": {
+  "shape": [
+   6767,
+   679
+  ],
+  "first": "2015-12-31",
+  "last": "2026-11-25",
+  "scored_per_day_mean": 455.2388767323122,
+  "scored_per_day_min": 390,
+  "nan_share_inside_PIT": 0.0,
+  "scored_outside_PIT": 0
+ },
+ "ML_s48": {
+  "shape": [
+   6767,
+   679
+  ],
+  "first": "2015-12-31",
+  "last": "2026-11-25",
+  "scored_per_day_mean": 455.2388767323122,
+  "scored_per_day_min": 390,
+  "nan_share_inside_PIT": 0.0,
+  "scored_outside_PIT": 0
+ },
+ "ML_s49": {
+  "shape": [
+   6767,
+   679
+  ],
+  "first": "2015-12-31",
+  "last": "2026-11-25",
+  "scored_per_day_mean": 455.2388767323122,
+  "scored_per_day_min": 390,
+  "nan_share_inside_PIT": 0.0,
+  "scored_outside_PIT": 0
+ },
+ "ML_s50": {
+  "shape": [
+   6767,
+   679
+  ],
+  "first": "2015-12-31",
+  "last": "2026-11-25",
+  "scored_per_day_mean": 455.2388767323122,
+  "scored_per_day_min": 390,
+  "nan_share_inside_PIT": 0.0,
+  "scored_outside_PIT": 0
+ },
+ "ML_s51": {
+  "shape": [
+   6767,
+   679
+  ],
+  "first": "2015-12-31",
+  "last": "2026-11-25",
+  "scored_per_day_mean": 455.2388767323122,
+  "scored_per_day_min": 390,
+  "nan_share_inside_PIT": 0.0,
+  "scored_outside_PIT": 0
+ },
  "MOM_12_1": {
   "shape": [
    6767,
@@ -43,10 +163,10 @@
   ],
   "first": "2001-01-02",
   "last": "2026-11-27",
-  "scored_per_day_mean": 557.5923254029163,
+  "scored_per_day_mean": 557.5926323867997,
   "scored_per_day_min": 430,
   "nan_share_inside_PIT": 1.8517505008985106e-05,
-  "scored_outside_PIT": 1202626
+  "scored_outside_PIT": 1202628
  },
  "regimes": {
   "SMA200_ON": {

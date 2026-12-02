@@ -1,0 +1,48 @@
+{
+ "rows": "PIT rows, 2015-12-31 to 2026-11-27",
+ "two_model_seeds": {
+  "pairs": 45,
+  "daily_z_scores": {
+   "sd_diff": 0.444808,
+   "autocorr_1d": 0.604823,
+   "top5_differ": 1.547986,
+   "top20_differ": 5.728122
+  },
+  "daily_normal_scores": {
+   "sd_diff": 0.538655,
+   "autocorr_1d": 0.565911,
+   "top5_differ": 1.547986,
+   "top20_differ": 5.728122
+  },
+  "note": "mean over the 45 pairs of ML_s42..ML_s51; sd of the difference of the two panels, the correlation of that difference with itself one session later (same share), and the mean number of names of the top 5 and of the top 20 that differ"
+ },
+ "noise_006": {
+  "against_the_clean_score": {
+   "ML_s42": {
+    "sd_diff": 0.059995,
+    "autocorr_1d": 5.3e-05,
+    "top5_differ": 0.250109,
+    "top20_differ": 0.996608
+   },
+   "ML_ENS": {
+    "sd_diff": 0.059995,
+    "autocorr_1d": 5.3e-05,
+    "top5_differ": 0.252516,
+    "top20_differ": 0.99453
+   },
+   "MOM_12_1": {
+    "sd_diff": 0.059995,
+    "autocorr_1d": 5.6e-05,
+    "top5_differ": 0.249253,
+    "top20_differ": 0.993547
+   }
+  },
+  "two_noise_draws_of_ML_s42": {
+   "sd_diff": 0.084856,
+   "autocorr_1d": 0.00018,
+   "top5_differ": 0.402626,
+   "top20_differ": 1.435594
+  },
+  "note": "normal score + 0.06 x Z_d against the normal score, mean of draws 1..10; by construction the sd is 0.06 and the noise is new every day"
+ }
+}

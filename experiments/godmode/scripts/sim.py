@@ -23,6 +23,15 @@
 #                    equity in USD = equity x account_start / E0
 #   fin_markup       None = the flat yearly rate `fin`; else the daily charge is
 #                    (rf[i-1] + fin_markup) / 365 x calendar days x notional marked at the previous close
+# Added for plano.json (implementation_changes_first); the defaults leave everything above unchanged:
+#   cap_mode         'stop' (default, as ea_sim: a risk or margin cap hit ends the day's buying) or 'skip' (the share
+#                    is skipped and the next on the list is tried; every skipped share counts in info['skips'])
+#   stale_exit_sessions   None, or n: a position whose share has had no bar (no close) for n sessions in a row is
+#                    closed on that n-th session at its last close (why = 'stale'); counted in info['stale_exits']
+#   signal_lag       1 (the list of session i comes from the close of i-1) or 2 (from the close of i-2).
+#                    The regime still uses i-1
+#   buyable          argument of sim(): boolean (T,N); a share that is not buyable on session i is skipped as a buy
+#                    (it does not use up a buy, counted in info['skips']['not_buyable']) but keeps its rank
 # Outputs as ea_sim, plus daily['invested'] (notional / equity at the close) and info['skips'].
 import numpy as np, pandas as pd
 
@@ -30,7 +39,8 @@ RULES = dict(list_size=20, sell_rank=None, exit_off_list=True, max_positions=5, 
              hold_days=10, hold_sessions=None, stop=0.20, notional_pct=0.08, risk_cap=0.08,
              leverage=5.0, margin_cap=0.30, daily_lock=0.04, dd_lock=0.15,
              target=None, trail_trigger=None, trail=None, be_trigger=None,
-             regime_mode='no_new_buys', lot_step=None, account_start=1000.0, fin_markup=None)
+             regime_mode='no_new_buys', lot_step=None, account_start=1000.0, fin_markup=None,
+             cap_mode='stop', stale_exit_sessions=None, signal_lag=1)
 VARIANTS = {
     'V1_atual': {},
     'V2_alvo_20': dict(target=0.20),
@@ -42,7 +52,7 @@ VARIANTS = {
 }
 REASON = {'term': 'term', 'off_list': 'off_list', 'gap_stop': 'stop', 'stop': 'stop',
           'gap_target': 'target', 'target': 'target', 'gap_trail': 'rising_stop', 'trail': 'rising_stop',
-          'gap_breakeven': 'breakeven', 'breakeven': 'breakeven', 'regime': 'regime'}
+          'gap_breakeven': 'breakeven', 'breakeven': 'breakeven', 'regime': 'regime', 'stale': 'stale'}
 COSTS = {'base': dict(round_trip=0.0015, fin=0.05), 'stress': dict(round_trip=0.004, fin=0.075)}
 EPS = 1e-12
 SKIPS = ('lot_too_small', 'risk_cap', 'margin_cap', 'regime', 'daily_lock', 'dd_lock')
@@ -63,7 +73,7 @@ def prep(S, max_list=None):
 
 
 def sim(dates, O, H, L, C, S, scenario, round_trip, fin, start=None, end=None, rules=None, E0=1.0,
-        NO=None, regime=None, rf=None, pre=None):
+        NO=None, regime=None, rf=None, pre=None, buyable=None):
     """dates: DatetimeIndex of sessions; O,H,L,C: (T,N) arrays of adjusted prices (NaN = no bar);
     S: (T,N) scores known at the close of each row; the list used on session i is S[i-1].
     scenario: 'A' (no locks), 'B' (locks, never unlocked), 'C' (locks, unlocked next session).
@@ -82,12 +92,14 @@ def sim(dates, O, H, L, C, S, scenario, round_trip, fin, start=None, end=None, r
     lot = R['lot_step']; usd = R['account_start'] / E0
     assert lot is None or NO is not None, 'lot_step needs nominal opens'
     assert R['fin_markup'] is None or rf is not None, 'fin_markup needs the risk-free series'
+    assert R['cap_mode'] in ('stop', 'skip') and R['signal_lag'] in (1, 2)
+    cap_skip = R['cap_mode'] == 'skip'; lag = R['signal_lag']; stale_n = R['stale_exit_sessions']; stale_exits = 0
     stop_d = R['stop']
     side = round_trip / 2
     locks = scenario in ('B', 'C')
     T, N = O.shape
     Cf = pd.DataFrame(C).ffill().values          # last known close for marks
-    i0 = 1 if start is None else max(1, int(np.searchsorted(dates, pd.Timestamp(start))))
+    i0 = lag if start is None else max(lag, int(np.searchsorted(dates, pd.Timestamp(start))))
     i1 = T - 1 if end is None else int(np.searchsorted(dates, pd.Timestamp(end), side='right')) - 1
     cash = E0; pos = {}                            # j -> dict(n, e, stop, tgt, hh, armed, mfe, i0, cost, fund)
     peak = E0; eq_prev_close = E0
@@ -95,6 +107,7 @@ def sim(dates, O, H, L, C, S, scenario, round_trip, fin, start=None, end=None, r
     trades = []; rows = []
     lock_events = []; blocked_daily = 0; blocked_dd = 0; fin_paid = 0.0
     skips = dict.fromkeys(SKIPS, 0)
+    if buyable is not None: skips['not_buyable'] = 0
     last = np.full(N, np.nan)                      # mark of each open position at the previous close
 
     def unreal(px_of):
@@ -142,14 +155,14 @@ def sim(dates, O, H, L, C, S, scenario, round_trip, fin, start=None, end=None, r
         regime_on = True if regime is None else bool(regime[i - 1])
         # list from the close of i-1
         if pre is None:
-            s = S[i - 1]; idx = np.where(~np.isnan(s))[0]
+            s = S[i - lag]; idx = np.where(~np.isnan(s))[0]
             full = idx[np.argsort(-s[idx], kind='stable')]
             order = full[:Lsz]
             rk = None
             if pos and R['exit_off_list']:
                 rk = {int(j): n + 1 for n, j in enumerate(full[:Srank])}
         else:
-            order = pre[0][i - 1][:Lsz]; rk = pre[1][i - 1]
+            order = pre[0][i - lag][:Lsz]; rk = pre[1][i - lag]
         sold = set()
         # 3. stops or targets hit by a gap: sell at the open
         for j in list(pos):
@@ -159,6 +172,14 @@ def sim(dates, O, H, L, C, S, scenario, round_trip, fin, start=None, end=None, r
                 close_pos(j, o, i, stop_why(pos[j], True)); sold.add(j)
             elif o >= pos[j]['tgt']:
                 close_pos(j, o, i, 'gap_target'); sold.add(j)
+        # 3b. stale positions: no bar for stale_exit_sessions sessions in a row -> closed at the last close
+        if stale_n is not None:
+            for j in list(pos):
+                if np.isnan(C[i, j]) and np.isnan(O[i, j]):
+                    pos[j]['nobar'] += 1
+                    if pos[j]['nobar'] >= stale_n:
+                        close_pos(j, last[j], i, 'stale'); sold.add(j); stale_exits += 1
+                else: pos[j]['nobar'] = 0
         # 4. exits at the open: regime off in 'flat' mode, the holding limit, or a rank worse than sell_rank
         for j in list(pos):
             o = O[i, j]
@@ -185,6 +206,8 @@ def sim(dates, O, H, L, C, S, scenario, round_trip, fin, start=None, end=None, r
                 if j in pos or j in sold: continue
                 o = O[i, j]
                 if np.isnan(o) or o <= 0: continue
+                if buyable is not None and not buyable[i, j]:
+                    skips['not_buyable'] += 1; continue
                 if lot is None:
                     n_new = n_target; sh = np.nan
                 else:
@@ -198,15 +221,19 @@ def sim(dates, O, H, L, C, S, scenario, round_trip, fin, start=None, end=None, r
                     risk = n_new * (stop_d if stop_d is not None else 1.0)
                     open_risk = sum(pos_risk(q) for q in pos.values())
                     if open_risk + risk > R['risk_cap'] * E_open + EPS:
-                        skips['risk_cap'] += 1; break
+                        skips['risk_cap'] += 1
+                        if cap_skip: continue
+                        break
                 if R['margin_cap'] is not None:
                     marg = sum(q['n'] * opx(k) / q['e'] for k, q in pos.items()) / R['leverage']
                     if marg + n_new / R['leverage'] > R['margin_cap'] * E_open + EPS:
-                        skips['margin_cap'] += 1; break
+                        skips['margin_cap'] += 1
+                        if cap_skip: continue
+                        break
                 c = side * n_new; cash -= c
                 tgt = o * (1 + R['target']) if R['target'] is not None else np.inf
                 pos[j] = dict(n=n_new, e=o, stop=o * (1 - stop_d) if stop_d is not None else 0.0, tgt=tgt, hh=o,
-                              armed=False, be=False, mfe=-np.inf, i0=i, cost=c, fund=0.0, sh=sh)
+                              armed=False, be=False, mfe=-np.inf, i0=i, cost=c, fund=0.0, sh=sh, nobar=0)
                 last[j] = o; nb += 1
         # 6. intraday stops at the stop price, targets at the target price; both in one session: the stop first
         for j in list(pos):
@@ -241,7 +268,7 @@ def sim(dates, O, H, L, C, S, scenario, round_trip, fin, start=None, end=None, r
     daily['invested'] = daily.notional / daily.equity
     tr = pd.DataFrame(trades)
     info = dict(lock_events=lock_events, days_blocked_daily_lock=blocked_daily, days_blocked_dd_lock=blocked_dd,
-                financing_paid=fin_paid, open_positions_at_end=len(pos), skips=skips)
+                financing_paid=fin_paid, open_positions_at_end=len(pos), skips=skips, stale_exits=stale_exits)
     return daily['equity'], tr, info, daily
 
 
@@ -258,7 +285,7 @@ def metrics(eq, tr, daily, info, E0=1.0):
                worst_year=int(yr.idxmin()), worst_year_return=float(yr.min()), final_equity=float(eq.iloc[-1]),
                trades=int(len(tr)))
     out['year_returns'] = {int(k): float(v) for k, v in yr.items()}
-    cats = ('term', 'off_list', 'stop', 'target', 'rising_stop', 'breakeven', 'regime')
+    cats = ('term', 'off_list', 'stop', 'target', 'rising_stop', 'breakeven', 'regime', 'stale')
     out['exits_by_reason'] = dict.fromkeys(cats, 0)
     if len(tr):
         out.update(hit=float((tr.net > 0).mean()), mean_hold_cal_days=float(tr.cal_days.mean()),
@@ -279,4 +306,5 @@ def metrics(eq, tr, daily, info, E0=1.0):
     out['days_buys_blocked_dd_lock'] = info['days_blocked_dd_lock']
     out['open_positions_at_end'] = info['open_positions_at_end']
     out['skips'] = dict(info['skips'])
+    out['stale_exits'] = info.get('stale_exits', 0)
     return out

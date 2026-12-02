@@ -1,0 +1,10 @@
+{
+ "trades": 1640,
+ "trades_gone": 451,
+ "share_gone": 0.275,
+ "pnl_pct_gone": 4.512352023979891,
+ "pnl_pct_rest": 2.6910311029062326,
+ "mean_pnl_pct_gone": 0.01000521513077581,
+ "mean_pnl_pct_rest": 0.0022632725844459484,
+ "final_equity": 1072.0338312688614
+}

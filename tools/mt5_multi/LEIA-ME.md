@@ -1,6 +1,6 @@
 # RD_Multi: robô para MetaTrader 5
 
-Versão 1.10. Segura o S&P 500. Se você ligar as entradas, também abre posições pela regra escolhida.
+Versão 1.11. Segura o S&P 500. Se você ligar as entradas, também abre posições pela regra escolhida.
 
 ## Estratégia padrão: segurar o S&P 500
 Nos testes corrigidos, nenhuma estratégia ganhou de simplesmente segurar o índice. Por isso, o padrão agora é este:
@@ -9,7 +9,8 @@ Nos testes corrigidos, nenhuma estratégia ganhou de simplesmente segurar o índ
 - quando a conta cresce, compra mais um lote, se couber;
 - não tem stop e nunca vende por queda;
 - só envia ordens no horário da bolsa dos EUA, das 16:35 às 22:45 do servidor, e com spread de até 0,10% do preço;
-- as posições do índice têm identificador próprio (7720263), e as regras das ações não mexem nelas.
+- as posições do índice têm identificador próprio (7720263), e as regras das ações não mexem nelas;
+- o nome do índice também respeita o parâmetro "Nunca opera ativos com estes trechos no nome", então o ouro não entra por aqui.
 
 Numa conta de US$ 1.000, o lote mínimo do índice (0,1) vale uns US$ 740, ou 74% da conta.
 
@@ -31,7 +32,7 @@ O retorno ao ano depende do tipo de CFD, porque o custo de segurar é diferente:
 
 O custo por noite do ativo escolhido aparece no painel. Não há garantia: em 2008, o índice caiu mais de 50%.
 
-**Travas:** a perda do dia e a queda desde o topo impedem compras novas, também as do índice. Elas nunca vendem nada. A venda do filtro acontece mesmo com o robô travado.
+**Travas:** a perda do dia e a queda desde o topo impedem compras novas, também as do índice. Elas nunca vendem nada. A venda do filtro acontece mesmo com o robô travado. Com o filtro ligado, a trava da queda desde o topo não impede a recompra do filtro: no teste, ele volta a comprar quando o fechamento passa da média.
 
 ## Entradas pela regra (desligadas no padrão)
 Com "Abrir posições pela regra de entrada" desligado, o robô não abre posições novas pelas regras. As posições que já estão abertas continuam com stop e saem pelas regras delas. Na regra do ranking, saem depois de 10 dias ou quando a ação sai do ranking. O índice compra quando sobra espaço na conta. Para começar na hora, feche as ações à mão.

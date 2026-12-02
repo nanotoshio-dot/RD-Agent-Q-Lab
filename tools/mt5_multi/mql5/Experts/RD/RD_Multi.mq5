@@ -9,7 +9,7 @@
 //| Rode em um unico computador.                                     |
 //+------------------------------------------------------------------+
 #property copyright "RD-Agent-Q-Lab"
-#property version   "1.10"
+#property version   "1.11"
 #property description "Segura o S&P 500 sem alavancagem, a melhor estrategia nos testes. Com as entradas ligadas, abre posicoes pela regra escolhida, com lote pelo risco e stop."
 #property description "Conta real so com 'Permitir conta REAL' e o numero da conta nos parametros. Sem garantia: o indice ja caiu mais de 50% (2008)."
 
@@ -1880,7 +1880,8 @@ void AbrirRanking()
 //| filtro, so fica comprado com o fechamento diario acima da media. |
 //| As posicoes tem identificador proprio: as regras acima, o stop   |
 //| obrigatorio e as saidas do ranking nao mexem nelas. Nunca vende  |
-//| por queda: so o filtro vende. As travas impedem compras novas.   |
+//| por queda: so o filtro vende. As travas impedem compras novas,   |
+//| menos a recompra do filtro, que segue a regra testada.           |
 //+------------------------------------------------------------------+
 #define IDX_SPREAD_MAX 0.10 // nao envia ordem do indice com spread acima deste % do preco
 
@@ -2029,7 +2030,9 @@ bool IdxSinal(string &motivo)
    return true;
   }
 
-// o que precisa estar certo para uma ordem do indice; as travas so impedem compras, nunca a venda do filtro
+// o que precisa estar certo para uma ordem do indice; as travas so impedem compras, nunca a venda do filtro.
+// Com o filtro ligado, a trava da queda desde o topo tambem nao impede a recompra: no teste o filtro volta a
+// comprar quando o fechamento passa da media, e travado o robo ficaria de fora da recuperacao
 bool IdxLiberado(const bool compra, string &motivo)
   {
    int estado = EstadoConta();
@@ -2042,7 +2045,7 @@ bool IdxLiberado(const bool compra, string &motivo)
       motivo = "somente conta hedging";
    else if(!Sincronizado())
       motivo = "aguardando sincronizacao";
-   else if(compra && Travado())
+   else if(compra && !InpIdxFiltro && Travado())
       motivo = StringFormat("TRAVADO: queda de %.0f%% do topo", InpQuedaMaxPercent);
    else if(estado == 1 && !RealPermitida())
       motivo = "conta REAL nao permitida nos parametros";
@@ -2145,7 +2148,7 @@ void IdxExecutar()
    g_idx_parado = false;
    if(g_idx == "")
      {
-      g_idx_estado = "nao existe na corretora";
+      g_idx_estado = "nao achado ou na lista 'Nunca opera'";
       g_idx_parado = true;
       return;
      }
@@ -2163,11 +2166,13 @@ void IdxExecutar()
       return;
      }
    double passo = SymbolInfoDouble(g_idx, SYMBOL_VOLUME_STEP);
+   double vmin = SymbolInfoDouble(g_idx, SYMBOL_VOLUME_MIN);
+   double falta = g_idx_alvo - g_idx_lotes;
    bool vender = InpIdxFiltro && !g_idx_comprado && g_idx_lotes > 0;
-   bool comprar = !vender && passo > 0 && g_idx_alvo - g_idx_lotes >= passo - 1e-9;
+   // a ordem precisa de pelo menos um passo de lote e do lote minimo da corretora
+   bool comprar = !vender && passo > 0 && falta >= passo - 1e-9 && falta >= vmin - 1e-9;
    if(!vender && !comprar)
      {
-      double vmin = SymbolInfoDouble(g_idx, SYMBOL_VOLUME_MIN);
       bool cabe = AccountInfoDouble(ACCOUNT_EQUITY) * InpIdxExposicao / 100.0 >= vmin * ValorLote(g_idx, preco);
       if(!g_idx_comprado)
          g_idx_estado = "abaixo da media: fora do mercado";
@@ -2210,7 +2215,7 @@ void IdxExecutar()
    if(vender)
       IdxVenderTudo(tick);
    else
-      IdxComprar(NormalizeDouble(g_idx_alvo - g_idx_lotes, CasasVolume(passo)), tick);
+      IdxComprar(NormalizeDouble(falta, CasasVolume(passo)), tick);
   }
 
 //+------------------------------------------------------------------+
@@ -2259,7 +2264,7 @@ void Painel()
    bool ranking = InpRegra == RD_REGRA_RANKING;
    string regra = ranking ? "ranking" : InpRegra == RD_REGRA_TENDENCIA ? "tendencia" : "reversao";
    int l = 0;
-   Linha(l++, "RD MULTI 1.10  |  conta " + conta + (estado == 1 ? "  |  ATENCAO: CONTA REAL" : ""),
+   Linha(l++, "RD MULTI 1.11  |  conta " + conta + (estado == 1 ? "  |  ATENCAO: CONTA REAL" : ""),
          estado == 1 ? clrTomato : clrGoldenrod);
    // o indice
    if(InpIndice)
@@ -2522,6 +2527,12 @@ int OnInit()
    StringTrimLeft(pedido);
    StringTrimRight(pedido);
    g_idx = AcharNome(pedido);
+   // o indice tambem respeita a lista 'Nunca opera': o ouro fica de fora
+   if(g_idx != "" && Excluido(g_idx))
+     {
+      Print("RD MULTI: ", g_idx, " esta na lista 'Nunca opera' e nao serve de indice.");
+      g_idx = "";
+     }
    if(g_idx != "")
      {
       SymbolSelect(g_idx, true);
@@ -2529,7 +2540,7 @@ int OnInit()
          Print("RD MULTI: indice ", pedido, " -> ", g_idx);
      }
    else if(InpIndice)
-      Alert("RD_Multi: o indice ", pedido, " nao existe nesta corretora. Confira o nome nos parametros.");
+      Alert("RD_Multi: o indice ", pedido, " nao existe nesta corretora ou esta na lista 'Nunca opera'. Confira os parametros.");
    if(InpRegra == RD_REGRA_RANKING)
      {
       if(!Testador())
@@ -2558,6 +2569,9 @@ int OnInit()
       else
          Print("RD MULTI: conta REAL; ordens so com 'Permitir conta REAL' ligado e o numero desta conta nos parametros.");
      }
+   // o primeiro painel ja mostra a posicao do indice, sem esperar o primeiro ciclo
+   if(g_idx != "")
+      g_idx_lotes = IdxLotes(g_idx_lucro);
    Painel();
    Print("RD MULTI iniciado. ", InpOperar ? "Ordens ligadas" : "Modo sombra (ordens desligadas)", " nos parametros; indice ",
          InpIndice ? "ligado" : "desligado", "; entradas ", InpEntradas ? "ligadas." : "desligadas.");

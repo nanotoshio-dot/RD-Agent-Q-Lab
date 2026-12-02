@@ -47,3 +47,36 @@ were in tickers no longer in the index, with total P&L +4.5% of starting equity 
 - On PIT the robot is roughly flat in 2020-2026 (+0.9% a year, -0.6% to -5.2% in the variants above), far below the
   universe's own equal weight (+12.6%). Whether it "loses money" depends on one bad Yahoo series and is within the
   known noise of this 5-slot robot; that it has no edge is solid.
+
+## Comparison with `experiments/godmode` (added after commit fd3feb2)
+
+Opened only now: `godmode/resultados/e2_sobrevivencia.csv`, section 2 of `godmode/README.md`, then `cobertura.json`
+and `build.py` to check the PARA point.
+
+| universe | period | godmode annual / max DD | replica, same data handling (first run) | replica, foreign series dropped |
+|---|---|---|---|---|
+| TODAY | 2016-2019 | +20.8% / -12.2% | +16.7% / -14.8% | +16.7% / -14.8% |
+| TODAY | 2020-2026 | +10.6% / -37.1% | +11.4% / -41.6% | +11.4% / -41.6% |
+| PIT | 2016-2019 | +6.2% / -14.4% | +4.8% / -16.6% | +5.9% / -11.7% |
+| PIT | 2020-2026 | **-8.4% / -56.5%** | **-5.2% / -49.9%** | **+0.9% / -29.1%** |
+| gap TODAY minus PIT, 2016-2019 | | 14.6 points | 11.9 | 10.8 |
+| gap TODAY minus PIT, 2020-2026 | | 19.0 points | 16.6 | 10.5 |
+
+Trades: godmode 815 / 1437 / 947 / 1636; replica first run 794 / 1459 / 984 / 1669.
+
+Verdict:
+
+1. **Reproduced as computed.** With the same data handling, an independent implementation gives the same signs and
+   similar sizes in all four cells, each within the known 5 points a year.
+2. **Reproduced in substance: the old gain came from the universe.** The robot earns 10 to 17 points a year less on
+   the members of each day than on today's members, in both periods, and falls far below the universe's equal weight.
+3. **Not robust: "loses money on PIT in 2020-2026".** About 6 of the lost points a year come from one Yahoo series
+   that is not an index member. `PARA` on Yahoo is Parabolic Technologies, which reused Paramount Global's ticker.
+   `godmode`'s `cobertura.json` does not list PARA among the members without data, and its `build.py` accepts a
+   reused ticker whenever the series has a close inside the member span, so the same series is in its PIT mask from
+   2022-02 to 2025-08. Without it the PIT robot is about flat (+0.9% a year retrained, -0.6% with the same scores),
+   not at -5% to -8%. I did not rerun `godmode`'s code without PARA.
+4. Both PIT universes still miss the delisted members that Yahoo no longer carries (about 48 of 505 in 2020), so the
+   true point-in-time result is unknown and could be worse or better than "flat".
+5. Any other `godmode` result that uses the PIT mask in 2022-2025 with a volatility- or reversal-seeking signal may
+   carry the same PARA trades and deserves a rerun with the nine series of `FOREIGN` (`scripts/r_names.py`) removed.

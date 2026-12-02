@@ -1,0 +1,163 @@
+{
+ "name": "tendencia_lista_2026-12-02",
+ "question": "On the robot's own lists (currencies, indices, and energy, metals and crypto, without gold), does a slow trend rule that can both buy and sell give a result worth switching on, after CFD costs, in both periods? Does the selling side help or hurt?",
+ "written": "2026-12-02, before any number of this test was computed",
+ "only_a_test": "nothing in the expert or the tools changes because of this test",
+ "base": "the conventions of experiments/godmode and experiments/godmode_ls on branch claude/godmode-ls (commit 1755130): the two periods, the stationary bootstrap, plain reporting. The benchmark IDX_FUT (holding the S&P 500 at futures-CFD cost) is read from experiments/godmode_ls/resultados/curvas_ls.csv, column IDX_FUT, rows of periods P1_MOM_IDX and P2",
+
+ "no_selection": "every rule, size and cost below is fixed here. Nothing is tuned, so both periods are out-of-sample checks and a candidate must pass in both. The variants under information_only never enter a verdict",
+
+ "periods": {
+  "P1": ["2005-01-03", "2019-12-31"],
+  "P2": ["2020-01-02", "2026-11-27"],
+  "calendar": "weekdays, Monday to Friday. A market without a close on a weekday keeps its last close (return 0). Crypto uses the weekday closes, so Monday's return carries the weekend",
+  "ready": "a market is ready on the first session with 260 closes of its own before it (200 for the average, 60 for the volatility)",
+  "tab_start": "a tab's portfolio starts on the first session of the period with at least 3 ready markets; say the real start date of each tab in each period"
+ },
+
+ "markets": {
+  "FX": {
+   "what": "the 12 pairs of the robot's currency list",
+   "yahoo": {"EURUSD": "EURUSD=X", "GBPUSD": "GBPUSD=X", "USDJPY": "USDJPY=X", "AUDUSD": "AUDUSD=X", "USDCAD": "USDCAD=X", "USDCHF": "USDCHF=X", "NZDUSD": "NZDUSD=X", "EURJPY": "EURJPY=X", "GBPJPY": "GBPJPY=X", "EURGBP": "EURGBP=X", "AUDJPY": "AUDJPY=X", "EURCHF": "EURCHF=X"},
+   "second_source": "stooq daily closes of the same pairs (eurusd, gbpusd, ...), if stooq serves them",
+   "cleaning": "weekend rows dropped. A daily return above 3% in size that the next session reverses by at least 80% is a bad tick: that close is replaced by the previous close, unless the second source shows a move of the same sign and at least half the size on that date. When both sources exist and their closes differ by more than 1%, use the second source for that date. Report the count of each kind by pair. The Swiss franc move of 2015-01-15 is real and must survive"
+  },
+  "IDX": {
+   "what": "the 10 indices of the robot's index list, as price levels",
+   "yahoo": {"US500": "^GSPC", "NAS100": "^NDX", "US30": "^DJI", "GER40": "^GDAXI", "UK100": "^FTSE", "FRA40": "^FCHI", "EU50": "^STOXX50E", "JPN225": "^N225", "HK50": "^HSI", "AUS200": "^AXJO"},
+   "rate_currency": {"US500": "USD", "NAS100": "USD", "US30": "USD", "GER40": "EUR", "UK100": "GBP", "FRA40": "EUR", "EU50": "EUR", "JPN225": "JPY", "HK50": "USD", "AUS200": "AUD"},
+   "dividend_yield_a_year": {"US500": 0.017, "NAS100": 0.008, "US30": 0.021, "GER40": 0.0, "UK100": 0.038, "FRA40": 0.030, "EU50": 0.032, "JPN225": 0.018, "HK50": 0.034, "AUS200": 0.042},
+   "dividend_note": "flat assumptions typed here. GER40 is a performance index, which already holds its dividends. A long receives the yield and a short pays it, accrued per calendar day"
+  },
+  "OUT": {
+   "what": "the robot's list of energy, metals and crypto; gold is not in it",
+   "yahoo": {"USOIL": "USO", "UKOIL": "BNO", "NGAS": "UNG", "XAGUSD": "SLV", "COPPER": "CPER", "BTCUSD": "BTC-USD", "ETHUSD": "ETH-USD"},
+   "proxy_note": "Yahoo's front-month futures jump at every roll, so the five commodities use the adjusted close of an exchange-traded fund that holds the futures or the metal. Its return already carries the roll cost",
+   "fund_fee_a_year": {"USO": 0.007, "BNO": 0.010, "UNG": 0.011, "SLV": 0.005, "CPER": 0.010}
+  }
+ },
+
+ "rates": {
+  "what": "one short policy rate a month for USD, EUR, GBP, JPY, AUD, CAD, CHF and NZD, from 2003 to the end of the data",
+  "source": "stooq's interest-rate series (inrtus.m, inrteu.m, inrtuk.m, inrtjp.m, inrtau.m, inrtca.m, inrtch.m, inrtnz.m) if stooq serves them; otherwise a table typed from the central banks' published policy-rate histories, which the README must say. The last known value is held to the end of the data",
+  "save": "dados/taxas.csv, committed and pushed before any candidate's result. Check USD against Yahoo's ^IRX and print in the README the value of each currency in 2007-06, 2012-06, 2019-06, 2023-06 and at the end"
+ },
+
+ "daily_returns_per_unit_of_notional": {
+  "days": "cd = calendar days since the previous session",
+  "FX_pair_BASE_QUOTE": {
+   "long": "close / previous close - 1 + (rate_BASE - rate_QUOTE - m_fx) x cd / 365",
+   "short": "-(close / previous close - 1) + (rate_QUOTE - rate_BASE - m_fx) x cd / 365"
+  },
+  "IDX": {
+   "excess": "x = close / previous close - 1 + (dividend_yield - rate_local) x cd / 365",
+   "long": "x - m_idx x cd / 365",
+   "short": "-x - m_idx x cd / 365",
+   "note": "a futures CFD: the price already carries the interest, and the measured overnight charge of the broker's S&P 500 future CFD was zero on 2026-12-02"
+  },
+  "OUT_fund": {
+   "excess": "x = adjusted close / previous adjusted close - 1 + (fund_fee - rate_USD) x cd / 365",
+   "long": "x - m_com x cd / 365",
+   "short": "-x - m_com x cd / 365"
+  },
+  "OUT_crypto": {
+   "long": "close / previous close - 1 - f_long x cd / 365",
+   "short": "-(close / previous close - 1) - f_short x cd / 365"
+  }
+ },
+
+ "costs": {
+  "base": {"round_trip": {"FX": 0.0002, "IDX": 0.0005, "OUT_fund": 0.0010, "OUT_crypto": 0.0020}, "m_fx": 0.010, "m_idx": 0.005, "m_com": 0.020, "f_long": 0.15, "f_short": 0.05},
+  "stress": {"round_trip": {"FX": 0.0005, "IDX": 0.0015, "OUT_fund": 0.0025, "OUT_crypto": 0.0050}, "m_fx": 0.025, "m_idx": 0.020, "m_com": 0.040, "f_long": 0.25, "f_short": 0.10},
+  "trade_cost": "round_trip / 2 on the notional of every trade, as a fraction of equity",
+  "note": "assumptions. Only two numbers were measured at the broker, on a demo account on 2026-12-02: the S&P 500 cash CFD charged a long about 7.7% a year and the S&P 500 future CFD charged nothing overnight. Crypto financing in particular varies a lot between brokers"
+ },
+
+ "rule": {
+  "signal": "at the close of session t: +1 if the close is above the mean of its last 200 closes (the close of t included), else -1. Computed on the series named under markets (pair close, index level, fund adjusted close, crypto close)",
+  "LS": "buy and sell: the position has the sign of the signal",
+  "LF": "buy only: long when the signal is +1, nothing when it is -1",
+  "size": "target weight of market m at the close of t = position sign x min(0.10 / vol_m, 2.0) / N, with vol_m = standard deviation of the last 60 daily price returns (t included) x sqrt(252), and N = number of ready markets of the tab at t",
+  "delay": "the decision of the close of t is traded at the close of t+1. The held weights then earn the returns of session t+2 onwards",
+  "band": "at each trading close the held weight of a market moves to its target when their signs differ, when the target is zero, or when |held - target| > 0.25 x |target|; otherwise it is left to drift with the market",
+  "accounting": "daily, on equity: return = sum over markets of held long weight x long return + held short weight (in size) x short return, minus the trade costs of that close. A weight drifts by (1 + price return of the market) / (1 + portfolio return)"
+ },
+
+ "candidates": {
+  "FX_LS": "the FX tab, buy and sell", "FX_LF": "the FX tab, buy only",
+  "IDX_LS": "the IDX tab, buy and sell", "IDX_LF": "the IDX tab, buy only",
+  "OUT_LS": "the OUT tab, buy and sell", "OUT_LF": "the OUT tab, buy only",
+  "ALL_LS": "one third of each tab's LS portfolio; a tab not yet started leaves its third to the others",
+  "ALL_LF": "the same with the LF portfolios"
+ },
+
+ "scaling_for_tables": "k_c = 0.10 / (annualised volatility of candidate c's base-cost daily returns in P1). The tables show k_c x the daily returns, with the same k_c in P2 and at stress cost, next to the unscaled numbers. Signs and Sharpe ratios do not depend on k_c",
+
+ "benchmarks": {
+  "IDX_FUT": "holding the S&P 500 at futures-CFD cost, daily returns from curvas_ls.csv in both periods",
+  "T1": "the S&P 500 held only above its 200-session average, from the same file, for information",
+  "BH": "for each tab and for ALL: every ready market always long, same size rule, same costs. It shows what the timing adds to simply being long",
+  "NULL": "for each candidate: 200 runs in which every market's whole signal series (2004 to the end) is rotated in time by its own random number of sessions, between 250 and the series length minus 250, wrapping around. Rule, size and costs unchanged; LS and LF of a tab share the rotations. rng numpy.random.default_rng(9000 + k), k = 0..199. It keeps how long and how often each market stays long or short and breaks the link with the market's returns"
+ },
+
+ "mix_with_the_index": "mix = 0.5 x IDX_FUT daily return + 0.5 x (volatility of IDX_FUT in P1 / volatility of the candidate in P1) x the candidate's unscaled base-cost daily return, on IDX_FUT's sessions (candidate returns compounded over the sessions IDX_FUT lacks). The same ratio in P2. For OUT, 'P1' in the ratio means the part of P1 after the tab starts",
+
+ "criteria_for_each_candidate": {
+  "N1": "base cost, in BOTH periods: annual return above zero and Sharpe at least 0.30",
+  "N2": "stress cost, in BOTH periods: annual return above zero",
+  "N3": "base cost, in BOTH periods: Sharpe at or above the 90th percentile of the candidate's NULL in that period",
+  "N4": "in BOTH periods: the mix has a higher Sharpe than IDX_FUT alone and a smaller max drawdown in size",
+  "N5": "in P2: a paired stationary bootstrap of the daily returns (mean block 20 sessions, 5000 resamples, seed 20261202) gives the mix a higher Sharpe than IDX_FUT in at least 80% of the resamples; between 70% and 80% counts as indicative. Report the same for P1",
+  "N6_alone": "in BOTH periods, base cost: the candidate's own Sharpe is above IDX_FUT's"
+ },
+
+ "verdict": {
+  "PASSA_SOZINHA": "N1 to N5 and N6_alone hold",
+  "PASSA_COMO_COMPLEMENTO": "N1 to N5 hold (N5 at 80% or more)",
+  "INDICATIVO": "N1 to N4 hold and N5 is between 70% and 80%",
+  "NAO_PASSA": "otherwise, saying which criteria failed",
+  "selling_side": "for each tab and for ALL, say whether selling helped: LS has a higher Sharpe than LF in BOTH periods (helped), in neither (hurt), or in one (mixed). Give the long legs' and the short legs' returns separately",
+  "several_candidates": "eight candidates raise the chance that one passes by luck; say so",
+  "next_steps_if_any_passes": "do not present it as a result to trade. Say in the README that it needs an independent replication and the broker's real overnight charges for those symbols before any change to the robot"
+ },
+
+ "information_only": [
+  "each market on its own, LS and LF, both periods: annual return and Sharpe at base cost",
+  "the 200-session average replaced by 100 sessions, by 300 sessions, and by the sign of the 252-session return; all else equal",
+  "no delay: the decision of the close of t traded at that same close",
+  "FX with the interest-rate difference set to zero",
+  "IDX at cash-CFD cost: a long pays rate_local + 0.037 a year and receives the dividends; a short receives rate_local - 0.037 and pays them",
+  "crypto with f_long 0.30 and f_short 0.15",
+  "account size: the eight candidates with whole minimum lots on an account of USD 1,000, USD 5,000 and USD 10,000. Minimum lots: FX 1,000 units of the base currency; indices 0.1 x the level in the index's currency, JPN225 1 x the level; USOIL and UKOIL 10 barrels; NGAS 1,000 mmBtu; XAGUSD 50 ounces; COPPER 2,500 pounds; BTCUSD and ETHUSD 0.01 coin. Prices for the lot sizes: the pair, the index level, Yahoo's CL=F, BZ=F, NG=F, SI=F and HG=F, and the coins; other currencies converted with the pairs above. A position is its target rounded down to whole minimum lots. Report, for each account size, the share of the target positions that could be held at all, and the annual return, Sharpe and max drawdown"
+ ],
+
+ "report": {
+  "for_each_candidate_and_benchmark_and_period": [
+   "annual return, Sharpe, max drawdown and volatility, scaled and unscaled, at base and stress cost",
+   "monthly: share of positive months, median month, worst month, number of months at +10% or more (scaled)",
+   "trades a year, mean gross exposure as a multiple of equity (unscaled), trade costs and financing paid as % of equity a year",
+   "the place of the candidate's Sharpe in its NULL"
+  ],
+  "files": "resultados/tl.json (everything, with the criteria), resultados/tabela_tl.csv, resultados/mercados_tl.csv (per market), resultados/curvas_tl.csv (daily equity at base cost, scaled, of every candidate and benchmark in both periods), resultados/nulo_tl.csv (the 200 Sharpe values of every NULL), resultados/cobertura_tl.json (first date, last date, missing days and cleaned ticks of every series)"
+ },
+
+ "execution": {
+  "order": [
+   "1. Download and clean the data in /tmp/tendencia_lista. Write dados/taxas.csv and resultados/cobertura_tl.json. Commit and push them",
+   "2. Write the simulator in experiments/tendencia_lista/scripts/ with plain-assert tests on hand-made paths: the long and the short return of a pair with the interest-rate difference on both signs, the index excess return with dividends, a fund's excess return, crypto financing on both sides, the signal with exactly 200 closes, the one-session delay (a decision of the close of t earns nothing before session t+2), the band, the trade cost, the drift of a weight, the 1/N split with a market entering, ALL with a tab not yet started, the NULL rotation, the mix and the scaling. Commit and push the code and the tests before computing any candidate's result",
+   "3. Run the candidates, benchmarks, nulls, bootstrap and criteria in both periods, then the information-only parts. Write the result files",
+   "4. Write README.md and push"
+  ],
+  "readme_in_portuguese": [
+   "the question and the method in a few plain lines",
+   "one table per period: the eight candidates, BH and IDX_FUT, with annual return, Sharpe, max drawdown and share of positive months",
+   "the criteria N1 to N6 for each candidate and the verdict",
+   "for each tab, whether selling helped or hurt, with the long and short legs apart",
+   "which markets carried each tab's result",
+   "what an account of USD 1,000, 5,000 and 10,000 could really hold",
+   "what the robot would need to trade a tab that passed, as a list; no code is changed",
+   "caveats: the costs are assumptions and only two were measured; the funds stand in for the broker's commodity CFDs; the dividend yields and the rates are approximations; daily closes with a one-session delay and no slippage; the currency list repeats the same few currencies; crypto has a short history; several candidates"
+  ],
+  "final_message_in_portuguese": "the verdict of each candidate with its criteria, the two main tables, whether selling helped in each tab, and the commit hash"
+ }
+}

@@ -123,6 +123,26 @@ def test_normal_scores():
     assert (prep(q.values)[1] == prep(x.where(m).values)[1]).all()
 
 
+def test_null_block():
+    # CORRECAO.md, addition 2: the random ranking redraws every null_block sessions, counted from the first day of the
+    # period; 10 stays the default and gives the plan's null
+    import p_lib as PL
+    T, N = 60, 8; d = pd.bdate_range('2020-01-01', periods=T)
+    old = dict(PL.ENV); PL.ENV.clear(); PL.ENV.update(C=np.ones((T, N)), dates=d, masks={'PIT': np.ones((T, N), bool)})
+    try:
+        s0, e0 = str(d[5].date()), str(d[-1].date())
+        S10 = PL.build_scores('NULL', 'PIT', 0, s0, e0, null_k=3); S10b = PL.build_scores('NULL', 'PIT', 0, s0, e0, null_k=3, null_block=10)
+        assert np.array_equal(S10, S10b, equal_nan=True)
+        for nb in (10, 7, 23):
+            S = PL.build_scores('NULL', 'PIT', 0, s0, e0, null_k=3, null_block=nb)
+            # row r is used on session r + 1: sessions 5 .. 5 + nb - 1 share one draw, the next block has another
+            chg = [r + 1 for r in range(4, T - 1) if not np.array_equal(S[r], S[r - 1]) and not np.isnan(S[r - 1]).all()]
+            assert chg == list(range(5 + nb, T, nb)), (nb, chg)
+        assert not np.array_equal(PL.build_scores('NULL', 'PIT', 0, s0, e0, null_k=4), S10, equal_nan=True)
+    finally:
+        PL.ENV.clear(); PL.ENV.update(old)
+
+
 if __name__ == '__main__':
     for k, f in list(globals().items()):
         if k.startswith('test_'): f(); print('ok', k)

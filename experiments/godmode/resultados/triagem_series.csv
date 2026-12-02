@@ -1,0 +1,734 @@
+ticker,yahoo_series,start,end,member_days,days_with_close,median_dollar_volume,n_abs_ret_over_40pct,n_nominal_close_below_1,yahoo_name,yahoo_first_trade,suspect,action
+A,A,2000-06-05,,6661,6661,115526324,0,0,"Agilent Technologies, Inc.",1999-11-18,False,kept
+AAL,AAL,2015-03-23,2024-09-23,2392,2392,367993679,1,0,American Airlines Group Inc.,2005-09-27,True,kept
+AAP,AAP,2015-07-09,2023-08-25,2047,2047,144054871,0,0,"Advance Auto Parts, Inc.",2001-11-29,False,kept
+AAPL,AAPL,1996-01-02,,6767,6767,5009612839,1,0,Apple Inc.,1980-12-12,True,kept
+ABBV,ABBV,2013-01-02,,3498,3498,647201866,0,0,AbbVie Inc.,2013-01-02,False,kept
+ABC,COR,2001-08-30,2023-08-30,5533,5533,95711550,0,0,"Cencora, Inc.",1995-04-04,False,kept
+ABI,ABI,1996-01-02,2008-11-24,2237,0,,0,0,VictoryShares Pioneer Asset-Based Inc ETF,2025-06-26,False,kept
+ABNB,ABNB,2023-09-18,,803,803,563963497,0,0,"Airbnb, Inc.",2020-12-10,False,kept
+ABT,ABT,1996-01-02,,6767,6767,336202811,0,0,Abbott Laboratories,1980-03-17,False,kept
+ACGL,ACGL,2022-11-01,,1022,1022,153785302,0,0,Arch Capital Group Ltd.,1995-09-14,False,kept
+ACN,ACN,2011-07-06,,3873,3873,367681042,0,0,Accenture plc,2001-07-19,False,kept
+ACV,ACV,1996-01-02,2006-11-17,1730,0,,0,0,Virtus Diversified Income & Convertible Fund,2015-05-21,False,kept
+ADBE,ADBE,1997-05-06,,6767,6767,251415091,0,0,Adobe Inc.,1986-08-13,False,kept
+ADCT,ADCT,1999-08-02,2007-07-02,1883,0,,0,0,ADC Therapeutics SA,2020-05-18,False,kept
+ADI,ADI,1999-10-12,,6767,6767,159986352,0,0,"Analog Devices, Inc.",1980-03-17,False,kept
+ADM,ADM,1996-01-02,,6767,6767,137939144,0,0,Archer-Daniels-Midland Company,1980-03-17,False,kept
+ADP,ADP,1996-01-02,,6767,6767,148879178,0,0,"Automatic Data Processing, Inc.",1980-03-17,False,kept
+ADS,BFH,2013-12-23,2020-06-22,1634,1634,121849345,0,0,"Bread Financial Holdings, Inc.",2001-06-15,False,kept
+ADSK,ADSK,1996-01-02,,6767,6767,125967506,0,0,"Autodesk, Inc.",1985-06-28,False,kept
+ADT,ADT,2012-10-02,2016-05-02,899,0,,0,0,ADT Inc.,2018-01-19,False,kept
+AEE,AEE,1996-01-02,,6767,6767,61074785,0,0,Ameren Corporation,1998-01-02,False,kept
+AEP,AEP,1996-01-02,,6767,6767,136554119,0,0,"American Electric Power Company, Inc.",1962-01-02,False,kept
+AES,AES,1998-10-02,,6767,6767,74432118,2,1,The AES Corporation,1991-06-26,True,kept
+AFL,AFL,1999-05-28,,6767,6767,132266650,0,0,Aflac Incorporated,1980-03-17,False,kept
+AIG,AIG,1996-01-02,,6767,6767,333857582,6,26,"American International Group, Inc.",1973-01-02,True,kept
+AIV,AIV,2003-03-14,2020-12-21,4475,4475,37449611,0,0,Apartment Investment and Management Company,1994-07-22,False,kept
+AIZ,AIZ,2007-04-10,,4942,4942,47474474,0,0,"Assurant, Inc.",2004-02-05,False,kept
+AJG,AJG,2016-05-31,,2640,2640,124860181,0,0,Arthur J. Gallagher & Co.,1984-06-20,False,kept
+AKAM,AKAM,2007-07-12,,4877,4877,122136684,0,0,"Akamai Technologies, Inc.",1999-10-29,False,kept
+ALB,ALB,2016-07-01,,2617,2617,196373967,0,0,Albemarle Corporation,1994-02-22,False,kept
+ALGN,ALGN,2017-06-19,,2375,2375,222783345,0,0,"Align Technology, Inc.",2001-01-30,False,kept
+ALK,ALK,2016-05-13,2023-12-18,1912,1912,88636102,0,0,"Alaska Air Group, Inc.",1980-03-17,False,kept
+ALL,ALL,1996-01-02,,6767,6767,153527436,0,0,The Allstate Corporation,1993-06-03,False,kept
+ALLE,ALLE,2013-12-02,,3267,3267,67350059,0,0,Allegion plc,2013-11-18,False,kept
+AMAT,AMAT,1996-01-02,,6767,6767,466414639,0,0,"Applied Materials, Inc.",1980-03-17,False,kept
+AMCR,AMCR,2019-06-07,,1880,1880,86698397,0,0,Amcor plc,2012-05-15,False,kept
+AMD,AMD,1996-01-02,2013-09-23,3451,3451,138696500,0,0,"Advanced Micro Devices, Inc.",1980-03-17,False,kept
+AMD,AMD,2017-03-20,,2438,2438,4543474752,0,0,"Advanced Micro Devices, Inc.",1980-03-17,False,kept
+AME,AME,2013-09-23,,3316,3316,105886872,0,0,"AMETEK, Inc.",1984-07-19,False,kept
+AMG,AMG,2014-07-01,2019-12-23,1380,1380,65920341,0,0,"Affiliated Managers Group, Inc.",1997-11-21,False,kept
+AMGN,AMGN,1996-01-02,,6767,6767,521916189,0,0,Amgen Inc.,1983-06-17,False,kept
+AMP,AMP,2005-10-03,,5322,5322,120004971,0,0,"Ameriprise Financial, Inc.",2005-09-15,False,kept
+AMT,AMT,2007-11-19,,4786,4786,264541024,0,0,American Tower Corporation,1998-02-27,False,kept
+AMTM,AMTM,2024-09-30,2024-12-23,59,59,53580909,0,0,"Amentum Holdings, Inc.",2024-09-24,False,kept
+AMZN,AMZN,2005-11-21,,5287,5287,2516459175,0,0,"Amazon.com, Inc.",1997-05-15,False,kept
+AN,AN,2003-02-24,2017-08-08,3640,3640,32537619,0,0,"AutoNation, Inc.",1990-05-11,False,kept
+ANET,ANET,2018-08-28,,2074,2074,299248749,0,0,"Arista Networks, Inc.",2014-06-06,False,kept
+ANF,ANF,2007-03-29,2013-12-23,1697,1697,119069432,0,0,Abercrombie & Fitch Co.,1996-09-26,False,kept
+ANSS,ANSS,2017-06-19,2025-07-18,2031,0,,0,0,Leverage Shares 1X Short Anthropic Daily ETF,2026-11-23,False,kept
+ANTM,ELV,2002-07-25,2022-06-28,5016,5016,227431891,0,0,"Elevance Health, Inc.",2001-10-30,False,kept
+AON,AON,1996-04-23,,6767,6767,110840413,0,0,Aon plc,1980-06-02,False,kept
+AOS,AOS,2017-07-26,,2349,2349,68506870,0,0,A. O. Smith Corporation,1983-09-30,False,kept
+APA,APA,1997-07-28,,6767,6767,190201608,1,0,APA Corporation,1979-05-15,True,kept
+APC,APC,1997-07-28,2019-08-09,4931,0,,0,0,ARKO Petroleum Corp.,2026-02-12,False,kept
+APD,APD,1996-01-02,,6767,6767,127699388,0,0,"Air Products and Chemicals, Inc.",1980-03-17,False,kept
+APH,APH,2008-09-30,,4569,4569,95762575,0,0,Amphenol Corporation,1991-11-08,False,kept
+APO,APO,2024-12-23,,484,484,452617969,0,0,"Apollo Global Management, Inc.",2011-03-30,False,kept
+APP,APP,2025-09-22,,299,299,2209531307,0,0,AppLovin Corporation,2021-04-15,False,kept
+APTV,APTV,2012-12-24,,3503,3503,153020209,0,0,Aptiv PLC,2011-11-17,False,kept
+ARE,ARE,2017-03-20,,2438,2438,106881851,0,0,"Alexandria Real Estate Equities, Inc.",1997-05-28,False,kept
+ARES,ARES,2025-12-11,,242,242,307312291,0,0,Ares Management Corporation,2014-05-02,False,kept
+ASH,ASH,1996-01-02,2008-11-14,2231,2231,22861019,0,0,Ashland Inc.,1980-03-17,False,kept
+ASO,ASO,1999-03-10,2006-11-06,1721,0,,0,0,"Academy Sports and Outdoors, Inc.",2020-10-02,False,kept
+AT,AT,1996-01-02,2007-11-19,1981,0,,0,0,Defiance Robotics Actuators ETF,2026-09-17,False,kept
+ATI,ATI,1996-01-02,2015-07-02,3898,3898,43985777,0,0,ATI Inc.,1999-11-29,False,kept
+ATO,ATO,2019-02-15,,1957,1957,97713499,0,0,Atmos Energy Corporation,1983-12-28,False,kept
+AV,AV,2000-10-02,2007-10-26,1776,0,,0,0,Corgi Aerospace & Commercial Aviation ETF,2026-05-06,False,kept
+AVGO,AVGO,2014-05-08,,3159,3159,868619578,0,0,Broadcom Inc.,2009-08-06,False,kept
+AVY,AVY,1996-01-02,,6767,6767,44079419,0,0,Avery Dennison Corporation,1973-02-21,False,kept
+AWK,AWK,2016-03-04,,2700,2700,117197974,0,0,"American Water Works Company, Inc.",2008-04-23,False,kept
+AXON,AXON,2023-05-04,,896,896,295537102,0,0,"Axon Enterprise, Inc.",2001-06-19,False,kept
+AXP,AXP,1996-01-02,,6767,6767,348104433,0,0,American Express Company,1972-06-01,False,kept
+AYI,AYI,2016-05-03,2018-06-18,535,535,98372029,0,0,Acuity Inc.,2001-12-03,False,kept
+AZO,AZO,1997-01-02,,6767,6767,151520743,0,0,"AutoZone, Inc.",1991-04-02,False,kept
+BA,BA,1996-01-02,,6767,6767,470263898,0,0,The Boeing Company,1962-01-02,False,kept
+BAC,BAC,1996-01-02,,6767,6767,1361364151,0,0,Bank of America Corporation,1973-02-21,False,kept
+BALL,BALL,2022-05-10,,1143,1143,111538459,0,0,Ball Corporation,1973-02-21,False,kept
+BAX,BAX,1996-01-02,,6767,6767,161002383,0,0,Baxter International Inc.,1981-10-27,False,kept
+BBBY,BBBY,1999-10-01,2017-07-26,4418,0,,0,0,"Bed Bath & Beyond, Inc.",2026-07-17,False,kept
+BBT,TFC,1997-12-04,2019-12-09,5015,5015,118319771,0,0,Truist Financial Corporation,1980-03-18,False,kept
+BBT,BBT,1997-12-04,2019-12-09,5015,4892,1044985,0,0,Beacon Financial Corporation,2000-06-28,False,dropped: series of another security (CORRECAO.md item 1): Beacon Financial (BB&T is under TFC)
+BBWI,BBWI,2021-08-03,2024-10-01,795,795,136327684,0,0,"Bath & Body Works, Inc.",1982-04-01,False,kept
+BBY,BBY,1999-06-30,,6767,6767,194182425,0,0,"Best Buy Co., Inc.",1985-04-18,False,kept
+BC,BC,1996-01-02,2008-06-23,2129,2129,17920800,0,0,Brunswick Corporation,1981-12-31,False,kept
+BDX,BDX,1996-01-02,,6767,6767,123953549,0,0,"Becton, Dickinson and Company",1973-02-21,False,kept
+BEAM,BEAM,1996-01-02,2014-05-01,3603,0,,0,0,Beam Therapeutics Inc.,2020-02-06,False,kept
+BEN,BEN,1998-04-29,,6767,6767,86873611,0,0,Franklin Templeton Inc.,1983-09-23,False,kept
+BF.B,BF.B,1996-01-02,,6767,6767,30322728,0,0,Brown-Forman Corporation,1980-03-17,False,kept
+BG,BG,2023-03-15,,931,931,135006701,0,0,Bunge Global SA,2001-08-02,False,kept
+BHF,BHF,2017-08-07,2019-04-02,415,415,46443673,0,0,"Brighthouse Financial, Inc.",2017-07-17,False,kept
+BHGE,BKR,1996-01-02,2019-10-18,4980,4980,162057857,0,0,Baker Hughes Company,1987-04-06,False,kept
+BIIB,BIIB,2003-11-13,,5796,5796,243503116,2,0,Biogen Inc.,1991-09-17,True,kept
+BIO,BIO,2020-06-22,2024-09-23,1070,1070,79945603,0,0,"Bio-Rad Laboratories, Inc.",1980-02-27,False,kept
+BK,BNY,1996-01-02,2026-05-21,6635,6635,185355722,0,0,The Bank of New York Mellon Corporation,1973-05-03,False,kept
+BKNG,BKNG,2009-11-06,,4290,4290,715677819,0,0,Booking Holdings Inc.,1999-03-31,False,kept
+BKR,BKR,2019-10-18,,1787,1787,221628861,0,0,Baker Hughes Company,1987-04-06,False,kept
+BLDR,BLDR,2023-12-18,,739,739,210299759,0,0,"Builders FirstSource, Inc.",2005-06-28,False,kept
+BLK,BLK,2011-04-04,,3937,3937,289847451,0,0,"BlackRock, Inc.",1999-10-01,False,kept
+BLL,BALL,1996-01-02,2022-05-10,5624,5624,44628311,0,0,Ball Corporation,1973-02-21,False,kept
+BMY,BMY,1996-01-02,,6767,6767,369039368,0,0,Bristol-Myers Squibb Company,1972-06-01,False,kept
+BNY,BNY,2026-05-21,,132,132,462860189,0,0,The Bank of New York Mellon Corporation,1973-05-03,False,kept
+BR,BR,1996-01-02,2006-04-03,1570,0,,0,0,"Broadridge Financial Solutions, Inc.",2007-03-22,False,kept
+BR,BR,2018-06-18,,2124,2124,90985678,0,0,"Broadridge Financial Solutions, Inc.",2007-03-22,False,kept
+BRK.B,BRK.B,2010-02-16,,4223,4223,752351389,0,0,Berkshire Hathaway Inc.,1996-05-09,False,kept
+BRO,BRO,2021-09-20,,1304,1304,116335592,0,0,"Brown & Brown, Inc.",1981-02-11,False,kept
+BSX,BSX,1996-01-02,,6767,6767,168515564,0,0,Boston Scientific Corporation,1992-05-19,False,kept
+BUD,BUD,1996-01-02,2008-11-18,2233,0,,0,0,Anheuser-Busch InBev SA/NV,2009-07-01,False,kept
+BWA,BWA,2011-12-19,2025-03-24,3333,3333,79019166,0,0,BorgWarner Inc.,1993-08-13,False,kept
+BX,BX,2023-09-18,,803,803,527383387,0,0,Blackstone Inc.,2007-06-22,False,kept
+BXP,BXP,2006-04-03,,5197,5197,96639233,0,0,"BXP, Inc.",1997-06-18,False,kept
+C,C,1996-01-02,,6767,6767,956992515,1,0,Citigroup Inc.,1977-01-03,True,kept
+CAG,CAG,1996-01-02,2026-06-30,6661,6661,90810348,0,0,"Conagra Brands, Inc.",1980-03-17,False,kept
+CAH,CAH,1997-05-27,,6767,6767,133057683,0,0,"Cardinal Health, Inc.",1983-08-04,False,kept
+CAM,CAM,2008-01-29,2016-04-04,2059,0,,0,0,AB California Intermediate Municipal ETF,2025-10-06,False,kept
+CAR,CAR,1996-01-02,2006-08-01,1653,1653,83031293,0,0,"Avis Budget Group, Inc.",1983-09-14,False,kept
+CARR,CARR,2020-04-03,,1672,1672,239819011,0,0,Carrier Global Corporation,2020-03-19,False,kept
+CASY,CASY,2026-04-09,,162,162,317492466,0,0,"Casey's General Stores, Inc.",1983-10-20,False,kept
+CAT,CAT,1996-01-02,,6767,6767,468003474,0,0,Caterpillar Inc.,1962-01-02,False,kept
+CB,CB,1996-01-02,,6767,6767,145053011,0,0,Chubb Limited,1993-03-25,False,kept
+CBOE,CBOE,2017-03-01,,2451,2451,94825923,0,0,"Cboe Global Markets, Inc.",2010-06-15,False,kept
+CBRE,CBRE,2006-11-10,,5042,5042,80872221,3,0,"CBRE Group, Inc.",2004-06-10,True,kept
+CCEP,CCEP,2016-01-04,2016-05-31,102,102,106749185,0,0,Coca-Cola Europacific Partners PLC,1986-11-24,False,kept
+CCI,CCI,2012-03-13,,3700,3700,236461831,0,0,Crown Castle Inc.,1998-08-18,False,kept
+CCL,CCL,1998-12-22,,6767,6767,176065291,0,0,Carnival Corporation Ltd.,1987-07-24,False,kept
+CCU,CCU,1997-09-02,2008-07-31,2156,2156,553555,0,0,Compañía Cervecerías Unidas S.A.,1992-09-24,False,dropped: series of another security (CORRECAO.md item 1): Compania Cervecerias Unidas (Clear Channel)
+CDNS,CDNS,2017-09-18,,2312,2312,242554491,0,0,"Cadence Design Systems, Inc.",1987-06-10,False,kept
+CDW,CDW,2019-09-23,,1806,1806,148831471,0,0,CDW Corporation,2013-06-27,False,kept
+CE,CE,2018-12-24,2025-03-24,1569,1569,106012057,0,0,Celanese Corporation,2005-01-21,False,kept
+CEG,CEG,1996-01-02,2012-03-13,3067,0,,0,0,Constellation Energy Corporation,2022-01-19,False,kept
+CEG,CEG,2022-02-02,,1210,1210,479303364,0,0,Constellation Energy Corporation,2022-01-19,False,kept
+CF,CF,2008-08-27,,4592,4592,163955393,0,0,"CF Industries Holdings, Inc.",2005-08-11,False,kept
+CFG,CFG,2016-02-01,,2723,2723,172098668,0,0,"Citizens Financial Group, Inc.",2014-09-24,False,kept
+CHD,CHD,2015-12-29,,2745,2745,116558314,0,0,"Church & Dwight Co., Inc.",1980-03-17,False,kept
+CHRW,CHRW,2007-03-02,,4968,4968,97572112,0,0,"C.H. Robinson Worldwide, Inc.",1997-10-16,False,kept
+CHTR,CHTR,2016-09-08,,2570,2570,460746493,0,0,"Charter Communications, Inc.",2010-01-05,False,kept
+CI,CI,1996-01-02,,6767,6767,151061535,1,0,The Cigna Group,1982-03-31,True,kept
+CIEN,CIEN,2001-08-30,2009-12-21,2088,2088,56978427,0,0,Ciena Corporation,1997-02-07,False,kept
+CIEN,CIEN,2026-02-09,,203,203,979822889,0,0,Ciena Corporation,1997-02-07,False,kept
+CINF,CINF,1997-12-18,,6767,6767,32796222,0,0,Cincinnati Financial Corporation,1980-03-17,False,kept
+CL,CL,1996-01-02,,6767,6767,204663625,0,0,Colgate-Palmolive Company,1973-05-02,False,kept
+CLF,CLF,2009-12-21,2014-04-02,1076,1076,245495624,0,0,Cleveland-Cliffs Inc.,1973-02-21,False,kept
+CLX,CLX,1996-01-02,,6767,6767,92154613,0,0,The Clorox Company,1973-02-21,False,kept
+CMCSA,CMCSA,1996-01-02,,6767,6767,502239623,0,0,Comcast Corporation,1980-03-17,False,kept
+CME,CME,2006-08-11,,5106,5106,245043684,0,0,CME Group Inc.,2002-12-06,False,kept
+CMG,CMG,2011-04-28,,3920,3920,366063382,0,0,"Chipotle Mexican Grill, Inc.",2006-01-26,False,kept
+CMI,CMI,1996-01-02,,6767,6767,171024713,0,0,Cummins Inc.,1973-02-21,False,kept
+CMS,CMS,1999-05-03,,6767,6767,64626281,0,0,CMS Energy Corporation,1973-02-21,False,kept
+CNC,CNC,2016-03-30,,2683,2683,217443523,1,0,Centene Corporation,2001-12-13,True,kept
+CNP,CNP,1996-01-02,,6767,6767,68722598,2,0,"CenterPoint Energy, Inc.",1962-01-02,True,kept
+CNX,CNX,2006-06-28,2016-03-04,2437,2437,117021630,0,0,CNX Resources Corporation,1999-04-30,False,kept
+COF,COF,1998-07-01,,6767,6767,222870004,0,0,Capital One Financial Corporation,1994-11-16,False,kept
+COHR,COHR,2026-03-23,,174,174,1878591332,0,0,Coherent Corp.,1987-10-02,False,kept
+COIN,COIN,2025-05-19,,385,385,2032724590,0,0,"Coinbase Global, Inc.",2021-04-14,False,kept
+COO,COO,2016-09-23,,2559,2559,100100855,0,0,"The Cooper Companies, Inc.",1983-01-21,False,kept
+COP,COP,1996-01-02,,6767,6767,453335784,0,0,ConocoPhillips,1981-12-31,False,kept
+COR,COR,2023-08-30,,815,815,344444839,0,0,"Cencora, Inc.",1995-04-04,False,kept
+COST,COST,1996-01-02,,6767,6767,286726109,0,0,Costco Wholesale Corporation,1986-07-09,False,kept
+COTY,COTY,2016-10-03,2020-09-21,998,998,72864634,0,0,Coty Inc.,2013-06-13,False,kept
+CPAY,CPAY,2024-03-25,,673,673,155110304,0,0,"Corpay, Inc.",2010-12-15,False,kept
+CPB,CPB,1996-01-02,2026-06-22,6655,6655,70933127,0,0,The Campbell's Company,1973-02-21,False,kept
+CPRI,CPRI,2016-01-04,2020-05-12,1096,1096,105402785,0,0,Capri Holdings Limited,2011-12-15,False,kept
+CPRT,CPRT,2018-07-02,,2114,2114,158161479,0,0,"Copart, Inc.",1994-03-17,False,kept
+CPT,CPT,2022-04-04,,1168,1168,94609937,0,0,Camden Property Trust,1993-07-22,False,kept
+CPWR,CPWR,1999-01-04,2012-01-03,3019,1279,0,46,1252,Ocean Thermal Energy Corporation,2006-12-04,True,dropped: series of another security (CORRECAO.md item 1): Ocean Thermal Energy (Compuware)
+CRH,CRH,2025-12-22,,235,235,486925997,0,0,CRH plc,1989-07-13,False,kept
+CRL,CRL,2021-05-14,,1392,1392,126985275,0,0,"Charles River Laboratories International, Inc.",2000-06-23,False,kept
+CRM,CRM,2008-09-15,,4580,4580,554370732,0,0,"Salesforce, Inc.",2004-06-23,False,kept
+CRWD,CRWD,2024-06-24,,611,611,1381902239,0,0,"CrowdStrike Holdings, Inc.",2019-06-12,False,kept
+CSCO,CSCO,1996-01-02,,6767,6767,973890920,0,0,"Cisco Systems, Inc.",1990-02-16,False,kept
+CSGP,CSGP,2022-09-19,,1053,1053,184164976,0,0,"CoStar Group, Inc.",1998-07-01,False,kept
+CSRA,CSRA,2015-11-30,2018-04-04,589,0,,0,0,Cohen & Steers Real Assets Active ETF,2026-08-12,False,kept
+CSX,CSX,1996-01-02,,6767,6767,222676834,0,0,CSX Corporation,1980-11-03,False,kept
+CTAS,CTAS,2001-03-01,,6475,6475,54476474,0,0,Cintas Corporation,1983-08-19,False,kept
+CTL,LUMN,1999-03-25,2020-09-18,5211,5211,91028282,0,0,"Lumen Technologies, Inc.",1980-03-17,False,kept
+CTSH,CTSH,2006-11-17,,5037,5037,198986301,0,0,Cognizant Technology Solutions Corporation,1998-06-19,False,kept
+CTVA,CTVA,2019-06-03,,1884,1884,173357731,0,0,"Corteva, Inc.",2019-05-24,False,kept
+CVNA,CVNA,2025-12-22,,235,235,727055661,0,0,Carvana Co.,2017-04-28,False,kept
+CVS,CVS,1996-01-02,,6767,6767,364502203,0,0,CVS Health Corporation,1973-02-21,False,kept
+CVX,CVX,1996-01-02,,6767,6767,725307206,0,0,Chevron Corporation,1962-01-02,False,kept
+CZR,CZR,2021-03-22,2025-09-22,1131,1131,159398591,0,0,"Caesars Entertainment, Inc.",2014-09-22,False,kept
+D,D,1996-01-02,,6767,6767,151151967,0,0,"Dominion Energy, Inc.",1980-03-17,False,kept
+DAL,DAL,2013-09-11,,3324,3324,419290296,0,0,"Delta Air Lines, Inc.",2007-05-03,False,kept
+DASH,DASH,2025-03-24,,424,424,791153037,0,0,"DoorDash, Inc.",2020-12-09,False,kept
+DD,DD,1996-01-02,2017-09-01,4445,4445,225483679,0,0,"DuPont de Nemours, Inc.",1972-06-01,False,kept
+DD,DD,2019-06-03,,1884,1884,199250405,0,0,"DuPont de Nemours, Inc.",1972-06-01,False,kept
+DDOG,DDOG,2025-07-09,,351,351,737902046,0,0,"Datadog, Inc.",2019-09-19,False,kept
+DDS,DDS,1996-01-02,2008-10-22,2214,2214,15548322,0,0,"Dillard's, Inc.",1980-03-17,False,kept
+DE,DE,1996-01-02,,6767,6767,268576570,0,0,Deere & Company,1972-06-01,False,kept
+DECK,DECK,2024-03-18,,678,678,279045177,0,0,Deckers Outdoor Corporation,1993-10-15,False,kept
+DELL,DELL,1996-09-06,2013-10-29,3477,0,,0,0,Dell Technologies Inc.,2016-08-17,False,kept
+DELL,DELL,2024-09-23,,548,548,978751550,0,0,Dell Technologies Inc.,2016-08-17,False,kept
+DG,DG,1998-07-16,2007-07-09,1887,0,,0,0,Dollar General Corporation,2009-11-13,False,kept
+DG,DG,2012-12-03,,3518,3518,276987786,0,0,Dollar General Corporation,2009-11-13,False,kept
+DGX,DGX,2002-12-12,,6028,6028,85469525,0,0,Quest Diagnostics Incorporated,1996-12-17,False,kept
+DHI,DHI,2005-07-05,,5385,5385,150699142,0,0,"D.R. Horton, Inc.",1992-06-05,False,kept
+DHR,DHR,1998-11-18,,6767,6767,187959087,1,0,Danaher Corporation,1978-12-29,True,kept
+DIS,DIS,1996-01-02,,6767,6767,504226800,0,0,The Walt Disney Company,1962-01-02,False,kept
+DLR,DLR,2016-05-18,,2648,2648,205089713,0,0,"Digital Realty Trust, Inc.",2004-10-29,False,kept
+DLTR,DLTR,2011-12-19,,3757,3757,212384566,0,0,"Dollar Tree, Inc.",1995-03-07,False,kept
+DOC,DOC,2024-03-04,,688,688,108919794,0,0,"Healthpeak Properties, Inc.",1985-05-23,False,kept
+DOV,DOV,1996-01-02,,6767,6767,76833077,0,0,Dover Corporation,1980-03-17,False,kept
+DOW,DOW,1996-01-02,2017-09-01,4445,0,,0,0,Dow Inc.,2019-03-20,False,kept
+DOW,DOW,2019-04-02,,1926,1926,254502793,0,0,Dow Inc.,2019-03-20,False,kept
+DPZ,DPZ,2020-05-12,,1646,1646,226367636,0,0,"Domino's Pizza, Inc.",2004-07-13,False,kept
+DRI,DRI,1996-01-02,,6767,6767,89222793,0,0,"Darden Restaurants, Inc.",1995-05-09,False,kept
+DTE,DTE,1996-01-02,,6767,6767,66604284,0,0,DTE Energy Company,1962-01-02,False,kept
+DUK,DUK,1996-01-02,,6767,6767,195429451,0,0,Duke Energy Corporation,1980-03-17,False,kept
+DVA,DVA,2008-07-31,,4611,4611,77947462,0,0,DaVita Inc.,1995-10-31,False,kept
+DVN,DVN,2000-08-30,,6600,6600,225985016,0,0,Devon Energy Corporation,1985-07-22,False,kept
+DWDP,DD,2017-09-01,2019-06-03,438,438,543491356,0,0,"DuPont de Nemours, Inc.",1972-06-01,False,kept
+DXC,DXC,1996-01-02,2015-12-01,4003,4003,53291459,0,0,DXC Technology Company,1981-12-31,False,kept
+DXC,DXC,2017-04-04,2023-10-02,1634,1634,84006535,1,0,DXC Technology Company,1981-12-31,True,kept
+DXCM,DXCM,2020-05-12,,1646,1646,303645968,1,0,"DexCom, Inc.",2005-04-14,True,kept
+DYN,DYN,2000-10-03,2009-12-21,2317,0,,0,0,"Dyne Therapeutics, Inc.",2020-09-17,False,kept
+EBAY,EBAY,2002-07-22,,6129,6129,391690552,0,0,eBay Inc.,1998-09-24,False,kept
+EC,EC,1996-01-02,2006-06-06,1614,0,,0,0,Ecopetrol S.A.,2008-09-18,False,kept
+ECHO,ECHO,2026-06-24,,110,110,376717482,0,0,EchoStar Corporation,2008-01-02,False,kept
+ECL,ECL,1996-01-02,,6767,6767,97628462,0,0,Ecolab Inc.,1973-02-21,False,kept
+ED,ED,1996-01-02,,6767,6767,102074316,0,0,"Consolidated Edison, Inc.",1962-01-02,False,kept
+EFX,EFX,1997-06-19,,6767,6767,45346959,0,0,Equifax Inc.,1980-03-17,False,kept
+EG,EG,2023-07-10,,852,852,121381978,0,0,"Everest Group, Ltd.",1995-10-03,False,kept
+EIX,EIX,1996-01-02,,6767,6767,93805692,0,0,Edison International,1973-05-03,False,kept
+EL,EL,2006-01-05,,5257,5257,162909236,0,0,The Estée Lauder Companies Inc.,1995-11-17,False,kept
+ELV,ELV,2022-06-28,,1110,1110,513281671,0,0,"Elevance Health, Inc.",2001-10-30,False,kept
+EMC,EMC,1996-03-28,2016-09-07,4196,0,,0,0,Global X Emerging Markets Great Consumer ETF,2023-05-15,False,kept
+EME,EME,2025-09-22,,299,299,286094721,0,0,"EMCOR Group, Inc.",1995-01-10,False,kept
+EMN,EMN,1996-01-02,2025-11-04,6499,6499,66923185,0,0,Eastman Chemical Company,1993-12-14,False,kept
+EMR,EMR,1996-01-02,,6767,6767,185173815,0,0,Emerson Electric Co.,1972-06-01,False,kept
+ENPH,ENPH,2021-01-07,2025-09-22,1181,1181,431844004,0,0,"Enphase Energy, Inc.",2012-03-30,False,kept
+EOG,EOG,2000-11-02,,6555,6555,262819926,0,0,"EOG Resources, Inc.",1989-10-04,False,kept
+EP,EP,1999-10-26,2012-05-25,3119,3119,426,53,3095,Empire Petroleum Corporation,1999-10-27,True,dropped: series of another security (CORRECAO.md item 1): Empire Petroleum (El Paso)
+EPAM,EPAM,2021-12-14,2026-06-02,1119,1119,134643317,1,0,"EPAM Systems, Inc.",2012-02-08,True,kept
+EQ,EQ,2006-05-18,2009-07-01,785,0,,0,0,"Equillium, Inc.",2018-10-12,False,kept
+EQIX,EQIX,2015-03-23,,2940,2940,280838401,0,0,"Equinix, Inc.",2000-08-11,False,kept
+EQT,EQT,2008-12-19,2018-11-13,2492,2492,95323809,0,0,EQT Corporation,1980-03-17,False,kept
+EQT,EQT,2022-10-03,,1043,1043,287184734,0,0,EQT Corporation,1980-03-17,False,kept
+ERIE,ERIE,2024-09-23,,548,548,46727019,0,0,Erie Indemnity Company,1995-10-02,False,kept
+ES,ES,2009-03-17,,4454,4454,95391336,0,0,Eversource Energy,1973-02-21,False,kept
+ESS,ESS,2014-04-02,,3184,3184,92283031,0,0,"Essex Property Trust, Inc.",1994-06-07,False,kept
+ETN,ETN,1996-01-02,,6767,6767,152192823,0,0,Eaton Corporation plc,1972-06-01,False,kept
+ETR,ETR,1996-01-02,,6767,6767,101061693,0,0,Entergy Corporation,1972-06-01,False,kept
+ETSY,ETSY,2020-09-21,2024-09-23,1007,1007,350692053,0,0,"Etsy, Inc.",2015-04-16,False,kept
+EVRG,EVRG,2018-06-05,,2133,2133,103798297,0,0,"Evergy, Inc.",1973-02-21,False,kept
+EW,EW,2011-04-01,,3938,3938,191424120,0,0,Edwards Lifesciences Corporation,2000-03-27,False,kept
+EXC,EXC,1996-01-02,,6767,6767,199197594,0,0,Exelon Corporation,1973-05-02,False,kept
+EXE,EXE,2025-03-24,,424,424,317232840,0,0,Expand Energy Corporation,2021-02-10,False,kept
+EXPD,EXPD,2007-10-10,,4814,4814,85263757,0,0,"Expeditors International of Washington, Inc.",1984-09-26,False,kept
+EXPE,EXPE,2007-10-02,,4820,4820,192233900,0,0,"Expedia Group, Inc.",2005-07-21,False,kept
+EXR,EXR,2016-01-19,,2732,2732,113153556,0,0,Extra Space Storage Inc.,2004-08-16,False,kept
+F,F,1996-01-02,,6767,6767,410608279,0,0,Ford Motor Company,1972-06-01,False,kept
+FANG,FANG,2018-12-03,,2007,2007,253457497,1,0,"Diamondback Energy, Inc.",2012-10-12,True,kept
+FAST,FAST,2008-09-15,,4580,4580,122058253,0,0,Fastenal Company,1987-08-20,False,kept
+FB,META,2013-12-23,2022-06-09,2130,2130,3163586596,0,0,"Meta Platforms, Inc.",2012-05-18,False,kept
+FBHS,FBIN,2016-06-24,2022-12-19,1633,1633,73769999,0,0,"Fortune Brands Innovations, Inc.",2011-09-16,False,kept
+FCPT,FCPT,2015-11-10,2015-11-17,5,5,28097359,0,0,"Four Corners Property Trust, Inc.",2015-11-10,False,kept
+FCX,FCX,1996-01-02,,6767,6767,383602039,0,0,Freeport-McMoRan Inc.,1995-07-10,False,kept
+FDS,FDS,2021-12-20,,1240,1240,120951499,0,0,FactSet Research Systems Inc.,1996-06-28,False,kept
+FDX,FDX,1996-01-02,,6767,6767,242452502,0,0,FedEx Corporation,1978-04-12,False,kept
+FDXF,FDXF,2026-06-01,,126,126,176036128,0,0,"FedEx Freight Holding Company, Inc.",2026-05-27,False,kept
+FE,FE,1996-01-02,,6767,6767,107440425,0,0,FirstEnergy Corp.,1997-11-10,False,kept
+FERG,FERG,2026-08-05,,81,81,324136940,0,0,Ferguson Enterprises Inc.,2010-01-05,False,kept
+FFIV,FFIV,2010-12-20,,4009,4009,109500804,0,0,"F5, Inc.",1999-06-04,False,kept
+FHN,FHN,2002-05-06,2013-06-24,2803,2803,33265485,0,0,First Horizon Corporation,1980-03-17,False,kept
+FI,FISV,2023-06-07,2025-11-11,610,610,419644199,1,0,"Fiserv, Inc.",1986-09-25,True,kept
+FICO,FICO,2023-03-20,,928,928,279185692,0,0,Fair Isaac Corporation,1987-07-22,False,kept
+FIS,FIS,2006-11-10,,5042,5042,127841334,0,0,"Fidelity National Information Services, Inc.",2001-06-20,False,kept
+FISV,FISV,2001-04-02,2023-06-07,5580,5580,77444998,0,0,"Fiserv, Inc.",1986-09-25,False,kept
+FISV,FISV,2025-11-11,,263,263,388494127,0,0,"Fiserv, Inc.",1986-09-25,False,kept
+FITB,FITB,1996-03-08,,6767,6767,141231737,3,0,Fifth Third Bancorp,1980-03-17,True,kept
+FIX,FIX,2025-12-22,,235,235,636824753,0,0,"Comfort Systems USA, Inc.",1997-06-27,False,kept
+FLEX,FLEX,2026-06-22,,112,112,407440957,0,0,Flex Ltd.,1994-03-18,False,kept
+FLR,FLR,2000-12-22,2019-06-03,4636,4636,73054815,0,0,Fluor Corporation,2000-12-01,False,kept
+FLS,FLS,2008-10-02,2021-03-22,3137,3137,59129401,0,0,Flowserve Corporation,1980-03-17,False,kept
+FLT,CPAY,2018-06-20,2024-03-25,1449,1449,130411947,0,0,"Corpay, Inc.",2010-12-15,False,kept
+FMC,FMC,2009-08-19,2025-03-24,3922,3922,66436246,0,0,FMC Corporation,1980-03-17,False,kept
+FMCC,FMCC,1996-01-02,2008-09-11,2185,2185,181097916,1,3,Federal Home Loan Mortgage Corporation,1988-12-02,True,kept
+FNMA,FNMA,1996-01-02,2008-09-11,2185,2185,249074444,1,3,Federal National Mortgage Association,1977-01-03,True,kept
+FOSL,FOSL,2012-04-04,2016-01-05,943,943,71424208,0,0,"Fossil Group, Inc.",1993-04-08,False,kept
+FOX,FOX,2015-09-21,,2814,1940,40609528,0,0,Fox Corporation,2019-03-13,False,kept
+FOXA,FOXA,2004-12-20,,5520,1941,129083679,0,0,Fox Corporation,2019-03-12,False,kept
+FRT,FRT,2016-02-01,,2723,2723,56973369,0,0,Federal Realty Investment Trust,1973-05-03,False,kept
+FSLR,FSLR,2009-10-16,2017-03-20,1867,1867,153041391,1,0,"First Solar, Inc.",2006-11-17,True,kept
+FSLR,FSLR,2022-12-19,,989,989,410384532,0,0,"First Solar, Inc.",2006-11-17,False,kept
+FTI,FTI,2009-06-05,2021-02-12,2943,2943,87560161,0,0,TechnipFMC plc,2001-06-15,False,kept
+FTNT,FTNT,2018-10-11,,2043,2043,286134672,0,0,"Fortinet, Inc.",2009-11-18,False,kept
+FTV,FTV,2016-07-05,,2616,2616,129992508,0,0,Fortive Corporation,2016-07-05,False,kept
+G,G,1996-01-02,2005-10-03,1445,0,,0,0,Genpact Limited,2007-08-02,False,kept
+GD,GD,1996-01-02,,6767,6767,163931042,0,0,General Dynamics Corporation,1962-01-02,False,kept
+GDDY,GDDY,2024-06-24,,611,611,196461749,0,0,GoDaddy Inc.,2015-03-31,False,kept
+GDT,GDT,1996-12-19,2006-04-24,1584,0,,0,0,WisdomTree Efficient TIPS Plus Gold Fund,2026-01-22,False,kept
+GE,GE,1996-01-02,,6767,6767,849571746,0,0,GE Aerospace,1962-01-02,False,kept
+GEHC,GEHC,2023-01-04,,979,979,223431284,0,0,GE HealthCare Technologies Inc.,2022-12-15,False,kept
+GEN,GEN,2022-11-08,,1017,1017,94093979,0,0,Gen Digital Inc.,1989-06-23,False,kept
+GENZ,GENZ,2001-12-14,2011-04-04,2341,805,220131,0,0,VanEck Digital Native Economy ETF,2008-01-24,False,dropped: series of another security (CORRECAO.md item 1): VanEck Digital Native Economy ETF (Genzyme)
+GEV,GEV,2024-04-02,,668,668,1490644884,0,0,GE Vernova Inc.,2024-03-27,False,kept
+GHC,GHC,2007-12-31,2014-09-22,1693,1693,14611464,0,0,Graham Holdings Company,1973-02-21,False,kept
+GILD,GILD,2004-07-01,,5639,5639,468362452,0,0,"Gilead Sciences, Inc.",1992-01-22,False,kept
+GIS,GIS,1996-01-02,,6767,6767,159560754,0,0,"General Mills, Inc.",1980-03-17,False,kept
+GL,GL,2019-08-08,,1837,1837,56981255,1,0,Globe Life Inc.,1980-10-01,True,kept
+GLW,GLW,1996-01-02,,6767,6767,184028259,0,0,Corning Incorporated,1981-12-31,False,kept
+GM,GM,2013-06-07,,3390,3390,490238885,0,0,General Motors Company,2010-11-18,False,kept
+GME,GME,2007-12-14,2016-04-25,2103,2103,87840545,0,0,GameStop Corp.,2002-02-13,False,kept
+GNRC,GNRC,2021-03-22,,1430,1430,164355418,0,0,Generac Holdings Inc.,2010-02-11,False,kept
+GNW,GNW,2005-12-02,2015-11-18,2507,2507,73425000,9,6,"Genworth Financial, Inc.",2004-05-25,True,kept
+GOOG,GOOG,2014-04-03,,3183,3183,2261043959,0,0,Alphabet Inc.,2004-08-19,False,kept
+GOOGL,GOOGL,2006-04-03,,5197,5197,2157549601,0,0,Alphabet Inc.,2004-08-19,False,kept
+GP,GP,1996-01-02,2005-12-20,1500,0,,0,0,GreenPower Motor Company Inc.,2020-08-28,False,kept
+GPC,GPC,1996-01-02,,6767,6767,50424280,0,0,Genuine Parts Company,1980-03-17,False,kept
+GPN,GPN,2016-04-25,,2665,2665,196028695,0,0,Global Payments Inc.,2001-01-16,False,kept
+GPS,GAP,1996-01-02,2022-02-02,5557,5557,128919131,0,0,"The Gap, Inc.",1980-03-17,False,kept
+GRMN,GRMN,2012-12-12,,3511,3511,76158783,0,0,Garmin Ltd.,2000-12-08,False,kept
+GS,GS,2002-07-22,,6129,6129,700905944,0,0,"The Goldman Sachs Group, Inc.",1999-05-04,False,kept
+GT,GT,1996-01-02,2019-02-27,4817,4817,56694060,0,0,The Goodyear Tire & Rubber Company,1962-01-02,False,kept
+GWW,GWW,1996-01-02,,6767,6767,89928166,0,0,"W.W. Grainger, Inc.",1973-02-21,False,kept
+H,H,2006-08-01,2007-04-10,172,0,,0,0,Hyatt Hotels Corporation,2009-11-05,False,kept
+HAL,HAL,1996-01-02,,6767,6767,327697930,1,0,Halliburton Company,1972-06-01,True,kept
+HAS,HAS,1996-01-02,,6767,6767,61651430,0,0,"Hasbro, Inc.",1980-03-17,False,kept
+HBAN,HBAN,1997-08-06,,6767,6767,86172700,2,0,Huntington Bancshares Incorporated,1980-03-17,True,kept
+HCA,HCA,1996-01-02,2006-11-20,1731,0,,0,0,"HCA Healthcare, Inc.",2011-03-10,False,kept
+HCA,HCA,2015-01-27,,2978,2978,275018123,0,0,"HCA Healthcare, Inc.",2011-03-10,False,kept
+HD,HD,1996-01-02,,6767,6767,544148235,0,0,"The Home Depot, Inc.",1981-09-22,False,kept
+HFC,DINO,2018-06-18,2021-06-04,746,746,87719618,0,0,HF Sinclair Corporation,1980-03-17,False,kept
+HIG,HIG,1996-01-02,,6767,6767,118468038,3,0,"The Hartford Insurance Group, Inc.",1995-12-15,True,kept
+HII,HII,2018-01-03,,2238,2238,75975426,0,0,"Huntington Ingalls Industries, Inc.",2011-03-22,False,kept
+HLT,HLT,1996-01-02,2007-10-25,1964,0,,0,0,Hilton Worldwide Holdings Inc.,2013-12-12,False,kept
+HLT,HLT,2017-06-19,,2375,2375,265391629,0,0,Hilton Worldwide Holdings Inc.,2013-12-12,False,kept
+HOG,HOG,2000-01-31,2020-06-22,5130,5130,86563934,0,0,"Harley-Davidson, Inc.",1986-07-08,False,kept
+HON,HON,1996-01-02,,6767,6767,272065608,0,0,Honeywell International Inc.,1962-01-02,False,kept
+HONA,HONA,2026-06-29,,107,107,509966956,0,0,Honeywell Aerospace Inc.,2026-06-15,False,kept
+HOOD,HOOD,2025-09-22,,299,299,2314112714,0,0,"Robinhood Markets, Inc.",2021-07-29,False,kept
+HP,HP,2010-03-01,2020-05-22,2576,2576,88116875,0,0,"Helmerich & Payne, Inc.",1980-10-15,False,kept
+HPE,HPE,2015-11-02,,2784,2784,181408671,0,0,Hewlett Packard Enterprise Company,2015-10-19,False,kept
+HPQ,HPQ,1996-01-02,,6767,6767,290441876,0,0,HP Inc.,1962-01-02,False,kept
+HRB,HRB,1996-01-02,2020-09-21,5212,5212,55917837,0,0,"H&R Block, Inc.",1973-02-21,False,kept
+HRL,HRL,2009-03-04,,4463,4463,66777281,0,0,Hormel Foods Corporation,1980-03-17,False,kept
+HRS,LHX,2008-09-22,2019-06-01,2691,2691,53325267,0,0,"L3Harris Technologies, Inc.",1981-12-31,False,kept
+HSIC,HSIC,2015-03-18,,2943,2943,77192094,0,0,"Henry Schein, Inc.",1995-11-03,False,kept
+HST,HST,2007-03-20,,4956,4956,122360626,0,0,"Host Hotels & Resorts, Inc.",1980-03-17,False,kept
+HSY,HSY,1996-01-02,,6767,6767,83211883,0,0,The Hershey Company,1980-03-17,False,kept
+HUBB,HUBB,2023-10-18,,781,781,202246021,0,0,Hubbell Incorporated,1972-06-05,False,kept
+HUM,HUM,1996-01-02,,6767,6767,143173578,0,0,Humana Inc.,1981-12-31,False,kept
+HWM,HWM,2020-04-06,,1671,1671,141733080,0,0,Howmet Aerospace Inc.,2016-11-01,False,kept
+IBKR,IBKR,2025-08-28,,315,315,342127100,0,0,"Interactive Brokers Group, Inc.",2007-05-04,False,kept
+IBM,IBM,1996-01-02,,6767,6767,672579041,0,0,International Business Machines Corporation,1962-01-02,False,kept
+ICE,ICE,2007-09-26,,4824,4824,194255975,1,0,"Intercontinental Exchange, Inc.",2005-11-16,True,kept
+IDXX,IDXX,2017-01-05,,2488,2488,183473184,0,0,"IDEXX Laboratories, Inc.",1991-06-21,False,kept
+IEX,IEX,2019-08-09,,1836,1836,87121810,0,0,IDEX Corporation,1989-06-02,False,kept
+IFF,IFF,1996-01-02,,6767,6767,37456334,0,0,International Flavors & Fragrances Inc.,1974-12-17,False,kept
+ILMN,ILMN,2015-11-19,2024-06-24,2160,2160,250030084,0,0,"Illumina, Inc.",2000-07-28,False,kept
+INCY,INCY,2017-02-28,,2452,2452,115575726,0,0,Incyte Corporation,1993-11-04,False,kept
+INFO,INFO,2017-06-02,2022-03-02,1195,0,,0,0,Harbor PanAgora Dynamic Large Cap Core ETF,2024-10-10,False,kept
+INTC,INTC,1996-01-02,,6767,6767,1251570306,0,0,Intel Corporation,1980-03-17,False,kept
+INTU,INTU,2000-12-11,,6529,6529,153483865,0,0,Intuit Inc.,1993-03-12,False,kept
+INVH,INVH,2022-09-19,,1053,1053,110483276,0,0,Invitation Homes Inc.,2017-02-01,False,kept
+IP,IP,1996-01-02,,6767,6767,124269500,0,0,International Paper Company,1962-01-02,False,kept
+IPGP,IPGP,2018-03-07,2022-06-21,1080,1080,59186295,0,0,IPG Photonics Corporation,2006-12-13,False,kept
+IQV,IQV,2017-08-29,,2325,2325,201372539,0,0,IQVIA Holdings Inc.,2013-05-09,False,kept
+IR,IR,2010-11-17,,1695,1695,157280224,0,0,Ingersoll Rand Inc.,2017-05-12,False,kept
+IRM,IRM,2009-01-06,,4502,4502,61754540,0,0,Iron Mountain Incorporated,1996-02-01,False,kept
+ISRG,ISRG,2008-06-02,,4653,4653,285462939,0,0,"Intuitive Surgical, Inc.",2000-06-16,False,kept
+IT,IT,2017-04-05,,2426,2426,122609949,0,0,"Gartner, Inc.",1993-10-05,False,kept
+ITT,ITT,1996-01-02,2011-11-01,2977,2977,47502966,0,0,ITT Inc.,1995-12-15,False,kept
+ITW,ITW,1996-01-02,,6767,6767,151941137,0,0,Illinois Tool Works Inc.,1973-03-13,False,kept
+IVZ,IVZ,2008-08-21,,4596,4596,89992232,0,0,Invesco Ltd.,1995-08-25,False,kept
+J,J,2019-12-10,,1751,1751,82914465,0,0,Jacobs Solutions Inc.,1980-03-17,False,kept
+JAVA,JAVA,1996-01-02,2010-01-27,2531,0,,0,0,JPMorgan Active Value ETF,2021-10-05,False,kept
+JBHT,JBHT,2015-07-01,,2870,2870,106954433,0,0,"J.B. Hunt Transport Services, Inc.",1983-11-22,False,kept
+JBL,JBL,2001-01-30,2014-11-05,3463,3463,45055169,0,0,Jabil Inc.,1993-05-03,False,kept
+JBL,JBL,2023-12-18,,739,739,227119466,0,0,Jabil Inc.,1993-05-03,False,kept
+JCI,JCI,1996-01-02,,6767,6767,200268296,2,0,Johnson Controls International plc,1987-09-28,True,kept
+JEC,J,2007-10-26,2019-12-10,3051,3051,57184300,0,0,Jacobs Solutions Inc.,1980-03-17,False,kept
+JEF,JEF,2007-08-27,2019-09-26,3042,3042,32994334,0,0,Jefferies Financial Group Inc.,1980-03-17,False,kept
+JKHY,JKHY,2018-11-13,,2020,2020,83241011,0,0,"Jack Henry & Associates, Inc.",1985-11-20,False,kept
+JNJ,JNJ,1996-01-02,,6767,6767,744862364,0,0,Johnson & Johnson,1962-01-02,False,kept
+JPM,JPM,1996-01-02,,6767,6767,1154075143,0,0,JPMorgan Chase & Co.,1980-03-17,False,kept
+KBH,KBH,1996-01-02,2009-12-21,2507,2507,70374077,0,0,KB Home,1986-08-01,False,kept
+KDP,KDP,2008-10-07,2018-07-02,2450,2450,79525634,0,0,Keurig Dr Pepper Inc.,2008-05-07,False,kept
+KDP,KDP,2022-06-21,,1115,1115,285460318,0,0,Keurig Dr Pepper Inc.,2008-05-07,False,kept
+KEY,KEY,1996-01-02,,6767,6767,118356841,1,0,KeyCorp,1987-11-05,True,kept
+KEYS,KEYS,2018-11-06,,2025,2025,155230400,0,0,"Keysight Technologies, Inc.",2014-10-20,False,kept
+KG,KG,2000-10-03,2010-12-20,2568,662,1209690,1,0,Kestrel Group Ltd,2008-05-06,True,dropped: series of another security (CORRECAO.md item 1): Kestrel Group (King Pharmaceuticals)
+KHC,KHC,2015-07-06,,2868,2868,255047905,0,0,The Kraft Heinz Company,2015-07-06,False,kept
+KIM,KIM,2006-04-03,,5197,5197,75710002,0,0,Kimco Realty Corporation,1991-11-22,False,kept
+KKR,KKR,2024-06-24,,611,611,479714849,0,0,KKR & Co. Inc.,2010-07-15,False,kept
+KLAC,KLAC,1997-09-15,,6767,6767,209286819,0,0,KLA Corporation,1980-10-08,False,kept
+KMB,KMB,1996-01-02,,6767,6767,166517951,0,0,Kimberly-Clark Corporation,1980-03-17,False,kept
+KMI,KMI,2000-12-12,2007-05-31,1622,0,,0,0,"Kinder Morgan, Inc.",2011-02-11,False,kept
+KMI,KMI,2012-05-25,,3648,3648,262083069,0,0,"Kinder Morgan, Inc.",2011-02-11,False,kept
+KMX,KMX,2010-06-28,2025-10-31,3861,3861,104555657,0,0,"CarMax, Inc.",1997-02-04,False,kept
+KO,KO,1996-01-02,,6767,6767,522838683,0,0,The Coca-Cola Company,1962-01-02,False,kept
+KORS,CPRI,2013-11-13,2018-09-19,1220,1220,145410463,0,0,Capri Holdings Limited,2011-12-15,False,kept
+KR,KR,1996-01-02,,6767,6767,167291584,0,0,The Kroger Co.,1962-01-02,False,kept
+KSS,KSS,1998-08-14,2020-09-21,5212,5212,170737159,0,0,Kohl's Corporation,1992-05-19,False,kept
+L,L,1996-01-02,,6767,6767,46778534,0,0,Loews Corporation,1980-03-17,False,kept
+LB,BBWI,1996-01-02,2021-08-03,5430,5430,92783654,0,0,"Bath & Body Works, Inc.",1982-04-01,False,kept
+LDOS,LDOS,2009-12-21,2013-09-23,944,944,35915734,0,0,"Leidos Holdings, Inc.",2006-10-17,False,kept
+LDOS,LDOS,2019-08-09,,1836,1836,97925636,0,0,"Leidos Holdings, Inc.",2006-10-17,False,kept
+LEN,LEN,2005-10-04,,5321,5321,153832054,0,0,Lennar Corporation,1980-03-17,False,kept
+LH,LH,2004-11-01,,5554,5554,98467665,0,0,Labcorp Holdings Inc.,1990-03-29,False,kept
+LHX,LHX,2019-06-01,,1884,1884,249907577,0,0,"L3Harris Technologies, Inc.",1981-12-31,False,kept
+LIFE,LIFE,2008-11-24,2014-01-24,1299,0,,0,0,Ethos Technologies Inc.,2026-01-29,False,kept
+LII,LII,2024-12-23,,484,484,211386376,0,0,Lennox International Inc.,1999-07-29,False,kept
+LIN,LIN,2018-11-06,,2025,2025,573273915,0,0,Linde plc,1992-06-17,False,kept
+LITE,LITE,2026-03-23,,174,174,4216423918,0,0,Lumentum Holdings Inc.,2015-07-23,False,kept
+LKQ,LKQ,2016-05-23,2025-12-22,2410,2410,69855503,0,0,LKQ Corporation,2003-10-06,False,kept
+LLY,LLY,1996-01-02,,6767,6767,301531765,0,0,Eli Lilly and Company,1972-06-01,False,kept
+LMT,LMT,1996-01-02,,6767,6767,240983531,0,0,Lockheed Martin Corporation,1962-01-02,False,kept
+LNC,LNC,1996-01-02,2023-09-18,5964,5964,79511172,2,0,Lincoln National Corporation,1980-03-17,True,kept
+LNT,LNT,2016-07-01,,2617,2617,71662609,0,0,Alliant Energy Corporation,1973-02-21,False,kept
+LOW,LOW,1996-01-02,,6767,6767,340843895,0,0,"Lowe's Companies, Inc.",1980-03-17,False,kept
+LPX,LPX,1996-01-02,2006-11-10,1725,1725,11800140,0,0,Louisiana-Pacific Corporation,1980-03-17,False,kept
+LRCX,LRCX,2012-06-05,,3642,3642,472256177,0,0,Lam Research Corporation,1984-05-04,False,kept
+LU,LU,1996-10-01,2006-12-01,1739,0,,0,0,Lufax Holding Ltd,2020-10-30,False,kept
+LULU,LULU,2023-10-18,,781,781,530400948,0,0,lululemon athletica inc.,2007-07-27,False,kept
+LUMN,LUMN,2020-09-18,2023-03-20,628,628,119421646,0,0,"Lumen Technologies, Inc.",1980-03-17,False,kept
+LUV,LUV,1996-01-02,,6767,6767,137201672,0,0,Southwest Airlines Co.,1980-01-02,False,kept
+LVS,LVS,2019-10-03,,1798,1798,248188521,0,0,Las Vegas Sands Corp.,2004-12-15,False,kept
+LW,LW,2018-12-03,2026-03-23,1833,1833,99841178,0,0,"Lamb Weston Holdings, Inc.",2016-11-10,False,kept
+LYB,LYB,2012-09-05,,3578,3578,219548277,0,0,LyondellBasell Industries N.V.,2010-04-28,False,kept
+LYV,LYV,2019-12-23,,1742,1742,197146442,0,0,"Live Nation Entertainment, Inc.",2005-12-21,False,kept
+M,M,1996-01-02,2020-04-06,5096,5096,169303943,0,0,"Macy's, Inc.",1992-02-05,False,kept
+MA,MA,2008-07-18,,4620,4620,638229262,0,0,Mastercard Incorporated,2006-05-25,False,kept
+MAA,MAA,2016-12-02,,2510,2510,87704980,0,0,"Mid-America Apartment Communities, Inc.",1994-01-28,False,kept
+MAC,MAC,2013-05-09,2019-12-23,1668,1668,62273145,0,0,The Macerich Company,1994-03-10,False,kept
+MAR,MAR,1998-05-21,,6767,6767,140871697,0,0,"Marriott International, Inc.",1998-03-23,False,kept
+MAS,MAS,1996-01-02,,6767,6767,84743621,0,0,Masco Corporation,1980-03-17,False,kept
+MAT,MAT,1996-01-02,2019-06-07,4887,4887,66787812,0,0,"Mattel, Inc.",1976-06-17,False,kept
+MBI,MBI,1996-12-03,2009-12-21,2507,2507,38484096,2,0,MBIA Inc.,1987-07-01,True,kept
+MCD,MCD,1996-01-02,,6767,6767,484568789,0,0,McDonald's Corporation,1966-07-05,False,kept
+MCHP,MCHP,2007-09-07,,4837,4837,154008654,0,0,Microchip Technology Incorporated,1993-03-19,False,kept
+MCK,MCK,1999-01-13,,6767,6767,155763909,0,0,McKesson Corporation,1994-11-10,False,kept
+MCO,MCO,1996-01-02,,6767,6767,100582987,0,0,Moody's Corporation,1994-10-31,False,kept
+MDLZ,MDLZ,2007-04-02,,4947,4947,349885880,0,0,"Mondelez International, Inc.",2001-06-13,False,kept
+MDT,MDT,1996-01-02,,6767,6767,316216033,0,0,Medtronic plc,1973-05-02,False,kept
+MEDI,MEDI,2000-06-16,2007-06-01,1747,0,,0,0,Harbor Health Care ETF,2022-11-17,False,kept
+MET,MET,2000-12-11,,6529,6529,236372922,0,0,"MetLife, Inc.",2000-04-05,False,kept
+META,META,2022-06-09,,1122,1122,6913097392,0,0,"Meta Platforms, Inc.",2012-05-18,False,kept
+MGM,MGM,2017-07-26,,2349,2349,186831884,0,0,MGM Resorts International,1988-05-02,False,kept
+MHK,MHK,2013-12-23,2025-12-22,3017,3017,92647132,0,0,"Mohawk Industries, Inc.",1992-04-01,False,kept
+MI,MI,2002-02-11,2011-07-06,2367,0,,0,0,NFT Limited,2015-11-25,False,kept
+MKC,MKC,2003-03-21,,5961,5961,50469910,0,0,"McCormick & Company, Incorporated",1973-02-21,False,kept
+MKTX,MKTX,2019-07-01,2025-09-22,1565,1565,97899042,0,0,MarketAxess Holdings Inc.,2004-11-05,False,kept
+MLM,MLM,2014-07-02,,3121,3121,144584227,0,0,"Martin Marietta Materials, Inc.",1994-02-17,False,kept
+MMC,MRSH,1996-01-02,2026-01-14,6547,6547,114327106,0,0,"Marsh & McLennan Companies, Inc.",1973-02-21,False,kept
+MMI,MMI,2011-01-04,2012-05-22,348,0,,0,0,"Marcus & Millichap, Inc.",2013-10-31,False,kept
+MMM,MMM,1996-01-02,,6767,6767,318385360,0,0,3M Company,1962-01-02,False,kept
+MNST,MNST,2012-06-29,,3624,3624,175492099,0,0,Monster Beverage Corporation,1985-12-09,False,kept
+MO,MO,1996-01-02,,6767,6767,359627058,0,0,"Altria Group, Inc.",1962-01-02,False,kept
+MOH,MOH,2022-03-02,2026-03-23,1017,1017,156108548,0,0,"Molina Healthcare, Inc.",2003-07-02,False,kept
+MOS,MOS,2011-09-26,,3816,3816,143294420,0,0,The Mosaic Company,1988-01-26,False,kept
+MPC,MPC,2011-07-01,,3875,3875,308522621,0,0,Marathon Petroleum Corporation,2011-06-24,False,kept
+MPWR,MPWR,2021-02-12,,1455,1455,308525629,0,0,"Monolithic Power Systems, Inc.",2004-11-19,False,kept
+MRK,MRK,1996-01-02,,6767,6767,564499810,0,0,"Merck & Co., Inc.",1962-01-02,False,kept
+MRNA,MRNA,2021-07-21,,1346,1346,454451717,1,0,"Moderna, Inc.",2018-12-07,True,kept
+MRSH,MRSH,2026-01-14,,220,220,463586659,0,0,"Marsh & McLennan Companies, Inc.",1973-02-21,False,kept
+MRVL,MRVL,2026-06-22,,112,112,4872183382,0,0,"Marvell Technology, Inc.",2000-06-30,False,kept
+MS,MS,1996-01-02,,6767,6767,427151916,1,0,Morgan Stanley,1993-02-23,True,kept
+MSCI,MSCI,2018-04-04,,2176,2176,199422302,0,0,MSCI Inc.,2007-11-15,False,kept
+MSFT,MSFT,1996-01-02,,6767,6767,2028156139,0,0,Microsoft Corporation,1986-03-13,False,kept
+MSI,MSI,1996-01-02,,6767,6767,167869751,0,0,"Motorola Solutions, Inc.",1962-01-02,False,kept
+MTB,MTB,2004-02-27,,5725,5725,96081407,0,0,M&T Bank Corporation,1980-03-17,False,kept
+MTCH,MTCH,2021-09-20,2026-03-23,1130,1130,161257756,0,0,"Match Group, Inc.",1993-01-19,False,kept
+MTD,MTD,2016-09-06,,2572,2572,131913543,0,0,Mettler-Toledo International Inc.,1997-11-14,False,kept
+MTG,MTG,1996-07-19,2008-10-31,2221,2221,41160200,1,0,MGIC Investment Corporation,1991-08-07,True,kept
+MTW,MTW,2007-11-16,2009-09-01,450,450,44748092,0,0,"The Manitowoc Company, Inc.",1990-03-26,False,kept
+MU,MU,1996-01-02,,6767,6767,424082533,0,0,"Micron Technology, Inc.",1984-06-01,False,kept
+MUR,MUR,2005-08-15,2017-07-26,3007,3007,91961690,0,0,Murphy Oil Corporation,1980-03-17,False,kept
+NAVI,NAVI,2014-05-01,2018-06-05,1031,1031,40662963,0,0,"Navient Holdings, Inc.",2014-04-17,False,kept
+NBR,NBR,2000-10-18,2015-03-23,3626,3626,102959449,0,0,Nabors Industries Ltd.,1973-02-21,False,kept
+NCLH,NCLH,2017-10-13,,2293,2293,247243635,1,0,Norwegian Cruise Line Holdings Ltd.,2013-01-18,True,kept
+NDAQ,NDAQ,2008-10-22,,4553,4553,74633551,0,0,"Nasdaq, Inc.",2002-07-01,False,kept
+NDSN,NDSN,2022-02-15,,1201,1201,58241989,0,0,Nordson Corporation,1980-03-18,False,kept
+NE,NE,2001-01-16,2009-03-27,2060,0,,0,0,Noble Corporation plc,2021-06-09,False,kept
+NE,NE,2011-01-18,2015-07-20,1132,0,,0,0,Noble Corporation plc,2021-06-09,False,kept
+NEE,NEE,1996-01-02,,6767,6767,171854827,0,0,"NextEra Energy, Inc.",1973-02-21,False,kept
+NEM,NEM,1996-01-02,,6767,6767,277401767,0,0,Newmont Corporation,1980-03-17,False,kept
+NFLX,NFLX,2010-12-20,,4009,4009,1721802775,1,0,"Netflix, Inc.",2002-05-23,True,kept
+NFX,NFX,2010-12-20,2019-02-15,2052,0,,0,0,Corgi NFLX 2x Daily ETF,2026-07-07,False,kept
+NI,NI,2000-11-02,,6555,6555,55195652,0,0,NiSource Inc.,1973-02-21,False,kept
+NKE,NKE,1996-01-02,,6767,6767,284778650,0,0,"NIKE, Inc.",1980-12-02,False,kept
+NKTR,NKTR,2018-03-19,2019-10-03,389,389,80811914,1,0,Nektar Therapeutics,1994-05-03,True,kept
+NLOK,GEN,2019-11-05,2022-11-08,758,758,114208299,0,0,Gen Digital Inc.,1989-06-23,False,kept
+NOC,NOC,1996-01-02,,6767,6767,159009466,0,0,Northrop Grumman Corporation,1981-12-31,False,kept
+NOV,NOV,2005-03-14,2021-09-20,4159,4159,185953079,0,0,NOV Inc.,1996-10-29,False,kept
+NOW,NOW,2019-11-21,,1763,1763,846319974,0,0,"ServiceNow, Inc.",2012-06-29,False,kept
+NRG,NRG,2010-01-29,,4234,4234,103846364,0,0,"NRG Energy, Inc.",2003-12-02,False,kept
+NSC,NSC,1996-01-02,,6767,6767,178509554,0,0,Norfolk Southern Corporation,1982-06-02,False,kept
+NTAP,NTAP,1999-06-25,,6767,6767,150481254,1,0,"NetApp, Inc.",1995-11-21,True,kept
+NTRS,NTRS,1998-01-30,,6767,6767,80240871,0,0,Northern Trust Corporation,1980-03-17,False,kept
+NUE,NUE,1996-01-02,,6767,6767,145205437,0,0,Nucor Corporation,1980-03-17,False,kept
+NVDA,NVDA,2001-11-30,,6288,6288,383491018,0,0,NVIDIA Corporation,1999-01-22,False,kept
+NVR,NVR,2019-09-26,,1803,1803,121669931,0,0,"NVR, Inc.",1985-07-22,False,kept
+NWL,NWL,1996-01-02,2023-09-18,5964,5964,52102484,0,0,Newell Brands Inc.,1980-03-17,False,kept
+NWS,NWS,2015-09-21,,2814,2814,12430510,0,0,News Corporation,2013-06-19,False,kept
+NWSA,NWSA,2013-07-01,,3374,3374,47226823,0,0,News Corporation,2013-06-19,False,kept
+NXPI,NXPI,2021-03-22,,1430,1430,480965414,0,0,NXP Semiconductors N.V.,2010-08-06,False,kept
+NYT,NYT,1996-01-02,2010-12-20,2758,2758,23548851,0,0,The New York Times Company,1973-05-03,False,kept
+O,O,2015-04-07,,2930,2930,184969864,0,0,Realty Income Corporation,1994-10-18,False,kept
+ODFL,ODFL,2019-12-09,,1752,1752,232930263,0,0,"Old Dominion Freight Line, Inc.",1991-10-24,False,kept
+OGN,OGN,2021-06-04,2023-10-18,597,597,51732241,0,0,Organon & Co.,2021-05-14,False,kept
+OI,OI,2009-01-02,2016-12-02,1994,1994,38390487,0,0,"O-I Glass, Inc.",1991-12-11,False,kept
+OKE,OKE,2010-03-15,,4204,4204,124135834,0,0,"ONEOK, Inc.",1980-10-01,False,kept
+OMC,OMC,1997-12-24,,6767,6767,107629393,0,0,Omnicom Group Inc.,1980-03-17,False,kept
+ON,ON,2022-06-21,,1115,1115,473863465,0,0,ON Semiconductor Corporation,2000-05-02,False,kept
+ORCL,ORCL,1996-01-02,,6767,6767,665247140,0,0,Oracle Corporation,1986-03-12,False,kept
+ORLY,ORLY,2009-03-27,,4446,4446,200852026,0,0,"O'Reilly Automotive, Inc.",1993-04-23,False,kept
+OTIS,OTIS,2020-04-03,,1672,1672,181316898,0,0,Otis Worldwide Corporation,2020-03-19,False,kept
+OXY,OXY,1996-01-02,,6767,6767,351217088,1,0,Occidental Petroleum Corporation,1981-12-31,True,kept
+PANW,PANW,2023-06-20,,865,865,1069659822,0,0,"Palo Alto Networks, Inc.",2012-07-20,False,kept
+PARA,PARA,2022-02-17,2025-08-08,870,870,0,7,187,"Parabolic Technologies, Inc.",2021-02-12,True,dropped: series of another security (CORRECAO.md item 1): Parabolic Technologies (Paramount Global was PARA from 2022-02 to 2025-08)
+PAYC,PAYC,2020-01-28,2026-03-23,1545,1545,137378554,0,0,"Paycom Software, Inc.",2014-04-15,False,kept
+PAYX,PAYX,1998-10-01,,6767,6767,108763717,0,0,"Paychex, Inc.",1983-08-26,False,kept
+PBI,PBI,1996-01-02,2017-03-01,4316,4316,35381829,0,0,Pitney Bowes Inc.,1972-06-01,False,kept
+PCAR,PCAR,1996-01-02,,6767,6767,114409693,0,0,PACCAR Inc,1980-03-17,False,kept
+PCG,PCG,1996-01-02,2019-01-18,4791,4791,87299681,2,0,PG&E Corporation,1972-06-01,True,kept
+PCG,PCG,2022-10-03,,1043,1043,281885341,0,0,PG&E Corporation,1972-06-01,False,kept
+PCL,PCL,2002-01-17,2016-02-22,3547,0,,0,0,PGIM Corporate Bond 10+ Year ETF,2025-08-05,False,kept
+PD,PD,1996-01-02,2007-03-20,1811,0,,0,0,"PagerDuty, Inc.",2019-04-11,False,kept
+PEG,PEG,1996-01-02,,6767,6767,106615677,0,0,Public Service Enterprise Group Incorporated,1980-01-02,False,kept
+PENN,PENN,2021-03-22,2022-09-19,377,377,219535673,0,0,"PENN Entertainment, Inc.",1994-05-26,False,kept
+PEP,PEP,1996-01-02,,6767,6767,421330900,0,0,"PepsiCo, Inc.",1972-06-01,False,kept
+PFE,PFE,1996-01-02,,6767,6767,792004732,0,0,Pfizer Inc.,1972-06-01,False,kept
+PFG,PFG,2002-07-22,,6129,6129,67770702,1,0,"Principal Financial Group, Inc.",2001-10-23,True,kept
+PG,PG,1996-01-02,,6767,6767,663708150,0,0,The Procter & Gamble Company,1962-01-02,False,kept
+PGR,PGR,1997-08-04,,6767,6767,99888749,0,0,The Progressive Corporation,1980-03-17,False,kept
+PH,PH,1996-01-02,,6767,6767,121221606,0,0,Parker-Hannifin Corporation,1980-03-17,False,kept
+PHM,PHM,1996-01-02,,6767,6767,102562021,0,0,"PulteGroup, Inc.",1980-03-17,False,kept
+PKG,PKG,2017-07-26,,2349,2349,92642234,0,0,Packaging Corporation of America,2000-01-28,False,kept
+PKI,RVTY,1996-01-02,2023-05-16,5879,5879,29157660,0,0,"Revvity, Inc.",1973-02-21,False,kept
+PLD,PLD,2003-07-17,,5880,5880,115772298,0,0,"Prologis, Inc.",1997-11-21,False,kept
+PLTR,PLTR,2024-09-23,,548,548,6919507382,0,0,Palantir Technologies Inc.,2020-09-30,False,kept
+PM,PM,2008-03-31,,4697,4697,430603911,0,0,Philip Morris International Inc.,2008-03-17,False,kept
+PNC,PNC,1996-01-02,,6767,6767,208781451,1,0,"The PNC Financial Services Group, Inc.",1975-11-17,True,kept
+PNR,PNR,2012-10-01,,3560,3560,73790540,0,0,Pentair plc,1973-05-03,False,kept
+PNW,PNW,1999-10-04,,6767,6767,41286181,0,0,Pinnacle West Capital Corporation,1973-02-21,False,kept
+PODD,PODD,2023-03-15,,931,931,179092701,0,0,Insulet Corporation,2007-05-15,False,kept
+POM,POM,2007-11-09,2016-03-24,2106,0,,0,0,Pomdoctor Limited,2025-10-08,False,kept
+POOL,POOL,2020-10-07,2026-06-22,1431,1431,130195714,0,0,Pool Corporation,1995-10-13,False,kept
+PPG,PPG,1996-01-02,,6767,6767,109878649,0,0,"PPG Industries, Inc.",1980-03-17,False,kept
+PPL,PPL,1996-01-02,,6767,6767,108073473,0,0,PPL Corporation,1980-03-17,False,kept
+PRGO,PRGO,2011-12-19,2021-09-20,2453,2453,88045124,0,0,Perrigo Company plc,1991-12-17,False,kept
+PRU,PRU,2002-07-22,,6129,6129,175394916,0,0,"Prudential Financial, Inc.",2001-12-13,False,kept
+PSA,PSA,2005-08-19,,5352,5352,153208462,0,0,Public Storage,1980-11-18,False,kept
+PSX,PSX,2012-05-01,,3666,3666,259783567,0,0,Phillips 66,2012-04-12,False,kept
+PTC,PTC,1997-04-03,2007-01-03,1759,1759,13085991,1,0,PTC Inc.,1989-12-08,True,kept
+PTC,PTC,2021-04-20,,1410,1410,115684630,0,0,PTC Inc.,1989-12-08,False,kept
+PVH,PVH,2013-02-14,2022-09-19,2415,2415,96766125,0,0,PVH Corp.,1980-03-17,False,kept
+PWER,PWER,2000-10-23,2005-03-14,1100,0,,0,0,Nomura Energy Transition ETF,2023-11-29,False,kept
+PWR,PWR,2009-07-01,,4380,4380,63732185,0,0,"Quanta Services, Inc.",1998-02-12,False,kept
+PX,LIN,1996-01-02,2018-10-31,4738,4738,107226382,0,0,Linde plc,1992-06-17,False,kept
+PYPL,PYPL,2015-07-20,,2858,2858,752504622,0,0,"PayPal Holdings, Inc.",2015-07-06,False,kept
+Q,Q,2000-07-06,2011-04-01,2701,0,,0,0,"Qnity Electronics, Inc.",2025-10-27,False,kept
+Q,Q,2025-11-03,,269,269,223570062,0,0,"Qnity Electronics, Inc.",2025-10-27,False,kept
+QCOM,QCOM,1999-07-22,,6767,6767,751840168,0,0,QUALCOMM Incorporated,1991-12-13,False,kept
+R,R,1996-01-02,2017-06-19,4392,4392,28177285,0,0,"Ryder System, Inc.",1980-01-02,False,kept
+RCL,RCL,2014-12-05,,3012,3012,259950094,0,0,Royal Caribbean Cruises Ltd.,1993-04-28,False,kept
+RDDT,RDDT,2026-08-18,,72,72,606140447,0,0,"Reddit, Inc.",2024-03-21,False,kept
+RE,EG,2017-06-19,2023-07-10,1523,1523,69613826,0,0,"Everest Group, Ltd.",1995-10-03,False,kept
+REG,REG,2017-03-02,,2450,2450,62664863,0,0,Regency Centers Corporation,1993-10-29,False,kept
+REGN,REGN,2013-05-01,,3416,3416,377961203,0,0,"Regeneron Pharmaceuticals, Inc.",1991-04-02,False,kept
+RF,RF,1998-08-28,,6767,6767,127262198,2,0,Regions Financial Corporation,1980-03-17,True,kept
+RHI,RHI,2000-12-05,2024-06-24,5922,5922,40495507,0,0,Robert Half Inc.,1980-03-17,False,kept
+RIG,RIG,1999-12-31,2008-12-19,2255,2255,153475275,0,0,Transocean Ltd.,1993-05-28,False,kept
+RIG,RIG,2013-10-29,2017-07-26,941,941,172821541,0,0,Transocean Ltd.,1993-05-28,False,kept
+RJF,RJF,2017-03-20,,2438,2438,95989419,0,0,"Raymond James Financial, Inc.",1983-07-01,False,kept
+RL,RL,2007-02-02,,4987,4987,111468858,0,0,Ralph Lauren Corporation,1997-06-12,False,kept
+RMD,RMD,2017-07-26,,2349,2349,124834557,0,0,ResMed Inc.,1995-06-02,False,kept
+ROK,ROK,1996-01-02,,6767,6767,94390421,0,0,"Rockwell Automation, Inc.",1981-12-31,False,kept
+ROL,ROL,2018-10-01,,2051,2051,61998851,0,0,"Rollins, Inc.",1980-03-17,False,kept
+ROP,ROP,2009-12-23,,4258,4258,118628738,0,0,"Roper Technologies, Inc.",1992-02-13,False,kept
+ROST,ROST,2009-12-21,,4260,4260,180659339,0,0,"Ross Stores, Inc.",1985-08-08,False,kept
+RRC,RRC,2007-12-21,2018-06-18,2639,2639,129790885,0,0,Range Resources Corporation,1980-06-19,False,kept
+RSG,RSG,2008-12-05,,4522,4522,89811994,0,0,"Republic Services, Inc.",1998-07-01,False,kept
+RTX,RTX,2020-04-03,,1672,1672,566735570,0,0,RTX Corporation,1962-04-02,False,kept
+RVTY,RVTY,2023-05-16,,888,888,101760652,0,0,"Revvity, Inc.",1973-02-21,False,kept
+S,S,1996-01-02,2013-07-09,3398,0,,0,0,"SentinelOne, Inc.",2021-06-30,False,kept
+SANM,SANM,2000-06-21,2007-07-02,1765,1765,48983634,1,0,Sanmina Corporation,1993-04-14,True,kept
+SATS,SATS,2026-03-23,2026-06-24,64,0,,0,0,"Strive, Inc.",2026-10-20,False,kept
+SBAC,SBAC,2017-09-01,,2322,2322,170904456,0,0,SBA Communications Corporation,1999-06-16,False,kept
+SBNY,SBNY,2021-12-20,2023-03-15,309,0,,0,0,Signature Bank,2024-08-15,False,kept
+SBUX,SBUX,2000-06-08,,6658,6658,348264551,0,0,Starbucks Corporation,1992-06-26,False,kept
+SCHW,SCHW,1997-06-02,,6767,6767,219194851,0,0,The Charles Schwab Corporation,1987-09-22,False,kept
+SDS,SDS,2002-07-22,2005-08-12,772,0,,0,0,ProShares UltraShort S&P500,2006-07-13,False,kept
+SE,SE,2007-01-03,2017-02-27,2555,0,,0,0,Sea Limited,2017-10-20,False,kept
+SEDG,SEDG,2021-12-20,2023-12-18,501,501,252591164,0,0,"SolarEdge Technologies, Inc.",2015-03-26,False,kept
+SGP,SGP,1996-01-02,2009-11-04,2475,0,,0,0,"SpyGlass Pharma, Inc.",2026-02-06,False,kept
+SHLD,SHLD,2005-03-28,2012-09-05,1876,0,,0,0,Global X Defense Tech ETF,2023-09-14,False,kept
+SHW,SHW,1996-01-02,,6767,6767,130800475,0,0,The Sherwin-Williams Company,1980-03-17,False,kept
+SIG,SIG,2015-07-29,2018-03-19,664,664,106020637,0,0,Signet Jewelers Limited,1988-07-14,False,kept
+SII,SII,2006-10-02,2010-08-27,983,131,0,0,0,Sprott Inc.,2010-02-22,False,dropped: series of another security (CORRECAO.md item 1): Sprott (Smith International)
+SJM,SJM,2008-11-06,,4542,4542,90423925,0,0,The J. M. Smucker Company,1994-10-31,False,kept
+SLB,SLB,1996-01-02,,6767,6767,465916474,0,0,SLB N.V.,1981-12-31,False,kept
+SLG,SLG,2015-03-23,2021-03-22,1510,1510,71142986,0,0,SL Green Realty Corp.,1997-08-15,False,kept
+SLM,SLM,1998-07-01,2014-05-01,3603,3603,67697605,0,0,SLM Corporation,1983-09-23,False,kept
+SMCI,SMCI,2024-03-18,,678,678,1588846719,0,0,"Super Micro Computer, Inc.",2007-03-29,False,kept
+SNA,SNA,1996-01-02,,6767,6767,31906679,0,0,Snap-on Incorporated,1973-02-21,False,kept
+SNDK,SNDK,2006-04-20,2016-05-12,2533,0,,0,0,Sandisk Corporation,2025-02-13,False,kept
+SNDK,SNDK,2025-11-28,,251,246,13583040161,0,0,Sandisk Corporation,2025-02-13,False,kept
+SNPS,SNPS,2017-03-16,,2440,2440,248373905,0,0,"Synopsys, Inc.",1992-02-26,False,kept
+SO,SO,1996-01-02,,6767,6767,180961087,0,0,The Southern Company,1981-12-31,False,kept
+SOLS,SOLS,2025-10-30,2025-12-22,36,36,145850999,0,0,"Solstice Advanced Materials, Inc.",2025-10-20,False,kept
+SOLV,SOLV,2024-04-01,,669,669,78661483,0,0,Solventum Corporation,2024-03-26,False,kept
+SPG,SPG,2002-06-26,,6146,6146,207727558,0,0,"Simon Property Group, Inc.",1993-12-14,False,kept
+SPGI,SPGI,1996-01-02,,6767,6767,113745084,0,0,S&P Global Inc.,1973-02-21,False,kept
+SPLS,SPLS,1998-10-07,2017-09-13,4452,0,,0,0,PIMCO US Stocks PLUS Active Bond Exchange Traded Fund,2026-01-16,False,kept
+SRE,SRE,1998-06-29,,6767,6767,98110857,0,0,Sempra,1998-06-29,False,kept
+SSP,SSP,2005-12-20,2008-07-01,635,635,30075602,0,0,The E.W. Scripps Company,1988-06-30,False,kept
+STE,STE,2019-12-23,,1742,1742,103659151,0,0,STERIS plc,1992-06-01,False,kept
+STI,STI,1996-01-02,2019-12-09,5015,0,,0,0,"Solidion Technology, Inc.",2022-05-02,False,kept
+STLD,STLD,2022-12-22,,986,986,170821050,0,0,"Steel Dynamics, Inc.",1996-11-22,False,kept
+STT,STT,1997-08-18,,6767,6767,148386138,1,0,State Street Corporation,1980-03-17,True,kept
+STX,STX,2012-07-02,,3623,3623,175686678,0,0,Seagate Technology Holdings plc,2002-12-11,False,kept
+STZ,STZ,2005-07-05,,5385,5385,150665600,0,0,"Constellation Brands, Inc.",1992-03-17,False,kept
+SUN,SUN,1996-01-02,2012-10-05,3211,11,4687020,0,0,Sunoco LP,2012-09-20,False,dropped: series of another security (CORRECAO.md item 1): Sunoco LP (Sunoco Inc.)
+SW,SW,2024-07-08,,602,602,185461514,0,0,Smurfit Westrock Plc,2008-06-17,False,kept
+SWK,SWK,1996-01-02,,6767,6767,90759757,0,0,"Stanley Black & Decker, Inc.",1980-03-17,False,kept
+SWKS,SWKS,2015-03-12,,2947,2947,207594186,0,0,"Skyworks Solutions, Inc.",1984-09-07,False,kept
+SYF,SYF,2015-11-18,,2772,2772,189199860,0,0,Synchrony Financial,2014-07-31,False,kept
+SYK,SYK,2000-12-12,,6528,6528,127040974,0,0,Stryker Corporation,1980-03-17,False,kept
+SYMC,GEN,2003-03-31,2019-11-05,4180,4180,171664777,0,0,Gen Digital Inc.,1989-06-23,False,kept
+SYY,SYY,1996-01-02,,6767,6767,117151477,0,0,Sysco Corporation,1973-05-08,False,kept
+T,T,1996-01-02,,6767,6767,729342533,0,0,AT&T Inc.,1983-11-21,False,kept
+TAP,TAP,1996-01-02,,6767,6767,67965292,0,0,Molson Coors Beverage Company,1975-06-12,False,kept
+TDC,TDC,2007-10-01,2017-06-19,2446,2446,57436302,0,0,Teradata Corporation,2007-10-01,False,kept
+TDG,TDG,2016-06-03,,2637,2637,189524351,0,0,TransDigm Group Incorporated,2006-03-15,False,kept
+TDY,TDY,2020-06-22,,1618,1618,109170502,0,0,Teledyne Technologies Incorporated,1999-11-23,False,kept
+TE,TE,2001-10-10,2016-07-01,3707,0,,0,0,T1 Energy Inc.,2020-01-10,False,kept
+TECH,TECH,2021-08-30,,1318,1318,89284738,0,0,Bio-Techne Corporation,1989-02-09,False,kept
+TEK,TEK,1996-01-02,2007-11-16,1980,0,,0,0,iShares Technology Opportunities Active ETF,2024-10-22,False,kept
+TEL,TEL,2007-07-02,2009-06-26,501,501,74812197,0,0,TE Connectivity plc,2007-06-14,False,kept
+TEL,TEL,2011-10-17,,3801,3801,146125574,0,0,TE Connectivity plc,2007-06-14,False,kept
+TER,TER,1999-11-15,2013-12-23,3515,3515,49101243,0,0,"Teradyne, Inc.",1973-02-21,False,kept
+TER,TER,2020-09-21,,1555,1555,211260123,0,0,"Teradyne, Inc.",1973-02-21,False,kept
+TEX,TEX,2006-12-20,2008-11-06,473,473,113290227,0,0,Terex Corporation,1980-03-19,False,kept
+TFC,TFC,2019-12-09,,1752,1752,308920174,0,0,Truist Financial Corporation,1980-03-18,False,kept
+TFX,TFX,2019-01-18,2025-03-24,1552,1552,79491069,0,0,Teleflex Incorporated,1980-03-17,False,kept
+TGT,TGT,1996-01-02,,6767,6767,342094267,0,0,Target Corporation,1973-02-21,False,kept
+THC,THC,1996-01-02,2016-04-18,4097,4097,46269624,3,9,Tenet Healthcare Corporation,1980-03-17,True,kept
+TJX,TJX,1996-01-02,,6767,6767,199722236,0,0,"The TJX Companies, Inc.",1987-06-26,False,kept
+TKO,TKO,2025-03-24,,424,424,192833156,0,0,"TKO Group Holdings, Inc.",1999-10-19,False,kept
+TMK,GL,1996-01-02,2019-08-08,4930,4930,28951472,0,0,Globe Life Inc.,1980-10-01,False,kept
+TMO,TMO,1997-01-02,,6767,6767,185909850,0,0,Thermo Fisher Scientific Inc.,1980-03-17,False,kept
+TMUS,TMUS,2009-06-30,2013-05-01,965,965,55304470,0,0,"T-Mobile US, Inc.",2007-04-19,False,kept
+TMUS,TMUS,2019-07-15,,1855,1855,659008747,0,0,"T-Mobile US, Inc.",2007-04-19,False,kept
+TPL,TPL,2024-11-26,,502,502,139664003,0,0,Texas Pacific Land Corporation,1980-03-17,False,kept
+TPR,TPR,2004-09-01,,5596,5596,142301939,0,0,"Tapestry, Inc.",2000-10-06,False,kept
+TRGP,TRGP,2022-10-12,,1036,1036,211777540,0,0,Targa Resources Corp.,2010-12-07,False,kept
+TRIP,TRIP,2011-12-21,2019-12-23,2013,2013,103825634,0,0,"Tripadvisor, Inc.",2011-12-07,False,kept
+TRMB,TRMB,2021-01-21,,1471,1471,83961345,0,0,Trimble Inc.,1990-07-20,False,kept
+TROW,TROW,1999-10-13,,6767,6767,101421098,0,0,"T. Rowe Price Group, Inc.",1986-04-02,False,kept
+TRV,TRV,1996-01-02,,6767,6767,169900255,0,0,"The Travelers Companies, Inc.",1975-11-17,False,kept
+TSCO,TSCO,2014-01-24,,3231,3231,160637612,0,0,Tractor Supply Company,1994-02-17,False,kept
+TSLA,TSLA,2020-12-21,,1491,1491,22921142672,0,0,"Tesla, Inc.",2010-06-29,False,kept
+TSN,TSN,2005-08-11,,5358,5358,120382638,0,0,"Tyson Foods, Inc.",1980-03-17,False,kept
+TT,TT,1996-01-02,2009-07-01,2387,2387,69004193,0,0,Trane Technologies plc,1980-03-17,False,kept
+TT,TT,2002-05-13,2008-06-06,1528,1528,78356344,0,0,Trane Technologies plc,1980-03-17,False,kept
+TT,TT,2010-11-17,,2336,2336,130806966,0,0,Trane Technologies plc,1980-03-17,False,kept
+TT,TT,2020-03-03,,1695,1695,266565854,0,0,Trane Technologies plc,1980-03-17,False,kept
+TTD,TTD,2025-07-18,,344,344,399401046,0,0,"The Trade Desk, Inc.",2016-09-21,False,kept
+TTWO,TTWO,2018-03-19,,2187,2187,230552483,0,0,"Take-Two Interactive Software, Inc.",1997-04-15,False,kept
+TXN,TXN,1996-01-02,,6767,6767,421675927,0,0,Texas Instruments Incorporated,1972-06-01,False,kept
+TXT,TXT,1996-01-02,,6767,6767,69407047,1,0,Textron Inc.,1973-02-21,True,kept
+TYL,TYL,2020-06-22,,1618,1618,105850760,0,0,"Tyler Technologies, Inc.",1980-03-17,False,kept
+UA,UA,2016-04-08,2022-06-21,1561,1561,47303797,0,0,"Under Armour, Inc.",2016-03-23,False,kept
+UAA,UAA,2014-05-01,2022-06-21,2049,2049,110688986,0,0,"Under Armour, Inc.",2005-11-18,False,kept
+UAL,UAL,2015-09-03,,2825,2825,367672227,0,0,"United Airlines Holdings, Inc.",2006-02-06,False,kept
+UBER,UBER,2023-12-18,,739,739,1312989244,0,0,"Uber Technologies, Inc.",2019-05-10,False,kept
+UCL,UCL,1996-01-02,2005-08-11,1409,0,,0,0,uCloudlink Group Inc.,2020-06-10,False,kept
+UDR,UDR,2016-03-07,,2699,2699,75651606,0,0,"UDR, Inc.",1980-03-17,False,kept
+UHS,UHS,2014-09-22,,3065,3065,89514555,0,0,"Universal Health Services, Inc.",1981-07-09,False,kept
+UIS,UIS,1996-01-02,2008-11-11,2228,2228,14334963,0,2,Unisys Corporation,1972-06-01,True,kept
+ULTA,ULTA,2016-04-18,,2670,2670,263059744,0,0,"Ulta Beauty, Inc.",2007-10-25,False,kept
+UNH,UNH,1996-01-02,,6767,6767,403653537,0,0,UnitedHealth Group Incorporated,1984-10-17,False,kept
+UNM,UNM,1996-01-02,2021-09-20,5463,5463,46688231,0,0,Unum Group,1986-11-06,False,kept
+UNP,UNP,1996-01-02,,6767,6767,328502179,0,0,Union Pacific Corporation,1980-01-02,False,kept
+UPS,UPS,2002-07-22,,6129,6129,311896425,0,0,"United Parcel Service, Inc.",1999-11-10,False,kept
+URBN,URBN,2010-02-08,2017-03-20,1790,1790,75812582,0,0,"Urban Outfitters, Inc.",1993-11-09,False,kept
+URI,URI,2014-09-22,,3065,3065,217775760,0,0,"United Rentals, Inc.",1997-12-18,False,kept
+USB,USB,1996-01-02,,6767,6767,280520177,0,0,U.S. Bancorp,1973-05-03,False,kept
+UST,UST,1996-01-02,2009-01-06,2265,0,,0,0,ProShares Ultra 7-10 Year Treasury,2010-02-02,False,kept
+UTX,RTX,1996-01-02,2020-04-03,5095,5095,291624970,0,0,RTX Corporation,1962-04-02,False,kept
+V,V,2009-12-21,,4260,4260,972190939,0,0,Visa Inc.,2008-03-19,False,kept
+VEEV,VEEV,2026-05-07,,142,142,376519594,0,0,Veeva Systems Inc.,2013-10-16,False,kept
+VFC,VFC,1996-01-02,2024-04-01,6098,6098,88584041,0,0,V.F. Corporation,1980-03-17,False,kept
+VIAV,VIAV,2000-07-27,2013-12-23,3372,3372,72157975,0,0,Viavi Solutions Inc.,1993-11-17,False,kept
+VICI,VICI,2022-06-08,,1123,1123,191412794,0,0,VICI Properties Inc.,2018-01-02,False,kept
+VLO,VLO,2004-04-29,,5682,5682,341540952,0,0,Valero Energy Corporation,1982-01-04,False,kept
+VLTO,VLTO,2023-10-02,,793,791,138591971,0,0,Veralto Corporation,2023-10-04,False,kept
+VMC,VMC,1999-07-01,,6767,6767,80444181,0,0,Vulcan Materials Company,1973-02-21,False,kept
+VMRK,VMRK,2026-08-18,,72,72,314435989,0,0,"AvalonBay Communities, Inc.",1993-08-12,False,kept
+VNO,VNO,2005-08-12,2023-01-04,4378,4378,84381874,0,0,Vornado Realty Trust,1980-03-17,False,kept
+VNT,VNT,2020-10-12,2021-03-22,110,110,66904882,0,0,Vontier Corporation,2020-09-24,False,kept
+VRSK,VRSK,2015-10-08,,2801,2801,137804263,0,0,"Verisk Analytics, Inc.",2009-10-07,False,kept
+VRSN,VRSN,2006-02-01,,5239,5239,95801400,0,0,"VeriSign, Inc.",1998-01-30,False,kept
+VRT,VRT,2026-03-23,,174,174,1446313500,0,0,Vertiv Holdings Co,2018-08-02,False,kept
+VRTS,VRTS,2000-04-03,2005-07-05,1319,0,,0,0,"Virtus Investment Partners, Inc.",2009-01-02,False,kept
+VRTX,VRTX,2013-09-23,,3316,3316,305081689,1,0,Vertex Pharmaceuticals Incorporated,1991-07-24,True,kept
+VST,VST,2024-05-08,,642,642,744284112,0,0,Vistra Corp.,2016-10-05,False,kept
+VTR,VTR,2009-03-04,,4463,4463,113970980,0,0,"Ventas, Inc.",1997-05-05,False,kept
+VTRS,VTRS,2020-11-17,,1514,1514,103883444,0,0,Viatris Inc.,1980-03-17,False,kept
+VZ,VZ,1996-01-02,,6767,6767,577873284,0,0,Verizon Communications Inc.,1983-11-21,False,kept
+WAB,WAB,2019-02-27,,1950,1950,115377551,0,0,Westinghouse Air Brake Technologies Corporation,1995-06-16,False,kept
+WAT,WAT,2002-01-02,,6267,6267,65502417,0,0,Waters Corporation,1995-11-17,False,kept
+WB,WB,1996-01-02,2009-01-02,2263,0,,0,0,Weibo Corporation,2014-04-17,False,kept
+WDAY,WDAY,2024-12-23,,484,484,543922554,0,0,"Workday, Inc.",2012-10-12,False,kept
+WDC,WDC,2009-07-01,,4380,4380,215665181,0,0,Western Digital Corporation,1978-10-31,False,kept
+WEC,WEC,2008-10-31,,4546,4546,99720717,0,0,"WEC Energy Group, Inc.",1980-03-17,False,kept
+WELL,WELL,2009-01-30,,4485,4485,142531766,0,0,Welltower Inc.,1980-03-19,False,kept
+WEN,WEN,1996-01-02,2008-09-30,2198,2198,948640,0,0,The Wendy's Company,1980-05-06,False,dropped: median daily dollar volume below USD 5 million
+WFC,WFC,1996-01-02,,6767,6767,801329404,0,0,Wells Fargo & Company,1972-06-01,False,kept
+WHR,WHR,1996-01-02,2024-03-18,6089,6089,97374101,0,0,Whirlpool Corporation,1973-02-21,False,kept
+WLTW,WTW,2016-01-05,2022-01-10,1515,1515,109217669,0,0,Willis Towers Watson Public Limited Company,2001-06-12,False,kept
+WM,WM,1998-07-17,,6767,6767,109192016,0,0,"Waste Management, Inc.",1988-06-22,False,kept
+WMB,WMB,1996-01-02,,6767,6767,172760533,4,2,"The Williams Companies, Inc.",1981-12-31,True,kept
+WMT,WMT,1996-01-02,,6767,6767,666858225,0,0,Walmart Inc.,1972-08-25,False,kept
+WRB,WRB,2019-12-05,,1754,1754,81353701,0,0,W. R. Berkley Corporation,1973-10-23,False,kept
+WSM,WSM,2025-03-24,,424,424,226277810,0,0,"Williams-Sonoma, Inc.",1983-07-07,False,kept
+WST,WST,2020-05-22,,1638,1638,147416645,0,0,"West Pharmaceutical Services, Inc.",1980-03-17,False,kept
+WTW,WTW,2022-01-10,,1226,1226,148432997,0,0,Willis Towers Watson Public Limited Company,2001-06-12,False,kept
+WU,WU,2006-10-02,2021-12-20,3831,3831,95030108,0,0,The Western Union Company,2006-10-02,False,kept
+WY,WY,1996-01-02,,6767,6767,99674001,0,0,Weyerhaeuser Company,1973-05-03,False,kept
+WYNN,WYNN,2008-11-14,,4536,4536,228388589,0,0,"Wynn Resorts, Limited",2002-10-25,False,kept
+XEL,XEL,1996-01-02,,6767,6767,82434192,0,0,Xcel Energy Inc.,1973-02-21,False,kept
+XOM,XOM,1996-01-02,,6767,6767,1211203185,0,0,ExxonMobil Holdings Corporation,1962-01-02,False,kept
+XRAY,XRAY,2008-11-14,2024-04-02,3868,3868,56780627,0,0,DENTSPLY SIRONA Inc.,1987-08-12,False,kept
+XRX,XRX,1996-01-02,2021-03-22,5337,5337,67373462,0,0,Xerox Holdings Corporation,1962-01-02,False,kept
+XYL,XYL,2011-11-01,,3790,3790,70884094,0,0,Xylem Inc.,2011-10-13,False,kept
+XYZ,XYZ,2025-07-23,,341,341,401634934,0,0,"Block, Inc.",2015-11-19,False,kept
+YUM,YUM,1997-10-07,,6767,6767,154861984,0,0,"Yum! Brands, Inc.",1997-09-17,False,kept
+ZBH,ZBH,2001-08-07,,6365,6365,119032466,0,0,"Zimmer Biomet Holdings, Inc.",2001-07-25,False,kept
+ZBRA,ZBRA,2019-12-23,,1742,1742,122254028,0,0,Zebra Technologies Corporation,1991-08-15,False,kept
+ZION,ZION,2001-06-25,2024-03-18,5717,5717,65235212,0,0,"Zions Bancorporation, National Association",1980-03-17,False,kept
+ZTS,ZTS,2013-06-24,,3379,3379,242381470,0,0,Zoetis Inc.,2013-02-01,False,kept

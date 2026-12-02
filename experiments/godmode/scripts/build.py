@@ -1,14 +1,16 @@
 # Panels, point-in-time membership, universes, risk-free rate and the coverage report (FUNDACAO.md, Data 4-6 and
 # Universes), from the raw Yahoo JSON in /tmp/godmode/raw. Adjusted panels exactly as rdcal_alvo8/scripts/build.py
 # (factor = adjclose / close). No return or performance statistic is computed here.
+# CORRECAO.md: the series of renames.FOREIGN are dropped, every member span is screened (triagem.py), BK and MMC are merged.
 import json, glob, os, sys
 import numpy as np, pandas as pd
 HERE = os.path.dirname(os.path.abspath(__file__)); EXP = os.path.dirname(HERE); sys.path.insert(0, HERE)
-from renames import RENAMES, FROM_REPO, FROM_SPEC, EXTRA_RENAMES, SPLIT_BEFORE, chain
+from renames import RENAMES, FROM_REPO, FROM_SPEC, EXTRA_RENAMES, SPLIT_BEFORE, FOREIGN, chain
+from triagem import screen_span, drops, suspect, MIN_MEDIAN_DOLLAR_VOLUME
 W = '/tmp/godmode'; C0, C1 = pd.Timestamp('2000-01-03'), pd.Timestamp('2026-11-27')
 
 # ---- raw series
-out = {}; splits = {}
+out = {}; splits = {}; meta = {}
 for f in sorted(glob.glob(f'{W}/raw/*.json')):
     t = os.path.basename(f)[:-5]
     j = json.load(open(f))['chart']['result']
@@ -21,6 +23,9 @@ for f in sorted(glob.glob(f'{W}/raw/*.json')):
     df = df[~df.index.duplicated(keep='last')].dropna(subset=['close', 'adjclose'])
     if not len(df): continue
     out[t] = df
+    mt = j['meta']; ft = mt.get('firstTradeDate')
+    meta[t] = dict(name=mt.get('longName') or mt.get('shortName') or '',
+                   first_trade=str(pd.to_datetime(int(ft) + gmt, unit='s').date()) if ft is not None else '')
     sp = (j.get('events') or {}).get('splits') or {}
     splits[t] = sorted((pd.to_datetime(int(v['date']) + gmt, unit='s').normalize(), v['numerator'] / v['denominator'])
                        for v in sp.values() if v.get('denominator'))
@@ -55,11 +60,15 @@ rf = (P['close']['^IRX'] / 100).ffill().bfill().clip(lower=0)
 # ---- membership by data code
 m = pd.read_csv(f'{EXP}/dados/sp500_ticker_start_end.csv')
 m['start'] = pd.to_datetime(m.start_date); m['end'] = pd.to_datetime(m.end_date)
-have = lambda t: t in out
+# CORRECAO.md item 1: the nine series of another security are dropped from every panel. They are kept aside only to
+# list them in the screen.
+FOR = {t: {k: A[k][t].copy() for k in ('close', 'volume', 'nominal_close')} for t in FOREIGN if t in A['close'].columns}
+A = {k: v.drop(columns=list(FOR)) for k, v in A.items()}
+have = lambda t: t in out and t not in FOREIGN
 closes = A['close'].notna()
 member = pd.DataFrame(False, index=cal, columns=sorted(c for c in closes.columns))
 raw_member = {}                      # (ticker, start) -> boolean array, as the file says
-applied = []; nodata = []; spans = []
+applied = []; nodata = []; spans = []; cand = []; triagem = []
 for r in m.itertuples():
     days = (cal >= r.start) & ((cal < r.end) if pd.notna(r.end) else True)
     if pd.notna(r.end) and r.end < pd.Timestamp('2005-01-01'): continue
@@ -104,8 +113,34 @@ for r in m.itertuples():
         elif n < 0.9 * dd.sum():
             nodata.append(dict(ticker=t, span=[r.start_date, r.end_date if pd.notna(r.end) else ''], member_days=int(dd.sum()),
                                days_with_close=n, note=f'the Yahoo series {code} covers only part of the span'))
-        member[code] = member[code].values | dd
-        spans.append((t, code, r.start_date, r.end_date if pd.notna(r.end) else ''))
+        cand.append((t, code, dd, r.start_date, r.end_date if pd.notna(r.end) else ''))
+# CORRECAO.md item 2: screen every member span with prices; a span with a median daily dollar volume below USD 5 million
+# is dropped
+dropped_spans = []
+for t, code, dd, s0, e0 in cand:
+    st = screen_span(A['close'][code].values, A['volume'][code].values, A['nominal_close'][code].values, dd)
+    drop = drops(st)
+    triagem.append(dict(ticker=t, yahoo_series=code, start=s0, end=e0, member_days=int(dd.sum()), **st,
+                        yahoo_name=meta[code]['name'], yahoo_first_trade=meta[code]['first_trade'],
+                        suspect=suspect(st), action='dropped: median daily dollar volume below USD 5 million' if drop else 'kept'))
+    if drop:
+        dropped_spans.append(dict(ticker=t, yahoo_series=code, span=[s0, e0], median_dollar_volume=st['median_dollar_volume']))
+        nodata.append(dict(ticker=t, span=[s0, e0], member_days=int(dd.sum()), days_with_close=0,
+                           note=f'the Yahoo series {code} was dropped by the screen: median daily dollar volume below USD 5 million'))
+        continue
+    member[code] = member[code].values | dd
+    spans.append((t, code, s0, e0))
+applied = [a for a in applied if not any(d['ticker'] == a['old'] and d['span'][0] == a['span'][0] for d in dropped_spans)]
+for r in m.itertuples():                                      # the nine foreign series, listed with the same statistics
+    if r.ticker not in FOR or (pd.notna(r.end) and r.end < pd.Timestamp('2005-01-01')): continue
+    dd = (cal >= r.start) & ((cal < r.end) if pd.notna(r.end) else True); f = FOR[r.ticker]
+    st = screen_span(f['close'].values, f['volume'].values, f['nominal_close'].values, dd)
+    triagem.append(dict(ticker=r.ticker, yahoo_series=r.ticker, start=r.start_date, end=r.end_date if pd.notna(r.end) else '',
+                        member_days=int(dd.sum()), **st, yahoo_name=meta[r.ticker]['name'], yahoo_first_trade=meta[r.ticker]['first_trade'],
+                        suspect=suspect(st), action='dropped: series of another security (CORRECAO.md item 1): ' + FOREIGN[r.ticker]))
+tri = pd.DataFrame(triagem).sort_values(['ticker', 'start'])
+os.makedirs(f'{EXP}/resultados', exist_ok=True)
+tri.to_csv(f'{EXP}/resultados/triagem_series.csv', index=False, float_format='%.0f')
 current = sorted({code for t, code, s, e in spans if e == ''})
 ua_first = str(out['UA'].index[0].date()) if 'UA' in out else None
 
@@ -138,6 +173,11 @@ cov = dict(
     series_downloaded=len(out), panel_columns=len(closes.columns), stock_columns=len(stock_cols),
     by_year_june_30=years,
     renames_applied=applied,
+    foreign_series_dropped={t: dict(why=FOREIGN[t], yahoo_name=meta[t]['name'], yahoo_first_trade=meta[t]['first_trade']) for t in FOR},
+    screen=dict(rule=f'a member span is dropped when the median of adjusted close x adjusted volume inside it is below {MIN_MEDIAN_DOLLAR_VOLUME:.0f}',
+                spans_screened=len(cand), dropped=dropped_spans,
+                suspects_kept=tri[(tri.action == 'kept') & tri.suspect][['ticker', 'yahoo_series', 'start', 'end', 'n_abs_ret_over_40pct',
+                                                                        'n_nominal_close_below_1', 'yahoo_name']].to_dict('records')),
     rename_tables=dict(us_market_data=FROM_REPO, fundacao=FROM_SPEC, extra=EXTRA_RENAMES, split_before=SPLIT_BEFORE),
     members_without_data=sorted(nodata, key=lambda n: (n['ticker'], n['span'][0])),
     members_without_data_count=len(nodata),
@@ -153,7 +193,7 @@ cov = dict(
                    days_filled=int(P['close']['^IRX'].isna().sum()), min=float(rf.min()), max=float(rf.max())),
     notes=['a rename is applied only when the old ticker has no Yahoo series and the successor has a close on at least 90% of the old span',
            'Yahoo keeps no series for most delisted companies, so the point-in-time universe still misses them: see members_without_data',
-           'a ticker reused by another company counts only on days when its Yahoo series has a close inside the member span'])
+           'the nine series of renames.FOREIGN belong to another security that reused the ticker and are dropped from every panel (CORRECAO.md)'])
 os.makedirs(f'{EXP}/resultados', exist_ok=True)
 json.dump(cov, open(f'{EXP}/resultados/cobertura.json', 'w'), indent=1)
 pd.to_pickle(A, f'{W}/panels.pkl')
@@ -161,6 +201,8 @@ pd.to_pickle(dict(PIT=PIT, ATUAL=ATUAL, NEGOCIAVEL=NEG, member=member[stock_cols
 pd.to_pickle(rf, f'{W}/rf.pkl')
 print('calendar', cov['calendar'], 'series', len(out), 'stocks', len(stock_cols))
 print('renames applied', len(applied), 'member spans without data', len(nodata))
+print('foreign dropped', sorted(FOR), 'screen dropped', dropped_spans)
+print(tri[tri.suspect | (tri.action != 'kept')].to_string())
 print('current without series', cov['current_members'])
 print('negociaveis', {k: v for k, v in cov['negociaveis'].items() if k != 'mapped'})
 print(pd.DataFrame(years).T.to_string())

@@ -5,55 +5,55 @@
   6767
  ],
  "series_downloaded": 705,
- "panel_columns": 705,
- "stock_columns": 679,
+ "panel_columns": 696,
+ "stock_columns": 669,
  "by_year_june_30": {
   "2005": {
    "date": "2005-06-30",
    "members_in_file": 496,
-   "members_with_close": 273,
-   "pit": 273,
+   "members_with_close": 272,
+   "pit": 272,
    "negociavel": 191,
    "atual": 376
   },
   "2006": {
    "date": "2006-06-30",
    "members_in_file": 497,
-   "members_with_close": 290,
-   "pit": 289,
+   "members_with_close": 289,
+   "pit": 288,
    "negociavel": 197,
    "atual": 385
   },
   "2007": {
    "date": "2007-06-29",
    "members_in_file": 497,
-   "members_with_close": 300,
-   "pit": 298,
+   "members_with_close": 298,
+   "pit": 297,
    "negociavel": 202,
    "atual": 394
   },
   "2008": {
    "date": "2008-06-30",
    "members_in_file": 497,
-   "members_with_close": 316,
-   "pit": 312,
+   "members_with_close": 312,
+   "pit": 310,
    "negociavel": 210,
    "atual": 404
   },
   "2009": {
    "date": "2009-06-30",
    "members_in_file": 499,
-   "members_with_close": 330,
-   "pit": 330,
-   "negociavel": 219,
+   "members_with_close": 328,
+   "pit": 328,
+   "negociavel": 220,
    "atual": 413
   },
   "2010": {
    "date": "2010-06-30",
    "members_in_file": 499,
-   "members_with_close": 342,
-   "pit": 341,
-   "negociavel": 226,
+   "members_with_close": 339,
+   "pit": 339,
+   "negociavel": 227,
    "atual": 413
   },
   "2011": {
@@ -61,118 +61,118 @@
    "members_in_file": 497,
    "members_with_close": 344,
    "pit": 344,
-   "negociavel": 229,
+   "negociavel": 230,
    "atual": 423
   },
   "2012": {
    "date": "2012-06-29",
    "members_in_file": 497,
-   "members_with_close": 356,
-   "pit": 353,
-   "negociavel": 238,
+   "members_with_close": 358,
+   "pit": 355,
+   "negociavel": 239,
    "atual": 433
   },
   "2013": {
    "date": "2013-06-28",
    "members_in_file": 497,
-   "members_with_close": 366,
-   "pit": 364,
-   "negociavel": 245,
+   "members_with_close": 368,
+   "pit": 366,
+   "negociavel": 246,
    "atual": 438
   },
   "2014": {
    "date": "2014-06-30",
    "members_in_file": 498,
-   "members_with_close": 375,
-   "pit": 373,
-   "negociavel": 253,
+   "members_with_close": 377,
+   "pit": 375,
+   "negociavel": 254,
    "atual": 449
   },
   "2015": {
    "date": "2015-06-30",
    "members_in_file": 499,
-   "members_with_close": 384,
-   "pit": 384,
-   "negociavel": 256,
+   "members_with_close": 386,
+   "pit": 386,
+   "negociavel": 257,
    "atual": 454
   },
   "2016": {
    "date": "2016-06-30",
    "members_in_file": 505,
-   "members_with_close": 406,
-   "pit": 402,
-   "negociavel": 265,
+   "members_with_close": 408,
+   "pit": 404,
+   "negociavel": 266,
    "atual": 458
   },
   "2017": {
    "date": "2017-06-30",
    "members_in_file": 506,
-   "members_with_close": 421,
-   "pit": 420,
-   "negociavel": 279,
+   "members_with_close": 423,
+   "pit": 422,
+   "negociavel": 280,
    "atual": 463
   },
   "2018": {
    "date": "2018-06-29",
    "members_in_file": 506,
-   "members_with_close": 432,
-   "pit": 431,
-   "negociavel": 283,
+   "members_with_close": 434,
+   "pit": 433,
+   "negociavel": 284,
    "atual": 471
   },
   "2019": {
    "date": "2019-06-28",
    "members_in_file": 505,
-   "members_with_close": 442,
-   "pit": 438,
-   "negociavel": 283,
+   "members_with_close": 444,
+   "pit": 440,
+   "negociavel": 284,
    "atual": 472
   },
   "2020": {
    "date": "2020-06-30",
    "members_in_file": 505,
-   "members_with_close": 456,
-   "pit": 454,
+   "members_with_close": 458,
+   "pit": 456,
    "negociavel": 289,
    "atual": 480
   },
   "2021": {
    "date": "2021-06-30",
    "members_in_file": 505,
-   "members_with_close": 462,
-   "pit": 461,
+   "members_with_close": 464,
+   "pit": 463,
    "negociavel": 295,
    "atual": 483
   },
   "2022": {
    "date": "2022-06-30",
    "members_in_file": 503,
-   "members_with_close": 469,
-   "pit": 468,
+   "members_with_close": 470,
+   "pit": 469,
    "negociavel": 298,
    "atual": 489
   },
   "2023": {
    "date": "2023-06-30",
    "members_in_file": 503,
-   "members_with_close": 478,
-   "pit": 477,
+   "members_with_close": 479,
+   "pit": 478,
    "negociavel": 299,
    "atual": 491
   },
   "2024": {
    "date": "2024-06-28",
    "members_in_file": 503,
-   "members_with_close": 482,
-   "pit": 479,
+   "members_with_close": 483,
+   "pit": 480,
    "negociavel": 302,
    "atual": 492
   },
   "2025": {
    "date": "2025-06-30",
    "members_in_file": 503,
-   "members_with_close": 487,
-   "pit": 487,
+   "members_with_close": 488,
+   "pit": 488,
    "negociavel": 306,
    "atual": 496
   },
@@ -220,6 +220,17 @@
    "days_with_close": 5016
   },
   {
+   "old": "BBT",
+   "to": "TFC",
+   "span": [
+    "1997-12-04",
+    "2019-12-09"
+   ],
+   "why": "rename (us_market_data)",
+   "member_days": 5015,
+   "days_with_close": 5015
+  },
+  {
    "old": "BHGE",
    "to": "BKR",
    "span": [
@@ -229,6 +240,17 @@
    "why": "rename (us_market_data)",
    "member_days": 4980,
    "days_with_close": 4980
+  },
+  {
+   "old": "BK",
+   "to": "BNY",
+   "span": [
+    "1996-01-02",
+    "2026-05-21"
+   ],
+   "why": "rename (extra)",
+   "member_days": 6635,
+   "days_with_close": 6635
   },
   {
    "old": "BLL",
@@ -396,6 +418,17 @@
    "days_with_close": 5430
   },
   {
+   "old": "MMC",
+   "to": "MRSH",
+   "span": [
+    "1996-01-02",
+    "2026-01-14"
+   ],
+   "why": "rename (extra)",
+   "member_days": 6547,
+   "days_with_close": 6547
+  },
+  {
    "old": "NLOK",
    "to": "GEN",
    "span": [
@@ -484,6 +517,529 @@
    "days_with_close": 1515
   }
  ],
+ "foreign_series_dropped": {
+  "PARA": {
+   "why": "Parabolic Technologies (Paramount Global was PARA from 2022-02 to 2025-08)",
+   "yahoo_name": "Parabolic Technologies, Inc.",
+   "yahoo_first_trade": "2021-02-12"
+  },
+  "BBT": {
+   "why": "Beacon Financial (BB&T is under TFC)",
+   "yahoo_name": "Beacon Financial Corporation",
+   "yahoo_first_trade": "2000-06-28"
+  },
+  "EP": {
+   "why": "Empire Petroleum (El Paso)",
+   "yahoo_name": "Empire Petroleum Corporation",
+   "yahoo_first_trade": "1999-10-27"
+  },
+  "CPWR": {
+   "why": "Ocean Thermal Energy (Compuware)",
+   "yahoo_name": "Ocean Thermal Energy Corporation",
+   "yahoo_first_trade": "2006-12-04"
+  },
+  "GENZ": {
+   "why": "VanEck Digital Native Economy ETF (Genzyme)",
+   "yahoo_name": "VanEck Digital Native Economy ETF",
+   "yahoo_first_trade": "2008-01-24"
+  },
+  "KG": {
+   "why": "Kestrel Group (King Pharmaceuticals)",
+   "yahoo_name": "Kestrel Group Ltd",
+   "yahoo_first_trade": "2008-05-06"
+  },
+  "SII": {
+   "why": "Sprott (Smith International)",
+   "yahoo_name": "Sprott Inc.",
+   "yahoo_first_trade": "2010-02-22"
+  },
+  "SUN": {
+   "why": "Sunoco LP (Sunoco Inc.)",
+   "yahoo_name": "Sunoco LP",
+   "yahoo_first_trade": "2012-09-20"
+  },
+  "CCU": {
+   "why": "Compania Cervecerias Unidas (Clear Channel)",
+   "yahoo_name": "Compa\u00f1\u00eda Cervecer\u00edas Unidas S.A.",
+   "yahoo_first_trade": "1992-09-24"
+  }
+ },
+ "screen": {
+  "rule": "a member span is dropped when the median of adjusted close x adjusted volume inside it is below 5000000",
+  "spans_screened": 724,
+  "dropped": [
+   {
+    "ticker": "WEN",
+    "yahoo_series": "WEN",
+    "span": [
+     "1996-01-02",
+     "2008-09-30"
+    ],
+    "median_dollar_volume": 948639.5135507584
+   }
+  ],
+  "suspects_kept": [
+   {
+    "ticker": "AAL",
+    "yahoo_series": "AAL",
+    "start": "2015-03-23",
+    "end": "2024-09-23",
+    "n_abs_ret_over_40pct": 1,
+    "n_nominal_close_below_1": 0,
+    "yahoo_name": "American Airlines Group Inc."
+   },
+   {
+    "ticker": "AAPL",
+    "yahoo_series": "AAPL",
+    "start": "1996-01-02",
+    "end": "",
+    "n_abs_ret_over_40pct": 1,
+    "n_nominal_close_below_1": 0,
+    "yahoo_name": "Apple Inc."
+   },
+   {
+    "ticker": "AES",
+    "yahoo_series": "AES",
+    "start": "1998-10-02",
+    "end": "",
+    "n_abs_ret_over_40pct": 2,
+    "n_nominal_close_below_1": 1,
+    "yahoo_name": "The AES Corporation"
+   },
+   {
+    "ticker": "AIG",
+    "yahoo_series": "AIG",
+    "start": "1996-01-02",
+    "end": "",
+    "n_abs_ret_over_40pct": 6,
+    "n_nominal_close_below_1": 26,
+    "yahoo_name": "American International Group, Inc."
+   },
+   {
+    "ticker": "APA",
+    "yahoo_series": "APA",
+    "start": "1997-07-28",
+    "end": "",
+    "n_abs_ret_over_40pct": 1,
+    "n_nominal_close_below_1": 0,
+    "yahoo_name": "APA Corporation"
+   },
+   {
+    "ticker": "BIIB",
+    "yahoo_series": "BIIB",
+    "start": "2003-11-13",
+    "end": "",
+    "n_abs_ret_over_40pct": 2,
+    "n_nominal_close_below_1": 0,
+    "yahoo_name": "Biogen Inc."
+   },
+   {
+    "ticker": "C",
+    "yahoo_series": "C",
+    "start": "1996-01-02",
+    "end": "",
+    "n_abs_ret_over_40pct": 1,
+    "n_nominal_close_below_1": 0,
+    "yahoo_name": "Citigroup Inc."
+   },
+   {
+    "ticker": "CBRE",
+    "yahoo_series": "CBRE",
+    "start": "2006-11-10",
+    "end": "",
+    "n_abs_ret_over_40pct": 3,
+    "n_nominal_close_below_1": 0,
+    "yahoo_name": "CBRE Group, Inc."
+   },
+   {
+    "ticker": "CI",
+    "yahoo_series": "CI",
+    "start": "1996-01-02",
+    "end": "",
+    "n_abs_ret_over_40pct": 1,
+    "n_nominal_close_below_1": 0,
+    "yahoo_name": "The Cigna Group"
+   },
+   {
+    "ticker": "CNC",
+    "yahoo_series": "CNC",
+    "start": "2016-03-30",
+    "end": "",
+    "n_abs_ret_over_40pct": 1,
+    "n_nominal_close_below_1": 0,
+    "yahoo_name": "Centene Corporation"
+   },
+   {
+    "ticker": "CNP",
+    "yahoo_series": "CNP",
+    "start": "1996-01-02",
+    "end": "",
+    "n_abs_ret_over_40pct": 2,
+    "n_nominal_close_below_1": 0,
+    "yahoo_name": "CenterPoint Energy, Inc."
+   },
+   {
+    "ticker": "DHR",
+    "yahoo_series": "DHR",
+    "start": "1998-11-18",
+    "end": "",
+    "n_abs_ret_over_40pct": 1,
+    "n_nominal_close_below_1": 0,
+    "yahoo_name": "Danaher Corporation"
+   },
+   {
+    "ticker": "DXC",
+    "yahoo_series": "DXC",
+    "start": "2017-04-04",
+    "end": "2023-10-02",
+    "n_abs_ret_over_40pct": 1,
+    "n_nominal_close_below_1": 0,
+    "yahoo_name": "DXC Technology Company"
+   },
+   {
+    "ticker": "DXCM",
+    "yahoo_series": "DXCM",
+    "start": "2020-05-12",
+    "end": "",
+    "n_abs_ret_over_40pct": 1,
+    "n_nominal_close_below_1": 0,
+    "yahoo_name": "DexCom, Inc."
+   },
+   {
+    "ticker": "EPAM",
+    "yahoo_series": "EPAM",
+    "start": "2021-12-14",
+    "end": "2026-06-02",
+    "n_abs_ret_over_40pct": 1,
+    "n_nominal_close_below_1": 0,
+    "yahoo_name": "EPAM Systems, Inc."
+   },
+   {
+    "ticker": "FANG",
+    "yahoo_series": "FANG",
+    "start": "2018-12-03",
+    "end": "",
+    "n_abs_ret_over_40pct": 1,
+    "n_nominal_close_below_1": 0,
+    "yahoo_name": "Diamondback Energy, Inc."
+   },
+   {
+    "ticker": "FI",
+    "yahoo_series": "FISV",
+    "start": "2023-06-07",
+    "end": "2025-11-11",
+    "n_abs_ret_over_40pct": 1,
+    "n_nominal_close_below_1": 0,
+    "yahoo_name": "Fiserv, Inc."
+   },
+   {
+    "ticker": "FITB",
+    "yahoo_series": "FITB",
+    "start": "1996-03-08",
+    "end": "",
+    "n_abs_ret_over_40pct": 3,
+    "n_nominal_close_below_1": 0,
+    "yahoo_name": "Fifth Third Bancorp"
+   },
+   {
+    "ticker": "FMCC",
+    "yahoo_series": "FMCC",
+    "start": "1996-01-02",
+    "end": "2008-09-11",
+    "n_abs_ret_over_40pct": 1,
+    "n_nominal_close_below_1": 3,
+    "yahoo_name": "Federal Home Loan Mortgage Corporation"
+   },
+   {
+    "ticker": "FNMA",
+    "yahoo_series": "FNMA",
+    "start": "1996-01-02",
+    "end": "2008-09-11",
+    "n_abs_ret_over_40pct": 1,
+    "n_nominal_close_below_1": 3,
+    "yahoo_name": "Federal National Mortgage Association"
+   },
+   {
+    "ticker": "FSLR",
+    "yahoo_series": "FSLR",
+    "start": "2009-10-16",
+    "end": "2017-03-20",
+    "n_abs_ret_over_40pct": 1,
+    "n_nominal_close_below_1": 0,
+    "yahoo_name": "First Solar, Inc."
+   },
+   {
+    "ticker": "GL",
+    "yahoo_series": "GL",
+    "start": "2019-08-08",
+    "end": "",
+    "n_abs_ret_over_40pct": 1,
+    "n_nominal_close_below_1": 0,
+    "yahoo_name": "Globe Life Inc."
+   },
+   {
+    "ticker": "GNW",
+    "yahoo_series": "GNW",
+    "start": "2005-12-02",
+    "end": "2015-11-18",
+    "n_abs_ret_over_40pct": 9,
+    "n_nominal_close_below_1": 6,
+    "yahoo_name": "Genworth Financial, Inc."
+   },
+   {
+    "ticker": "HAL",
+    "yahoo_series": "HAL",
+    "start": "1996-01-02",
+    "end": "",
+    "n_abs_ret_over_40pct": 1,
+    "n_nominal_close_below_1": 0,
+    "yahoo_name": "Halliburton Company"
+   },
+   {
+    "ticker": "HBAN",
+    "yahoo_series": "HBAN",
+    "start": "1997-08-06",
+    "end": "",
+    "n_abs_ret_over_40pct": 2,
+    "n_nominal_close_below_1": 0,
+    "yahoo_name": "Huntington Bancshares Incorporated"
+   },
+   {
+    "ticker": "HIG",
+    "yahoo_series": "HIG",
+    "start": "1996-01-02",
+    "end": "",
+    "n_abs_ret_over_40pct": 3,
+    "n_nominal_close_below_1": 0,
+    "yahoo_name": "The Hartford Insurance Group, Inc."
+   },
+   {
+    "ticker": "ICE",
+    "yahoo_series": "ICE",
+    "start": "2007-09-26",
+    "end": "",
+    "n_abs_ret_over_40pct": 1,
+    "n_nominal_close_below_1": 0,
+    "yahoo_name": "Intercontinental Exchange, Inc."
+   },
+   {
+    "ticker": "JCI",
+    "yahoo_series": "JCI",
+    "start": "1996-01-02",
+    "end": "",
+    "n_abs_ret_over_40pct": 2,
+    "n_nominal_close_below_1": 0,
+    "yahoo_name": "Johnson Controls International plc"
+   },
+   {
+    "ticker": "KEY",
+    "yahoo_series": "KEY",
+    "start": "1996-01-02",
+    "end": "",
+    "n_abs_ret_over_40pct": 1,
+    "n_nominal_close_below_1": 0,
+    "yahoo_name": "KeyCorp"
+   },
+   {
+    "ticker": "LNC",
+    "yahoo_series": "LNC",
+    "start": "1996-01-02",
+    "end": "2023-09-18",
+    "n_abs_ret_over_40pct": 2,
+    "n_nominal_close_below_1": 0,
+    "yahoo_name": "Lincoln National Corporation"
+   },
+   {
+    "ticker": "MBI",
+    "yahoo_series": "MBI",
+    "start": "1996-12-03",
+    "end": "2009-12-21",
+    "n_abs_ret_over_40pct": 2,
+    "n_nominal_close_below_1": 0,
+    "yahoo_name": "MBIA Inc."
+   },
+   {
+    "ticker": "MRNA",
+    "yahoo_series": "MRNA",
+    "start": "2021-07-21",
+    "end": "",
+    "n_abs_ret_over_40pct": 1,
+    "n_nominal_close_below_1": 0,
+    "yahoo_name": "Moderna, Inc."
+   },
+   {
+    "ticker": "MS",
+    "yahoo_series": "MS",
+    "start": "1996-01-02",
+    "end": "",
+    "n_abs_ret_over_40pct": 1,
+    "n_nominal_close_below_1": 0,
+    "yahoo_name": "Morgan Stanley"
+   },
+   {
+    "ticker": "MTG",
+    "yahoo_series": "MTG",
+    "start": "1996-07-19",
+    "end": "2008-10-31",
+    "n_abs_ret_over_40pct": 1,
+    "n_nominal_close_below_1": 0,
+    "yahoo_name": "MGIC Investment Corporation"
+   },
+   {
+    "ticker": "NCLH",
+    "yahoo_series": "NCLH",
+    "start": "2017-10-13",
+    "end": "",
+    "n_abs_ret_over_40pct": 1,
+    "n_nominal_close_below_1": 0,
+    "yahoo_name": "Norwegian Cruise Line Holdings Ltd."
+   },
+   {
+    "ticker": "NFLX",
+    "yahoo_series": "NFLX",
+    "start": "2010-12-20",
+    "end": "",
+    "n_abs_ret_over_40pct": 1,
+    "n_nominal_close_below_1": 0,
+    "yahoo_name": "Netflix, Inc."
+   },
+   {
+    "ticker": "NKTR",
+    "yahoo_series": "NKTR",
+    "start": "2018-03-19",
+    "end": "2019-10-03",
+    "n_abs_ret_over_40pct": 1,
+    "n_nominal_close_below_1": 0,
+    "yahoo_name": "Nektar Therapeutics"
+   },
+   {
+    "ticker": "NTAP",
+    "yahoo_series": "NTAP",
+    "start": "1999-06-25",
+    "end": "",
+    "n_abs_ret_over_40pct": 1,
+    "n_nominal_close_below_1": 0,
+    "yahoo_name": "NetApp, Inc."
+   },
+   {
+    "ticker": "OXY",
+    "yahoo_series": "OXY",
+    "start": "1996-01-02",
+    "end": "",
+    "n_abs_ret_over_40pct": 1,
+    "n_nominal_close_below_1": 0,
+    "yahoo_name": "Occidental Petroleum Corporation"
+   },
+   {
+    "ticker": "PCG",
+    "yahoo_series": "PCG",
+    "start": "1996-01-02",
+    "end": "2019-01-18",
+    "n_abs_ret_over_40pct": 2,
+    "n_nominal_close_below_1": 0,
+    "yahoo_name": "PG&E Corporation"
+   },
+   {
+    "ticker": "PFG",
+    "yahoo_series": "PFG",
+    "start": "2002-07-22",
+    "end": "",
+    "n_abs_ret_over_40pct": 1,
+    "n_nominal_close_below_1": 0,
+    "yahoo_name": "Principal Financial Group, Inc."
+   },
+   {
+    "ticker": "PNC",
+    "yahoo_series": "PNC",
+    "start": "1996-01-02",
+    "end": "",
+    "n_abs_ret_over_40pct": 1,
+    "n_nominal_close_below_1": 0,
+    "yahoo_name": "The PNC Financial Services Group, Inc."
+   },
+   {
+    "ticker": "PTC",
+    "yahoo_series": "PTC",
+    "start": "1997-04-03",
+    "end": "2007-01-03",
+    "n_abs_ret_over_40pct": 1,
+    "n_nominal_close_below_1": 0,
+    "yahoo_name": "PTC Inc."
+   },
+   {
+    "ticker": "RF",
+    "yahoo_series": "RF",
+    "start": "1998-08-28",
+    "end": "",
+    "n_abs_ret_over_40pct": 2,
+    "n_nominal_close_below_1": 0,
+    "yahoo_name": "Regions Financial Corporation"
+   },
+   {
+    "ticker": "SANM",
+    "yahoo_series": "SANM",
+    "start": "2000-06-21",
+    "end": "2007-07-02",
+    "n_abs_ret_over_40pct": 1,
+    "n_nominal_close_below_1": 0,
+    "yahoo_name": "Sanmina Corporation"
+   },
+   {
+    "ticker": "STT",
+    "yahoo_series": "STT",
+    "start": "1997-08-18",
+    "end": "",
+    "n_abs_ret_over_40pct": 1,
+    "n_nominal_close_below_1": 0,
+    "yahoo_name": "State Street Corporation"
+   },
+   {
+    "ticker": "THC",
+    "yahoo_series": "THC",
+    "start": "1996-01-02",
+    "end": "2016-04-18",
+    "n_abs_ret_over_40pct": 3,
+    "n_nominal_close_below_1": 9,
+    "yahoo_name": "Tenet Healthcare Corporation"
+   },
+   {
+    "ticker": "TXT",
+    "yahoo_series": "TXT",
+    "start": "1996-01-02",
+    "end": "",
+    "n_abs_ret_over_40pct": 1,
+    "n_nominal_close_below_1": 0,
+    "yahoo_name": "Textron Inc."
+   },
+   {
+    "ticker": "UIS",
+    "yahoo_series": "UIS",
+    "start": "1996-01-02",
+    "end": "2008-11-11",
+    "n_abs_ret_over_40pct": 0,
+    "n_nominal_close_below_1": 2,
+    "yahoo_name": "Unisys Corporation"
+   },
+   {
+    "ticker": "VRTX",
+    "yahoo_series": "VRTX",
+    "start": "2013-09-23",
+    "end": "",
+    "n_abs_ret_over_40pct": 1,
+    "n_nominal_close_below_1": 0,
+    "yahoo_name": "Vertex Pharmaceuticals Incorporated"
+   },
+   {
+    "ticker": "WMB",
+    "yahoo_series": "WMB",
+    "start": "1996-01-02",
+    "end": "",
+    "n_abs_ret_over_40pct": 4,
+    "n_nominal_close_below_1": 2,
+    "yahoo_name": "The Williams Companies, Inc."
+   }
+  ]
+ },
  "rename_tables": {
   "us_market_data": {
    "BHGE": "BKR",
@@ -527,7 +1083,10 @@
    "LB": "BBWI",
    "NLOK": "GEN"
   },
-  "extra": {},
+  "extra": {
+   "BK": "BNY",
+   "MMC": "MRSH"
+  },
   "split_before": {
    "IR": [
     "2020-03-03",
@@ -947,16 +1506,6 @@
    "note": "no Yahoo series"
   },
   {
-   "ticker": "BK",
-   "span": [
-    "1996-01-02",
-    "2026-05-21"
-   ],
-   "member_days": 6635,
-   "days_with_close": 0,
-   "note": "no Yahoo series"
-  },
-  {
    "ticker": "BLS",
    "span": [
     "1996-01-02",
@@ -1177,6 +1726,16 @@
    "note": "no Yahoo series"
   },
   {
+   "ticker": "CCU",
+   "span": [
+    "1997-09-02",
+    "2008-07-31"
+   ],
+   "member_days": 2156,
+   "days_with_close": 0,
+   "note": "no Yahoo series"
+  },
+  {
    "ticker": "CDAY",
    "span": [
     "2021-09-20",
@@ -1393,8 +1952,8 @@
     "2012-01-03"
    ],
    "member_days": 3019,
-   "days_with_close": 1279,
-   "note": "the Yahoo series CPWR covers only part of the span"
+   "days_with_close": 0,
+   "note": "no Yahoo series"
   },
   {
    "ticker": "CSRA",
@@ -1767,6 +2326,16 @@
    "note": "no Yahoo series"
   },
   {
+   "ticker": "EP",
+   "span": [
+    "1999-10-26",
+    "2012-05-25"
+   ],
+   "member_days": 3119,
+   "days_with_close": 0,
+   "note": "no Yahoo series"
+  },
+  {
    "ticker": "EQ",
    "span": [
     "2006-05-18",
@@ -2013,8 +2582,8 @@
     "2011-04-04"
    ],
    "member_days": 2341,
-   "days_with_close": 805,
-   "note": "the Yahoo series GENZ covers only part of the span"
+   "days_with_close": 0,
+   "note": "no Yahoo series"
   },
   {
    "ticker": "GGP",
@@ -2403,8 +2972,8 @@
     "2010-12-20"
    ],
    "member_days": 2568,
-   "days_with_close": 662,
-   "note": "the Yahoo series KG covers only part of the span"
+   "days_with_close": 0,
+   "note": "no Yahoo series"
   },
   {
    "ticker": "KMG",
@@ -2717,16 +3286,6 @@
    "note": "no Yahoo series"
   },
   {
-   "ticker": "MMC",
-   "span": [
-    "1996-01-02",
-    "2026-01-14"
-   ],
-   "member_days": 6547,
-   "days_with_close": 0,
-   "note": "no Yahoo series"
-  },
-  {
    "ticker": "MMI",
    "span": [
     "2011-01-04",
@@ -3003,6 +3562,16 @@
     "2008-06-23"
    ],
    "member_days": 2129,
+   "days_with_close": 0,
+   "note": "no Yahoo series"
+  },
+  {
+   "ticker": "PARA",
+   "span": [
+    "2022-02-17",
+    "2025-08-08"
+   ],
+   "member_days": 870,
    "days_with_close": 0,
    "note": "no Yahoo series"
   },
@@ -3463,8 +4032,8 @@
     "2010-08-27"
    ],
    "member_days": 983,
-   "days_with_close": 131,
-   "note": "the Yahoo series SII covers only part of the span"
+   "days_with_close": 0,
+   "note": "no Yahoo series"
   },
   {
    "ticker": "SIVB",
@@ -3583,8 +4152,8 @@
     "2012-10-05"
    ],
    "member_days": 3211,
-   "days_with_close": 11,
-   "note": "the Yahoo series SUN covers only part of the span"
+   "days_with_close": 0,
+   "note": "no Yahoo series"
   },
   {
    "ticker": "SUNEQ",
@@ -3917,6 +4486,16 @@
    "note": "no Yahoo series"
   },
   {
+   "ticker": "WEN",
+   "span": [
+    "1996-01-02",
+    "2008-09-30"
+   ],
+   "member_days": 2198,
+   "days_with_close": 0,
+   "note": "the Yahoo series WEN was dropped by the screen: median daily dollar volume below USD 5 million"
+  },
+  {
    "ticker": "WFM",
    "span": [
     "2006-01-03",
@@ -4047,7 +4626,7 @@
    "note": "no Yahoo series"
   }
  ],
- "members_without_data_count": 351,
+ "members_without_data_count": 353,
  "current_members": {
   "in_file": 503,
   "with_series": 500,
@@ -4059,8 +4638,10 @@
  },
  "negociaveis": {
   "listed": 348,
-  "in_panel": 348,
-  "not_in_panel": [],
+  "in_panel": 347,
+  "not_in_panel": [
+   "WEN"
+  ],
   "mapped": {}
  },
  "other_series": {
@@ -4233,6 +4814,6 @@
  "notes": [
   "a rename is applied only when the old ticker has no Yahoo series and the successor has a close on at least 90% of the old span",
   "Yahoo keeps no series for most delisted companies, so the point-in-time universe still misses them: see members_without_data",
-  "a ticker reused by another company counts only on days when its Yahoo series has a close inside the member span"
+  "the nine series of renames.FOREIGN belong to another security that reused the ticker and are dropped from every panel (CORRECAO.md)"
  ]
 }

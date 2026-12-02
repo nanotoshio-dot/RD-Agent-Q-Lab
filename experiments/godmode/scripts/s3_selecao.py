@@ -48,6 +48,17 @@ if __name__ == '__main__':
                 if k == 'sizing':
                     d['a_without_lots'] = bool(d['gain_base_nolot'] >= 0.10); d['b_without_lots'] = bool(d['win_share_base_nolot'] >= 0.70)
                     ok = ok and d['a_without_lots'] and d['b_without_lots']
+                # CORRECAO.md, addition 4: how close each threshold was (less than 0.02 of Sharpe, or one matched pair)
+                near = []
+                for nm, tag in (('a', 'base'), ('b', 'base')) + ((('a_without_lots', 'base_nolot'), ('b_without_lots', 'base_nolot')) if k == 'sizing' else ()):
+                    if nm.startswith('a'):
+                        if abs(d[f'gain_{tag}'] - 0.10) < 0.02: near.append(dict(test=nm, value=d[f'gain_{tag}'], threshold=0.10, margin=d[f'gain_{tag}'] - 0.10))
+                    else:
+                        wins = int(round(d[f'win_share_{tag}'] * d[f'pairs_{tag}'])); need = int(np.ceil(0.70 * d[f'pairs_{tag}'] - 1e-9))
+                        d[f'pairs_won_{tag}'] = wins; d[f'pairs_needed_{tag}'] = need
+                        if abs(wins - need) <= 1: near.append(dict(test=nm, pairs_won=wins, pairs_needed=need, margin_pairs=wins - need))
+                if abs(d['gain_stress']) < 0.02: near.append(dict(test='c', value=d['gain_stress'], threshold=0.0, margin=d['gain_stress']))
+                d['close_calls'] = near
                 d['qualifies'] = bool(ok); det['levels'][l] = d
                 if ok: qual.append(l)
             chosen[k] = max(qual, key=lambda l: det['marginal_sharpe_base'][l]) if qual else dflt
@@ -78,6 +89,8 @@ if __name__ == '__main__':
         d = dict(i_mdd_ratio=float(abs(g.mdd[r]) / abs(g.mdd['R0'])), ii_sharpe_gap=float(g.sharpe[r] - g.sharpe['R0']),
                  iii_sharpe_gap_after_2008=float(g.sharpe_after_2008[r] - g.sharpe_after_2008['R0']))
         d['i_ok'] = bool(d['i_mdd_ratio'] <= 0.80); d['ii_ok'] = bool(d['ii_sharpe_gap'] >= -0.05); d['iii_ok'] = bool(d['iii_sharpe_gap_after_2008'] >= -0.10)
+        d['close_calls'] = [dict(test=nm, value=d[kk], threshold=th, margin=d[kk] - th) for nm, kk, th in
+                            (('i', 'i_mdd_ratio', 0.80), ('ii', 'ii_sharpe_gap', -0.05), ('iii', 'iii_sharpe_gap_after_2008', -0.10)) if abs(d[kk] - th) < 0.02]
         d['qualifies'] = bool(d['i_ok'] and d['ii_ok'] and d['iii_ok']); reg['levels'][r] = d
         if d['qualifies']: qual.append(r)
     Rstar = max(qual, key=lambda r: g.sharpe[r]) if qual else None
@@ -93,12 +106,16 @@ if __name__ == '__main__':
         d = dict(draw_averaged=gm.to_dict('index'), sharpe_gap=float(gm.sharpe[Rstar] - gm.sharpe['R0']),
                  mdd_R_star=float(gm.mdd[Rstar]), mdd_R0=float(gm.mdd['R0']))
         d['adopts'] = bool(d['sharpe_gap'] >= -0.10 and abs(d['mdd_R_star']) <= abs(d['mdd_R0']))
+        d['close_calls'] = [dict(test='sharpe_gap', value=d['sharpe_gap'], threshold=-0.10, margin=d['sharpe_gap'] + 0.10)] if abs(d['sharpe_gap'] + 0.10) < 0.02 else []
         out['regime_overlay']['ML'] = d
         if d['adopts']: F_ML['regime'] = Rstar
     else:
         out['regime_overlay']['ML'] = 'no R*: P_ML keeps R0'
     C0 = dict(signal='ML', sizing='P5x8', exit='X1', regime='R0')
     out['finalists'] = dict(F_ML=F_ML, F_MOM=F_MOM, C0=C0, F_ML_is_C0=bool(F_ML == C0))
+    out['close_calls_note'] = ('each decision lists as close_calls the thresholds cleared or missed by less than 0.02 of Sharpe or by at most '
+                               'one matched pair (for the drawdown ratio of the regime overlay, by less than 0.02); nothing here changes a rule')
+    out['data'] = 'second run, after CORRECAO.md: the nine foreign series dropped, every member span screened, BK and MMC merged'
     keepc = ['family', 'step', 'signal', 'universe', 'period', 'sizing', 'exit', 'regime', 'cost', 'lot', 'tag', 'draw', 'sharpe', 'cagr', 'mdd',
              'vol', 'trades_year', 'mean_hold_sessions', 'cost_pct_year', 'fin_pct_year', 'mean_positions', 'invested', 'stale_exits',
              'skip_lot_too_small', 'skip_risk_cap', 'skip_margin_cap', 'skip_regime', 'sharpe_after_2008']

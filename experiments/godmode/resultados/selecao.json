@@ -24,31 +24,41 @@
      "levels": {
       "ML_ENS": {
        "pairs_base": 120,
-       "win_share_base": 0.466667,
-       "gain_base": -0.022686,
+       "win_share_base": 0.691667,
+       "gain_base": 0.075628,
        "pairs_stress": 120,
-       "win_share_stress": 0.55,
-       "gain_stress": 0.019875,
+       "win_share_stress": 0.725,
+       "gain_stress": 0.12464,
        "pairs_base_nolot": 120,
-       "win_share_base_nolot": 0.541667,
-       "gain_base_nolot": 0.004115,
+       "win_share_base_nolot": 0.591667,
+       "gain_base_nolot": 0.063904,
        "a_gain_at_least_0.10": false,
        "b_wins_at_least_70pct": false,
        "c_stress_not_below": true,
+       "pairs_won_base": 83,
+       "pairs_needed_base": 84,
+       "close_calls": [
+        {
+         "test": "b",
+         "pairs_won": 83,
+         "pairs_needed": 84,
+         "margin_pairs": -1
+        }
+       ],
        "qualifies": false
       }
      },
      "marginal_sharpe_base": {
-      "ML": 0.698512,
-      "ML_ENS": 0.675826
+      "ML": 0.703483,
+      "ML_ENS": 0.779111
      },
      "marginal_sharpe_stress": {
-      "ML": 0.172029,
-      "ML_ENS": 0.191904
+      "ML": 0.164942,
+      "ML_ENS": 0.289583
      },
      "marginal_sharpe_base_nolot": {
-      "ML": 0.733711,
-      "ML_ENS": 0.737826
+      "ML": 0.722283,
+      "ML_ENS": 0.786187
      },
      "chosen": "ML"
     },
@@ -57,33 +67,38 @@
      "levels": {
       "P10x4": {
        "pairs_base": 120,
-       "win_share_base": 0.758333,
-       "gain_base": 0.112507,
+       "win_share_base": 0.541667,
+       "gain_base": -0.016597,
        "pairs_stress": 120,
-       "win_share_stress": 0.425,
-       "gain_stress": -0.03606,
+       "win_share_stress": 0.183333,
+       "gain_stress": -0.183496,
        "pairs_base_nolot": 120,
-       "win_share_base_nolot": 0.7,
-       "gain_base_nolot": 0.058315,
-       "a_gain_at_least_0.10": true,
-       "b_wins_at_least_70pct": true,
+       "win_share_base_nolot": 0.508333,
+       "gain_base_nolot": -0.003764,
+       "a_gain_at_least_0.10": false,
+       "b_wins_at_least_70pct": false,
        "c_stress_not_below": false,
        "a_without_lots": false,
-       "b_without_lots": true,
+       "b_without_lots": false,
+       "pairs_won_base": 65,
+       "pairs_needed_base": 84,
+       "pairs_won_base_nolot": 61,
+       "pairs_needed_base_nolot": 84,
+       "close_calls": [],
        "qualifies": false
       }
      },
      "marginal_sharpe_base": {
-      "P5x8": 0.630915,
-      "P10x4": 0.743422
+      "P5x8": 0.749596,
+      "P10x4": 0.732999
      },
      "marginal_sharpe_stress": {
-      "P5x8": 0.199996,
-      "P10x4": 0.163937
+      "P5x8": 0.319011,
+      "P10x4": 0.135515
      },
      "marginal_sharpe_base_nolot": {
-      "P5x8": 0.706611,
-      "P10x4": 0.764926
+      "P5x8": 0.756117,
+      "P10x4": 0.752353
      },
      "chosen": "P5x8"
     },
@@ -92,57 +107,63 @@
      "levels": {
       "X2": {
        "pairs_base": 80,
-       "win_share_base": 0.7875,
-       "gain_base": 0.101664,
+       "win_share_base": 0.6,
+       "gain_base": 0.01451,
        "pairs_stress": 80,
-       "win_share_stress": 0.9625,
-       "gain_stress": 0.291429,
+       "win_share_stress": 0.8625,
+       "gain_stress": 0.188337,
        "pairs_base_nolot": 80,
-       "win_share_base_nolot": 0.825,
-       "gain_base_nolot": 0.123134,
-       "a_gain_at_least_0.10": true,
-       "b_wins_at_least_70pct": true,
+       "win_share_base_nolot": 0.625,
+       "gain_base_nolot": 0.041018,
+       "a_gain_at_least_0.10": false,
+       "b_wins_at_least_70pct": false,
        "c_stress_not_below": true,
-       "qualifies": true
+       "pairs_won_base": 48,
+       "pairs_needed_base": 56,
+       "close_calls": [],
+       "qualifies": false
       },
       "X3": {
        "pairs_base": 80,
-       "win_share_base": 0.6875,
-       "gain_base": 0.106733,
+       "win_share_base": 0.85,
+       "gain_base": 0.159323,
        "pairs_stress": 80,
-       "win_share_stress": 0.975,
-       "gain_stress": 0.40737,
+       "win_share_stress": 0.925,
+       "gain_stress": 0.434383,
        "pairs_base_nolot": 80,
-       "win_share_base_nolot": 0.725,
-       "gain_base_nolot": 0.12775,
+       "win_share_base_nolot": 0.825,
+       "gain_base_nolot": 0.158399,
        "a_gain_at_least_0.10": true,
-       "b_wins_at_least_70pct": false,
+       "b_wins_at_least_70pct": true,
        "c_stress_not_below": true,
-       "qualifies": false
+       "pairs_won_base": 68,
+       "pairs_needed_base": 56,
+       "close_calls": [],
+       "qualifies": true
       }
      },
      "marginal_sharpe_base": {
-      "X1": 0.617703,
-      "X2": 0.719367,
-      "X3": 0.724436
+      "X1": 0.683353,
+      "X2": 0.697864,
+      "X3": 0.842676
      },
      "marginal_sharpe_stress": {
-      "X1": -0.050966,
-      "X2": 0.240462,
-      "X3": 0.356404
+      "X1": 0.019689,
+      "X2": 0.208026,
+      "X3": 0.454072
      },
      "marginal_sharpe_base_nolot": {
-      "X1": 0.652141,
-      "X2": 0.775274,
-      "X3": 0.77989
+      "X1": 0.687763,
+      "X2": 0.728781,
+      "X3": 0.846162
      },
-     "chosen": "X2"
+     "chosen": "X3"
     }
    },
    "cell": {
     "signal": "ML",
     "sizing": "P5x8",
-    "exit": "X2"
+    "exit": "X3"
    },
    "cells_draw_averaged": [
     {
@@ -150,324 +171,324 @@
      "sizing": "P10x4",
      "exit": "X1",
      "tag": "base",
-     "sharpe": 0.663565,
-     "cagr": 0.054956,
-     "mdd": -0.147657
+     "sharpe": 0.565559,
+     "cagr": 0.046119,
+     "mdd": -0.12667
     },
     {
      "signal": "ML",
      "sizing": "P10x4",
      "exit": "X1",
      "tag": "base_nolot",
-     "sharpe": 0.666137,
-     "cagr": 0.056101,
-     "mdd": -0.148293
+     "sharpe": 0.609613,
+     "cagr": 0.051232,
+     "mdd": -0.127897
     },
     {
      "signal": "ML",
      "sizing": "P10x4",
      "exit": "X1",
      "tag": "stress",
-     "sharpe": -0.127348,
-     "cagr": -0.014369,
-     "mdd": -0.191358
+     "sharpe": -0.23251,
+     "cagr": -0.023295,
+     "mdd": -0.191486
     },
     {
      "signal": "ML",
      "sizing": "P10x4",
      "exit": "X2",
      "tag": "base",
-     "sharpe": 0.767471,
-     "cagr": 0.064529,
-     "mdd": -0.13811
+     "sharpe": 0.647283,
+     "cagr": 0.053525,
+     "mdd": -0.11752
     },
     {
      "signal": "ML",
      "sizing": "P10x4",
      "exit": "X2",
      "tag": "base_nolot",
-     "sharpe": 0.792078,
-     "cagr": 0.067572,
-     "mdd": -0.133154
+     "sharpe": 0.683801,
+     "cagr": 0.05791,
+     "mdd": -0.119278
     },
     {
      "signal": "ML",
      "sizing": "P10x4",
      "exit": "X2",
      "tag": "stress",
-     "sharpe": 0.165567,
-     "cagr": 0.010619,
-     "mdd": -0.165621
+     "sharpe": 0.02625,
+     "cagr": -0.001378,
+     "mdd": -0.151477
     },
     {
      "signal": "ML",
      "sizing": "P10x4",
      "exit": "X3",
      "tag": "base",
-     "sharpe": 0.788448,
-     "cagr": 0.065045,
-     "mdd": -0.125491
+     "sharpe": 0.763383,
+     "cagr": 0.063802,
+     "mdd": -0.116394
     },
     {
      "signal": "ML",
      "sizing": "P10x4",
      "exit": "X3",
      "tag": "base_nolot",
-     "sharpe": 0.803479,
-     "cagr": 0.067512,
-     "mdd": -0.124835
+     "sharpe": 0.785247,
+     "cagr": 0.066909,
+     "mdd": -0.118472
     },
     {
      "signal": "ML",
      "sizing": "P10x4",
      "exit": "X3",
      "tag": "stress",
-     "sharpe": 0.350913,
-     "cagr": 0.026321,
-     "mdd": -0.143092
+     "sharpe": 0.301219,
+     "cagr": 0.022426,
+     "mdd": -0.138389
     },
     {
      "signal": "ML",
      "sizing": "P5x8",
      "exit": "X1",
      "tag": "base",
-     "sharpe": 0.596361,
-     "cagr": 0.058971,
-     "mdd": -0.171945
+     "sharpe": 0.753109,
+     "cagr": 0.07799,
+     "mdd": -0.142552
     },
     {
      "signal": "ML",
      "sizing": "P5x8",
      "exit": "X1",
      "tag": "base_nolot",
-     "sharpe": 0.658478,
-     "cagr": 0.063586,
-     "mdd": -0.156607
+     "sharpe": 0.771995,
+     "cagr": 0.076977,
+     "mdd": -0.125139
     },
     {
      "signal": "ML",
      "sizing": "P5x8",
      "exit": "X1",
      "tag": "stress",
-     "sharpe": -0.001799,
-     "cagr": -0.005426,
-     "mdd": -0.212175
+     "sharpe": 0.183883,
+     "cagr": 0.01436,
+     "mdd": -0.187188
     },
     {
      "signal": "ML",
      "sizing": "P5x8",
      "exit": "X2",
      "tag": "base",
-     "sharpe": 0.657277,
-     "cagr": 0.066378,
-     "mdd": -0.14141
+     "sharpe": 0.739048,
+     "cagr": 0.075613,
+     "mdd": -0.137925
     },
     {
      "signal": "ML",
      "sizing": "P5x8",
      "exit": "X2",
      "tag": "base_nolot",
-     "sharpe": 0.718485,
-     "cagr": 0.0704,
-     "mdd": -0.134401
+     "sharpe": 0.748402,
+     "cagr": 0.073525,
+     "mdd": -0.12554
     },
     {
      "signal": "ML",
      "sizing": "P5x8",
      "exit": "X2",
      "tag": "stress",
-     "sharpe": 0.249913,
-     "cagr": 0.021261,
-     "mdd": -0.16495
+     "sharpe": 0.294854,
+     "cagr": 0.025986,
+     "mdd": -0.163968
     },
     {
      "signal": "ML",
      "sizing": "P5x8",
      "exit": "X3",
      "tag": "base",
-     "sharpe": 0.717948,
-     "cagr": 0.071337,
-     "mdd": -0.136717
+     "sharpe": 0.752519,
+     "cagr": 0.076628,
+     "mdd": -0.132759
     },
     {
      "signal": "ML",
      "sizing": "P5x8",
      "exit": "X3",
      "tag": "base_nolot",
-     "sharpe": 0.76361,
-     "cagr": 0.073653,
-     "mdd": -0.12233
+     "sharpe": 0.734641,
+     "cagr": 0.071907,
+     "mdd": -0.125329
     },
     {
      "signal": "ML",
      "sizing": "P5x8",
      "exit": "X3",
      "tag": "stress",
-     "sharpe": 0.394928,
-     "cagr": 0.036329,
-     "mdd": -0.145237
+     "sharpe": 0.415959,
+     "cagr": 0.039043,
+     "mdd": -0.149537
     },
     {
      "signal": "ML_ENS",
      "sizing": "P10x4",
      "exit": "X1",
      "tag": "base",
-     "sharpe": 0.707121,
-     "cagr": 0.058732,
-     "mdd": -0.153963
+     "sharpe": 0.713865,
+     "cagr": 0.059471,
+     "mdd": -0.114877
     },
     {
      "signal": "ML_ENS",
      "sizing": "P10x4",
      "exit": "X1",
      "tag": "base_nolot",
-     "sharpe": 0.709916,
-     "cagr": 0.060059,
-     "mdd": -0.153661
+     "sharpe": 0.718154,
+     "cagr": 0.06117,
+     "mdd": -0.109023
     },
     {
      "signal": "ML_ENS",
      "sizing": "P10x4",
      "exit": "X1",
      "tag": "stress",
-     "sharpe": -0.008384,
-     "cagr": -0.004311,
-     "mdd": -0.185327
+     "sharpe": -0.03472,
+     "cagr": -0.006587,
+     "mdd": -0.171262
     },
     {
      "signal": "ML_ENS",
      "sizing": "P10x4",
      "exit": "X2",
      "tag": "base",
-     "sharpe": 0.806906,
-     "cagr": 0.06803,
-     "mdd": -0.138734
+     "sharpe": 0.774357,
+     "cagr": 0.064267,
+     "mdd": -0.113301
     },
     {
      "signal": "ML_ENS",
      "sizing": "P10x4",
      "exit": "X2",
      "tag": "base_nolot",
-     "sharpe": 0.854024,
-     "cagr": 0.073231,
-     "mdd": -0.12815
+     "sharpe": 0.779384,
+     "cagr": 0.066149,
+     "mdd": -0.113743
     },
     {
      "signal": "ML_ENS",
      "sizing": "P10x4",
      "exit": "X2",
      "tag": "stress",
-     "sharpe": 0.271203,
-     "cagr": 0.019729,
-     "mdd": -0.158321
+     "sharpe": 0.222204,
+     "cagr": 0.015344,
+     "mdd": -0.138229
     },
     {
      "signal": "ML_ENS",
      "sizing": "P10x4",
      "exit": "X3",
      "tag": "base",
-     "sharpe": 0.727023,
-     "cagr": 0.059805,
-     "mdd": -0.118231
+     "sharpe": 0.933547,
+     "cagr": 0.078215,
+     "mdd": -0.101252
     },
     {
      "signal": "ML_ENS",
      "sizing": "P10x4",
      "exit": "X3",
      "tag": "base_nolot",
-     "sharpe": 0.763921,
-     "cagr": 0.06421,
-     "mdd": -0.110479
+     "sharpe": 0.937919,
+     "cagr": 0.08081,
+     "mdd": -0.107921
     },
     {
      "signal": "ML_ENS",
      "sizing": "P10x4",
      "exit": "X3",
      "tag": "stress",
-     "sharpe": 0.331668,
-     "cagr": 0.024694,
-     "mdd": -0.130281
+     "sharpe": 0.530645,
+     "cagr": 0.041929,
+     "mdd": -0.116737
     },
     {
      "signal": "ML_ENS",
      "sizing": "P5x8",
      "exit": "X1",
      "tag": "base",
-     "sharpe": 0.503765,
-     "cagr": 0.048956,
-     "mdd": -0.193045
+     "sharpe": 0.70088,
+     "cagr": 0.07203,
+     "mdd": -0.131165
     },
     {
      "signal": "ML_ENS",
      "sizing": "P5x8",
      "exit": "X1",
      "tag": "base_nolot",
-     "sharpe": 0.574032,
-     "cagr": 0.054676,
-     "mdd": -0.170196
+     "sharpe": 0.651289,
+     "cagr": 0.063987,
+     "mdd": -0.112357
     },
     {
      "signal": "ML_ENS",
      "sizing": "P5x8",
      "exit": "X1",
      "tag": "stress",
-     "sharpe": -0.066334,
-     "cagr": -0.012244,
-     "mdd": -0.233201
+     "sharpe": 0.162103,
+     "cagr": 0.011824,
+     "mdd": -0.168647
     },
     {
      "signal": "ML_ENS",
      "sizing": "P5x8",
      "exit": "X2",
      "tag": "base",
-     "sharpe": 0.645814,
-     "cagr": 0.065622,
-     "mdd": -0.14048
+     "sharpe": 0.630766,
+     "cagr": 0.06424,
+     "mdd": -0.159461
     },
     {
      "signal": "ML_ENS",
      "sizing": "P5x8",
      "exit": "X2",
      "tag": "base_nolot",
-     "sharpe": 0.73651,
-     "cagr": 0.07328,
-     "mdd": -0.138183
+     "sharpe": 0.703535,
+     "cagr": 0.070748,
+     "mdd": -0.127022
     },
     {
      "signal": "ML_ENS",
      "sizing": "P5x8",
      "exit": "X2",
      "tag": "stress",
-     "sharpe": 0.275165,
-     "cagr": 0.024094,
-     "mdd": -0.156338
+     "sharpe": 0.288798,
+     "cagr": 0.025687,
+     "mdd": -0.173831
     },
     {
      "signal": "ML_ENS",
      "sizing": "P5x8",
      "exit": "X3",
      "tag": "base",
-     "sharpe": 0.664325,
-     "cagr": 0.065497,
-     "mdd": -0.113298
+     "sharpe": 0.921254,
+     "cagr": 0.096854,
+     "mdd": -0.115479
     },
     {
      "signal": "ML_ENS",
      "sizing": "P5x8",
      "exit": "X3",
      "tag": "base_nolot",
-     "sharpe": 0.788552,
-     "cagr": 0.076312,
-     "mdd": -0.098679
+     "sharpe": 0.92684,
+     "cagr": 0.093674,
+     "mdd": -0.10235
     },
     {
      "signal": "ML_ENS",
      "sizing": "P5x8",
      "exit": "X3",
      "tag": "stress",
-     "sharpe": 0.348105,
-     "cagr": 0.031098,
-     "mdd": -0.121355
+     "sharpe": 0.568465,
+     "cagr": 0.056073,
+     "mdd": -0.128094
     }
    ]
   },
@@ -478,13 +499,13 @@
      "default": "MOM_12_1",
      "levels": {},
      "marginal_sharpe_base": {
-      "MOM_12_1": 0.064537
+      "MOM_12_1": 0.146237
      },
      "marginal_sharpe_stress": {
-      "MOM_12_1": -0.161131
+      "MOM_12_1": -0.083037
      },
      "marginal_sharpe_base_nolot": {
-      "MOM_12_1": 0.047687
+      "MOM_12_1": 0.141639
      },
      "chosen": "MOM_12_1"
     },
@@ -493,33 +514,38 @@
      "levels": {
       "P10x4": {
        "pairs_base": 60,
-       "win_share_base": 0.2,
-       "gain_base": -0.071706,
+       "win_share_base": 0.183333,
+       "gain_base": -0.059973,
        "pairs_stress": 60,
-       "win_share_stress": 0.083333,
-       "gain_stress": -0.121448,
+       "win_share_stress": 0.133333,
+       "gain_stress": -0.096871,
        "pairs_base_nolot": 60,
-       "win_share_base_nolot": 0.466667,
-       "gain_base_nolot": -0.021767,
+       "win_share_base_nolot": 0.2,
+       "gain_base_nolot": -0.062419,
        "a_gain_at_least_0.10": false,
        "b_wins_at_least_70pct": false,
        "c_stress_not_below": false,
        "a_without_lots": false,
        "b_without_lots": false,
+       "pairs_won_base": 11,
+       "pairs_needed_base": 42,
+       "pairs_won_base_nolot": 12,
+       "pairs_needed_base_nolot": 42,
+       "close_calls": [],
        "qualifies": false
       }
      },
      "marginal_sharpe_base": {
-      "P5x8": 0.10039,
-      "P10x4": 0.028685
+      "P5x8": 0.176223,
+      "P10x4": 0.116251
      },
      "marginal_sharpe_stress": {
-      "P5x8": -0.100407,
-      "P10x4": -0.221855
+      "P5x8": -0.034601,
+      "P10x4": -0.131472
      },
      "marginal_sharpe_base_nolot": {
-      "P5x8": 0.05857,
-      "P10x4": 0.036803
+      "P5x8": 0.172848,
+      "P10x4": 0.11043
      },
      "chosen": "P5x8"
     },
@@ -529,48 +555,54 @@
       "X2": {
        "pairs_base": 40,
        "win_share_base": 1.0,
-       "gain_base": 0.234959,
+       "gain_base": 0.21347,
        "pairs_stress": 40,
        "win_share_stress": 1.0,
-       "gain_stress": 0.546499,
+       "gain_stress": 0.523282,
        "pairs_base_nolot": 40,
-       "win_share_base_nolot": 1.0,
-       "gain_base_nolot": 0.252457,
+       "win_share_base_nolot": 0.975,
+       "gain_base_nolot": 0.203191,
        "a_gain_at_least_0.10": true,
        "b_wins_at_least_70pct": true,
        "c_stress_not_below": true,
+       "pairs_won_base": 40,
+       "pairs_needed_base": 28,
+       "close_calls": [],
        "qualifies": true
       },
       "X3": {
        "pairs_base": 40,
-       "win_share_base": 0.95,
-       "gain_base": 0.156864,
+       "win_share_base": 1.0,
+       "gain_base": 0.141096,
        "pairs_stress": 40,
        "win_share_stress": 1.0,
-       "gain_stress": 0.480166,
+       "gain_stress": 0.45457,
        "pairs_base_nolot": 40,
-       "win_share_base_nolot": 0.95,
-       "gain_base_nolot": 0.175835,
+       "win_share_base_nolot": 0.875,
+       "gain_base_nolot": 0.120052,
        "a_gain_at_least_0.10": true,
        "b_wins_at_least_70pct": true,
        "c_stress_not_below": true,
+       "pairs_won_base": 40,
+       "pairs_needed_base": 28,
+       "close_calls": [],
        "qualifies": true
       }
      },
      "marginal_sharpe_base": {
-      "X1": -0.06607,
-      "X2": 0.168889,
-      "X3": 0.090794
+      "X1": 0.028049,
+      "X2": 0.241518,
+      "X3": 0.169145
      },
      "marginal_sharpe_stress": {
-      "X1": -0.503353,
-      "X2": 0.043146,
-      "X3": -0.023187
+      "X1": -0.408988,
+      "X2": 0.114295,
+      "X3": 0.045583
      },
      "marginal_sharpe_base_nolot": {
-      "X1": -0.095078,
-      "X2": 0.15738,
-      "X3": 0.080758
+      "X1": 0.033891,
+      "X2": 0.237083,
+      "X3": 0.153943
      },
      "chosen": "X2"
     }
@@ -586,162 +618,162 @@
      "sizing": "P10x4",
      "exit": "X1",
      "tag": "base",
-     "sharpe": -0.106469,
-     "cagr": -0.01471,
-     "mdd": -0.428872
+     "sharpe": 0.010851,
+     "cagr": -0.003271,
+     "mdd": -0.363712
     },
     {
      "signal": "MOM_12_1",
      "sizing": "P10x4",
      "exit": "X1",
      "tag": "base_nolot",
-     "sharpe": -0.097524,
-     "cagr": -0.014752,
-     "mdd": -0.435018
+     "sharpe": -0.014216,
+     "cagr": -0.006077,
+     "mdd": -0.387326
     },
     {
      "signal": "MOM_12_1",
      "sizing": "P10x4",
      "exit": "X1",
      "tag": "stress",
-     "sharpe": -0.594617,
-     "cagr": -0.058265,
-     "mdd": -0.631882
+     "sharpe": -0.459249,
+     "cagr": -0.044379,
+     "mdd": -0.553347
     },
     {
      "signal": "MOM_12_1",
      "sizing": "P10x4",
      "exit": "X2",
      "tag": "base",
-     "sharpe": 0.1113,
-     "cagr": 0.006218,
-     "mdd": -0.445172
+     "sharpe": 0.18496,
+     "cagr": 0.014346,
+     "mdd": -0.387469
     },
     {
      "signal": "MOM_12_1",
      "sizing": "P10x4",
      "exit": "X2",
      "tag": "base_nolot",
-     "sharpe": 0.136347,
-     "cagr": 0.00917,
-     "mdd": -0.447917
+     "sharpe": 0.194623,
+     "cagr": 0.015938,
+     "mdd": -0.403185
     },
     {
      "signal": "MOM_12_1",
      "sizing": "P10x4",
      "exit": "X2",
      "tag": "stress",
-     "sharpe": -0.027235,
-     "cagr": -0.009306,
-     "mdd": -0.494318
+     "sharpe": 0.04277,
+     "cagr": -0.001323,
+     "mdd": -0.427987
     },
     {
      "signal": "MOM_12_1",
      "sizing": "P10x4",
      "exit": "X3",
      "tag": "base",
-     "sharpe": 0.081223,
-     "cagr": 0.002768,
-     "mdd": -0.457607
+     "sharpe": 0.152941,
+     "cagr": 0.010863,
+     "mdd": -0.41105
     },
     {
      "signal": "MOM_12_1",
      "sizing": "P10x4",
      "exit": "X3",
      "tag": "base_nolot",
-     "sharpe": 0.071586,
-     "cagr": 0.001362,
-     "mdd": -0.48139
+     "sharpe": 0.150882,
+     "cagr": 0.010887,
+     "mdd": -0.431392
     },
     {
      "signal": "MOM_12_1",
      "sizing": "P10x4",
      "exit": "X3",
      "tag": "stress",
-     "sharpe": -0.043714,
-     "cagr": -0.01137,
-     "mdd": -0.490783
+     "sharpe": 0.022063,
+     "cagr": -0.003656,
+     "mdd": -0.440742
     },
     {
      "signal": "MOM_12_1",
      "sizing": "P5x8",
      "exit": "X1",
      "tag": "base",
-     "sharpe": -0.025671,
-     "cagr": -0.010145,
-     "mdd": -0.479746
+     "sharpe": 0.045246,
+     "cagr": -0.001009,
+     "mdd": -0.422314
     },
     {
      "signal": "MOM_12_1",
      "sizing": "P5x8",
      "exit": "X1",
      "tag": "base_nolot",
-     "sharpe": -0.092631,
-     "cagr": -0.017292,
-     "mdd": -0.523447
+     "sharpe": 0.081998,
+     "cagr": 0.003078,
+     "mdd": -0.398627
     },
     {
      "signal": "MOM_12_1",
      "sizing": "P5x8",
      "exit": "X1",
      "tag": "stress",
-     "sharpe": -0.412089,
-     "cagr": -0.054119,
-     "mdd": -0.633218
+     "sharpe": -0.358726,
+     "cagr": -0.043337,
+     "mdd": -0.559771
     },
     {
      "signal": "MOM_12_1",
      "sizing": "P5x8",
      "exit": "X2",
      "tag": "base",
-     "sharpe": 0.226477,
-     "cagr": 0.022265,
-     "mdd": -0.476044
+     "sharpe": 0.298076,
+     "cagr": 0.031426,
+     "mdd": -0.432735
     },
     {
      "signal": "MOM_12_1",
      "sizing": "P5x8",
      "exit": "X2",
      "tag": "base_nolot",
-     "sharpe": 0.178412,
-     "cagr": 0.01541,
-     "mdd": -0.506583
+     "sharpe": 0.279542,
+     "cagr": 0.028918,
+     "mdd": -0.439385
     },
     {
      "signal": "MOM_12_1",
      "sizing": "P5x8",
      "exit": "X2",
      "tag": "stress",
-     "sharpe": 0.113527,
-     "cagr": 0.006118,
-     "mdd": -0.527885
+     "sharpe": 0.185819,
+     "cagr": 0.016036,
+     "mdd": -0.455653
     },
     {
      "signal": "MOM_12_1",
      "sizing": "P5x8",
      "exit": "X3",
      "tag": "base",
-     "sharpe": 0.100365,
-     "cagr": 0.004342,
-     "mdd": -0.535597
+     "sharpe": 0.185348,
+     "cagr": 0.015995,
+     "mdd": -0.484337
     },
     {
      "signal": "MOM_12_1",
      "sizing": "P5x8",
      "exit": "X3",
      "tag": "base_nolot",
-     "sharpe": 0.089929,
-     "cagr": 0.002827,
-     "mdd": -0.542434
+     "sharpe": 0.157005,
+     "cagr": 0.012212,
+     "mdd": -0.495109
     },
     {
      "signal": "MOM_12_1",
      "sizing": "P5x8",
      "exit": "X3",
      "tag": "stress",
-     "sharpe": -0.00266,
-     "cagr": -0.010086,
-     "mdd": -0.576541
+     "sharpe": 0.069103,
+     "cagr": 0.000316,
+     "mdd": -0.514743
     }
    ]
   }
@@ -754,41 +786,43 @@
   },
   "draw_averaged": {
    "R0": {
-    "sharpe": 0.226477,
-    "mdd": -0.476044,
-    "cagr": 0.022265,
-    "sharpe_after_2008": 0.502351
+    "sharpe": 0.298076,
+    "mdd": -0.432735,
+    "cagr": 0.031426,
+    "sharpe_after_2008": 0.572102
    },
    "R1": {
-    "sharpe": 0.343742,
-    "mdd": -0.252306,
-    "cagr": 0.035329,
-    "sharpe_after_2008": 0.386043
+    "sharpe": 0.409379,
+    "mdd": -0.225923,
+    "cagr": 0.042104,
+    "sharpe_after_2008": 0.445311
    },
    "R2": {
-    "sharpe": 0.307118,
-    "mdd": -0.227966,
-    "cagr": 0.027217,
-    "sharpe_after_2008": 0.347568
+    "sharpe": 0.409536,
+    "mdd": -0.178772,
+    "cagr": 0.036722,
+    "sharpe_after_2008": 0.431586
    }
   },
   "levels": {
    "R1": {
-    "i_mdd_ratio": 0.530006,
-    "ii_sharpe_gap": 0.117264,
-    "iii_sharpe_gap_after_2008": -0.116308,
+    "i_mdd_ratio": 0.522082,
+    "ii_sharpe_gap": 0.111303,
+    "iii_sharpe_gap_after_2008": -0.126791,
     "i_ok": true,
     "ii_ok": true,
     "iii_ok": false,
+    "close_calls": [],
     "qualifies": false
    },
    "R2": {
-    "i_mdd_ratio": 0.478875,
-    "ii_sharpe_gap": 0.080641,
-    "iii_sharpe_gap_after_2008": -0.154783,
+    "i_mdd_ratio": 0.413123,
+    "ii_sharpe_gap": 0.11146,
+    "iii_sharpe_gap_after_2008": -0.140516,
     "i_ok": true,
     "ii_ok": true,
     "iii_ok": false,
+    "close_calls": [],
     "qualifies": false
    }
   },
@@ -799,7 +833,7 @@
   "F_ML": {
    "signal": "ML",
    "sizing": "P5x8",
-   "exit": "X2",
+   "exit": "X3",
    "regime": "R0"
   },
   "F_MOM": {
@@ -815,5 +849,7 @@
    "regime": "R0"
   },
   "F_ML_is_C0": false
- }
+ },
+ "close_calls_note": "each decision lists as close_calls the thresholds cleared or missed by less than 0.02 of Sharpe or by at most one matched pair (for the drawdown ratio of the regime overlay, by less than 0.02); nothing here changes a rule",
+ "data": "second run, after CORRECAO.md: the nine foreign series dropped, every member span screened, BK and MMC merged"
 }

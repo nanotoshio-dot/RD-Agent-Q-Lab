@@ -66,20 +66,21 @@ def rows_of(start, end, lag=2):
     return max(0, int(np.searchsorted(d, pd.Timestamp(start))) - lag), int(np.searchsorted(d, pd.Timestamp(end), side='right')) - 1
 
 
-def build_scores(signal, universe, draw, start, end, raw=False, null_k=None):
+def build_scores(signal, universe, draw, start, end, raw=False, null_k=None, null_block=10):
     """(T,N) score array used by the robot, NaN outside the rows the period needs.
     raw: the signal as it is inside the universe (E2). Otherwise daily normal scores inside the universe, plus
     0.06 x Z_draw for draw >= 1. null_k: a random ranking, standard normal scores for the shares of the universe, redrawn
-    every 10 sessions in blocks from the first day of the period, rng default_rng(5000 + k)."""
+    every 10 sessions in blocks from the first day of the period, rng default_rng(5000 + k). null_block: the block length
+    in sessions (10 in the plan; CORRECAO.md adds a null that redraws every N sessions, N the finalist's mean sessions held)."""
     E = ENV; T, N = E['C'].shape; a, b = rows_of(start, end)
     M = E['masks'][universe]
     S = np.full((T, N), np.nan)
     if null_k is not None:
         first = int(np.searchsorted(E['dates'], pd.Timestamp(start)))          # first session of the period
-        nb = (b - first) // 10 + 1
+        nb = (b - first) // null_block + 1
         z = np.random.default_rng(5000 + null_k).standard_normal((nb, N))
         for r in range(a, b + 1):                                              # scores of row r are used on session r+1
-            blk = max(0, (r + 1 - first) // 10)
+            blk = max(0, (r + 1 - first) // null_block)
             S[r] = np.where(M[r], z[min(blk, nb - 1)], np.nan)
         return S
     x = E['signals'][panel_name(signal, draw)].iloc[a:b + 1]
@@ -111,7 +112,7 @@ def run_task(t):
     Returns a list of (row dict, equity Series or None)."""
     E = ENV
     start, end = PERIODS[t['period']] if isinstance(t['period'], str) else t['period']
-    S = build_scores(t['signal'], t['universe'], t.get('draw', 0), start, end, t.get('raw', False), t.get('null_k'))
+    S = build_scores(t['signal'], t['universe'], t.get('draw', 0), start, end, t.get('raw', False), t.get('null_k'), t.get('null_block', 10))
     pre = SIM.prep(S)
     out = []
     for r in t['runs']:
@@ -121,6 +122,7 @@ def run_task(t):
                                   regime=E['regimes'][reg].values if reg else None, rf=E['rf'], pre=pre,
                                   buyable=E['buyable'] if r.get('buyable') else None)
         row = dict(signal=t['signal'], universe=t['universe'], draw=t.get('draw', 0), null_k=t.get('null_k'),
+                   null_block=t.get('null_block', 10) if t.get('null_k') is not None else None,
                    period=t['period'] if isinstance(t['period'], str) else f'{start}..{end}',
                    sizing=r.get('sizing'), exit=r.get('exit'), regime=r['regime'], cost=r.get('cost'), scenario=r.get('scenario', 'A'),
                    lot=r['rules'].get('lot_step'), tag=r.get('tag', ''))

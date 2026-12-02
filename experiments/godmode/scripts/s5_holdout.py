@@ -69,6 +69,24 @@ if __name__ == '__main__':
                           runs=[run_spec(c['sizing'], c['exit'], c['regime'], tag=key(c)) for c in cfgs.values() if key(c) in main_keys]))
     rows, kept = run_tasks(tasks, label='holdout')
     rows['cfg'] = rows.tag
+    # ---- C2 (CORRECAO.md, addition 2, information only): a turnover-matched null. 100 random rankings that redraw every N
+    # sessions, N = the configuration's own draw-averaged mean sessions held (rounded, at least 1), same rng seeds
+    names = {key(c): n for n, c in F.items()}
+    mh = rows[(rows.universe == 'PIT') & (rows.signal != 'NULL') & (rows.cost == 'base') & (rows.draw >= 1)].groupby('cfg').mean_hold_sessions.mean()
+    NB = {k: max(1, int(round(mh[k]))) for k in main_keys}
+    t2 = [dict(signal='NULL', universe='PIT', draw=0, null_k=k, null_block=nb, period=H,
+               runs=[run_spec(c['sizing'], c['exit'], c['regime'], tag=key(c)) for c in cfgs.values() if key(c) in main_keys and NB[key(c)] == nb])
+          for nb in sorted(set(NB.values())) for k in range(100)]
+    rows2, _ = run_tasks(t2, label='turnover-matched null'); rows2['cfg'] = rows2.tag
+    rows['null_kind'] = np.where(rows.signal == 'NULL', 'plan_10_sessions', ''); rows2['null_kind'] = 'matched_to_mean_hold'
+    # ---- CORRECAO.md, addition 1: save what the criteria are computed from
+    mcols = ['sharpe', 'cagr', 'mdd', 'vol', 'trades_year', 'mean_hold_sessions', 'cost_pct_year', 'fin_pct_year', 'mean_positions', 'invested']
+    nn = pd.concat([rows[rows.signal == 'NULL'], rows2], ignore_index=True)
+    nn.assign(config=nn.cfg.map(names))[['config', 'cfg', 'null_kind', 'null_block', 'null_k'] + mcols].sort_values(['config', 'null_kind', 'null_k']) \
+        .to_csv(f'{RES}/nulo_sharpes.csv', index=False, float_format='%.6f')
+    pd_ = rows[rows.signal != 'NULL']
+    pd_.assign(config=pd_.cfg.map(names).fillna('X1 twin'))[['config', 'cfg', 'universe', 'cost', 'draw'] + mcols + ['hit', 'stale_exits', 'final_equity']] \
+        .sort_values(['config', 'cfg', 'universe', 'cost', 'draw']).to_csv(f'{RES}/holdout_por_sorteio.csv', index=False, float_format='%.6f')
     R = {}                                                         # (cfg, cost) -> DataFrame draws x sessions of daily returns
     curves0 = {}; full0 = {}
     for (i, r), e in zip(rows.iterrows(), kept):
@@ -77,7 +95,7 @@ if __name__ == '__main__':
         R.setdefault((r.cfg, r.cost), {})[int(r.draw)] = returns(eq)
         if isinstance(e, dict) and r.cost == 'base': curves0[r.cfg] = eq; full0[r.cfg] = e
     R = {k: pd.DataFrame(v).T.sort_index() for k, v in R.items()}
-    pd.to_pickle(dict(rows=rows, R=R), f'{W}/holdout_runs.pkl')
+    pd.to_pickle(dict(rows=rows, R=R, rows_null_matched=rows2), f'{W}/holdout_runs.pkl')
     pit = rows[(rows.universe == 'PIT') & (rows.signal != 'NULL')]
     neg = rows[rows.universe == 'NEGOCIAVEL']; nul = rows[rows.signal == 'NULL']
 
@@ -129,6 +147,13 @@ if __name__ == '__main__':
         out['null'] = dict(runs=int(len(n)), sharpe_mean=float(n.sharpe.mean()), sharpe_p50=float(n.sharpe.median()), sharpe_p90=float(n.sharpe.quantile(0.90)),
                            cagr_mean=float(n.cagr.mean()), cagr_p90=float(n.cagr.quantile(0.90)), mdd_mean=float(n.mdd.mean()),
                            share_of_null_below=float((n.sharpe < avg(pit, cfg)).mean()))
+        n2 = rows2[rows2.cfg == cfg]
+        out['null_turnover_matched_information_only'] = dict(
+            runs=int(len(n2)), redraw_every_sessions=int(NB[cfg]), sharpe_mean=float(n2.sharpe.mean()), sharpe_p50=float(n2.sharpe.median()),
+            sharpe_p90=float(n2.sharpe.quantile(0.90)), cagr_mean=float(n2.cagr.mean()), mdd_mean=float(n2.mdd.mean()),
+            trades_year=float(n2.trades_year.mean()), mean_hold_sessions=float(n2.mean_hold_sessions.mean()), cost_pct_year=float(n2.cost_pct_year.mean()),
+            share_of_null_below=float((n2.sharpe < avg(pit, cfg)).mean()))
+        out['null'].update(trades_year=float(n.trades_year.mean()), mean_hold_sessions=float(n.mean_hold_sessions.mean()), cost_pct_year=float(n.cost_pct_year.mean()))
         return out
 
     ck = key(F['C0']); out = dict(plan_sha256=hashlib.sha256(open(f'{EXP}/plano.json', 'rb').read()).hexdigest(), period=PERIODS[H], sessions=Th,
@@ -186,4 +211,4 @@ if __name__ == '__main__':
     cv.to_csv(f'{RES}/curvas.csv', float_format='%.6f', index_label='date')
     pd.to_pickle(dict(full0=full0, curves=cv), f'{W}/holdout_draw0.pkl')
     print(json.dumps(jd({k: out[k] for k in ('benchmarks', 'criteria', 'verdicts')}), indent=1))
-    for n in F: print(n, json.dumps(jd(out['runs'][n]['base']['draw_averaged'])), json.dumps(jd(out['runs'][n]['null'])))
+    for n in F: print(n, json.dumps(jd(out['runs'][n]['base']['draw_averaged'])), json.dumps(jd(out['runs'][n]['null'])), json.dumps(jd(out['runs'][n]['null_turnover_matched_information_only'])))

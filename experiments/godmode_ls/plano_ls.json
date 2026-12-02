@@ -1,0 +1,131 @@
+{
+ "name": "godmode_ls_2026-12-02",
+ "question": "Does adding the short side (selling the weakest shares, or selling the index in a downtrend) give a strategy that beats holding the index, in both periods, after this broker's kind of costs?",
+ "written": "2026-12-02, before any long-short or short-index number was computed",
+ "only_a_test": "nothing in the expert or the tools changes because of this test",
+ "base": "the corrected data, universes, signals and simulators of experiments/godmode on branch claude/godmode (commit 2b5684f): CORRECAO.md applied, PIT universe, signals ML (seed 42, reseeded draws), MOM_12_1, regime SMA200_ON",
+
+ "no_selection": "every candidate below is fixed in advance, with parameters taken from earlier choices: the robot's sizing, the exits the corrected selection picked, and the classic 200-day rule. Nothing is tuned here, so both periods serve as out-of-sample checks and a candidate must pass in both",
+
+ "periods": {
+  "P1_MOM_IDX": ["2005-01-03", "2019-12-31"],
+  "P1_ML": ["2016-01-04", "2019-12-31"],
+  "P2": ["2020-01-02", "2026-11-27"],
+  "note": "ML candidates use P1_ML (the ML scores start in 2016); momentum and index candidates use P1_MOM_IDX"
+ },
+
+ "account": {"account_start": 1000, "lot_step_shares": 0.1, "universe": "PIT", "scenario": "A (no locks); scenario C reported for information"},
+
+ "candidates": {
+  "LS_MOM": {
+   "what": "momentum 12-1 long-short: long the best, short the worst, same rules on both sides",
+   "signal": "MOM_12_1",
+   "long_side": "buy from the top 20 of the day's ranking, up to 5 positions, 8% of equity each, 20% stop below entry; sell at the open when the share leaves the top 20 (exit X2: no holding limit)",
+   "short_side": "sell short from the bottom 20, up to 5 positions, 8% of equity each, 20% stop above entry (buy back at the stop, or at the open on a gap above it); buy back at the open when the share leaves the bottom 20; no holding limit",
+   "caps": "max 10 buys or short sales a day in total; risk cap 16% of equity (both sides); margin cap 30% of equity with leverage 5 on the gross notional"
+  },
+  "LS_ML": {
+   "what": "the current robot with a short side: ML ranking, long the best, short the worst",
+   "signal": "ML",
+   "long_side": "the current robot's rules (C0): top 20, up to 5 positions of 8%, 20% stop, sell after 10 calendar days or when off the top 20",
+   "short_side": "the mirror: bottom 20, up to 5 short positions of 8%, 20% stop above entry, buy back after 10 calendar days or when off the bottom 20",
+   "caps": "as LS_MOM"
+  },
+  "IDX_LS": {
+   "what": "the S&P 500 both ways: long when its close is above the 200-session average (SMA200_ON on the previous session), short when it is below",
+   "instrument": "SPY prices, weight +1 or -1 of equity, decided at the close and traded at the next open, rebalance_band 0.05",
+   "lots": "fractional, and also min_units 1 SPY share (one share stands for 0.1 index lot) with account_start 1000"
+  },
+  "HEDGE_MOM": {
+   "what": "the long-only momentum robot of experiments/godmode (F_MOM: MOM_12_1, 5 of 8%, exit X2, no filter), plus a short index position whenever SMA200_ON is false on the previous session",
+   "hedge": "short SPY with a notional equal to the robot's long notional at that open; adjusted at each open while the hedge is on; closed at the open after SMA200_ON turns true again; hedge costs as IDX_LS"
+  }
+ },
+
+ "short_side_mechanics": {
+  "pnl": "on adjusted (total-return) prices, so a short pays the dividends implicitly",
+  "stop": "a high at or above the stop buys back at the stop; an open at or above it buys back at the open; if a session touches both a long-style exit and the stop, the stop comes first",
+  "lots": "shares = floor(target notional / nominal open / lot_step) x lot_step, as for longs; 0 shares skips the name",
+  "no_reshort_same_day": "a share bought back on a session is not shorted again on that session",
+  "missing_bars": "as the long side: closed at the last close after 5 sessions without a bar"
+ },
+
+ "costs": {
+  "share_cfd": {
+   "base": {"round_trip": 0.0015, "long_fin": "rf + 0.03", "short_fin": "the short receives rf - 0.03 a year on its notional (pays 0.03 - rf when rf is lower)", "borrow": 0.005},
+   "stress": {"round_trip": 0.004, "long_fin": "rf + 0.055", "short_fin": "receives rf - 0.055", "borrow": 0.015}
+  },
+  "index_futures_cfd": {
+   "base": {"round_trip": 0.0005, "long_fin": "rf + 0.005", "short_fin": "receives rf - 0.005", "borrow": 0.0},
+   "stress": {"round_trip": 0.0015, "long_fin": "rf + 0.02", "short_fin": "receives rf - 0.02", "borrow": 0.0}
+  },
+  "index_cash_cfd_information_only": {"round_trip": 0.0015, "long_fin": "rf + 0.03", "short_fin": "receives rf - 0.03", "borrow": 0.0},
+  "day_count": "per calendar day / 365, on the notional marked at the previous close, as sim.py does",
+  "note": "levels are assumptions; nothing was measured at the broker"
+ },
+
+ "draws": {
+  "ranking_candidates": "LS_MOM, LS_ML and the momentum part of HEDGE_MOM use the draws of experiments/godmode/plano.json: normal scores inside PIT, + 0.06 x Z_d noise, ML reseeded across ML_s42..ML_s51; draw 0 = no noise; draws 1..20",
+  "index_candidate": "IDX_LS has no ranking and runs once"
+ },
+
+ "benchmarks": {
+  "IDX_FUT": "hold SPY, weight 1, index_futures_cfd base costs (as experiments/godmode)",
+  "T1": "long SPY when SMA200_ON, else flat, index_futures_cfd costs",
+  "F_MOM": "the long-only momentum robot of experiments/godmode",
+  "C0": "the current robot, long only",
+  "NULL": "for LS_MOM and LS_ML: 100 runs with standard normal random scores redrawn every N sessions, N = the candidate's mean sessions held (draws 1..20, rounded), rng numpy.random.default_rng(7000 + k); the same rules and costs, both sides from the same random score"
+ },
+
+ "criteria_for_each_candidate": {
+  "L1": "in BOTH periods, base cost: the draw-averaged Sharpe is above IDX_FUT's Sharpe in the same period",
+  "L2": "in BOTH periods, stress cost: the draw-averaged annual return is above zero",
+  "L3": "in P2: a paired stationary bootstrap of the daily returns (mean block 20 sessions, 5000 resamples, seed 20261202, the same resampled sessions for every run and draw) gives the candidate a higher Sharpe than IDX_FUT in at least 90% of the resamples; between 80% and 90% counts as indicative. Report the same for P1",
+  "L4": "in BOTH periods: the max drawdown (draw-averaged) is smaller in size than IDX_FUT's in the same period",
+  "L5": "for LS_MOM and LS_ML, in BOTH periods: the draw-averaged Sharpe is above the 90th percentile of the candidate's NULL; for IDX_LS and HEDGE_MOM this criterion does not apply",
+  "L6": "in P2, with only the shares in experiments/godmode/dados/negociaveis.txt buyable or shortable (ranks kept on PIT): the draw-averaged Sharpe is still above IDX_FUT's; does not apply to IDX_LS"
+ },
+
+ "verdict": {
+  "PASSA": "all criteria that apply hold (L3 at 90% or more)",
+  "INDICATIVO": "all hold, with L3 between 80% and 90%",
+  "NAO_PASSA": "otherwise, saying which criteria failed",
+  "several_candidates": "four candidates raise the chance that one passes by luck; say so",
+  "replication_rule": "if any candidate gets PASSA or INDICATIVO, do not present it as a result: say in the README that an independent replication must confirm it first"
+ },
+
+ "report": {
+  "for_each_candidate_and_benchmark_and_period": [
+   "annual return, Sharpe, max drawdown, worst calendar year, at base and stress cost",
+   "the 10th and 90th percentile over draws of annual return, Sharpe and max drawdown",
+   "monthly: share of positive months, median month, best and worst month, and the number of months at +10% or more",
+   "for the long-short candidates: the return of the long side and of the short side separately, mean gross and net exposure, trades a year by side, mean sessions held by side, trading cost, financing and borrow paid as % of equity a year, skipped trades by reason",
+   "scenario C (locks unlocked the next session): annual return and max drawdown"
+  ],
+  "information_only": [
+   "IDX_LS under index_cash_cfd costs",
+   "for IDX_LS: the number of long-short switches a year, and the return in the years 2008, 2020 and 2022 against IDX_FUT and T1",
+   "the long-short candidates at the severe cost of experiments/godmode (round trip 0.008, markup 0.065, borrow 0.02)"
+  ]
+ },
+
+ "execution": {
+  "order": [
+   "1. Rebuild the corrected data of experiments/godmode in /tmp/godmode with its scripts (dl.py, build.py with triagem, signals.py) and run its tests; all must pass",
+   "2. Copy sim.py and alloc.py into experiments/godmode_ls/scripts/ and add the short side, with plain-assert tests on hand-made paths: short P&L including a dividend, the short stop intraday and on a gap, the short financing sign with rf above and below the markup, the borrow fee, the bottom-list exit, the no-reshort rule, lots for shorts, negative weights in alloc.py, and the regime hedge of HEDGE_MOM. With the short side switched off, the results must equal the copied long-only simulators to 1e-9 on a random synthetic panel",
+   "3. Commit and push the code and the tests before computing any candidate's result",
+   "4. Run every candidate, benchmark, null, bootstrap and criterion in both periods; write resultados/ls.json, resultados/tabela_ls.csv, resultados/meses_ls.csv and resultados/curvas_ls.csv (daily equity of draw 0 at base cost for every candidate and benchmark in both periods)",
+   "5. Write README.md and push"
+  ],
+  "readme_in_portuguese": [
+   "the question and the method in a few lines",
+   "one table per period: the four candidates and the benchmarks, with annual return, Sharpe, max drawdown and share of positive months",
+   "the criteria L1 to L6 for each candidate and the verdict",
+   "for the long-short candidates, what the short side added or cost on its own",
+   "the monthly view: positive months, typical month and worst month",
+   "what each candidate would need in the expert and in the daily job, as a list; no code is changed",
+   "caveats: survivorship reduced but not removed (the shorts would also miss failed companies, which favours nothing in particular but hides the best short targets); borrow fees and short availability are assumptions; no slippage; the 2020-2026 period was seen before for the long side; the cost levels are assumptions"
+  ],
+  "final_message_in_portuguese": "the verdict of each candidate with its criteria, the two main tables, and the commit hash"
+ }
+}

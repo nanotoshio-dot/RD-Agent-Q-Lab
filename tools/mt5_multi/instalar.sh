@@ -4,8 +4,8 @@
 # com o MetaEditor do proprio terminal. Nao mexe na pasta do projeto nem nos parametros do robo.
 #
 # Uso, em um comando e sem trocar de branch:
-#   cd ~/Projetos/RD-Agent-Q-Lab && git fetch -q origin feat/ea-multimercado &&
-#     git show origin/feat/ea-multimercado:tools/mt5_multi/instalar.sh | bash -s origin/feat/ea-multimercado
+#   cd ~/Projetos/RD-Agent-Q-Lab && git fetch -q origin main &&
+#     git show origin/main:tools/mt5_multi/instalar.sh | bash -s origin/main
 #
 # Para testes: RD_MT5_TERMINAIS aponta outra pasta de terminais; RD_SEM_COMPILAR=1 nao compila.
 #

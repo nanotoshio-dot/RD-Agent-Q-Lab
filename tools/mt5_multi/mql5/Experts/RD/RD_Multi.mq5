@@ -1,15 +1,17 @@
 //+------------------------------------------------------------------+
 //| RD_Multi.mq5                                                     |
-//| Multi-mercado. Le o sinal de cada ativo da lista no fechamento   |
-//| da barra, calcula o lote pelo risco e entra a mercado com stop e |
-//| alvo. Limites de risco somado, margem, grupo, perda do dia e     |
-//| queda desde o topo. Conta real so com permissao propria.         |
+//| Segura o S&P 500 sem alavancagem, a melhor estrategia nos testes,|
+//| com um filtro opcional da media de 200 dias. Com as entradas     |
+//| ligadas, tambem abre posicoes pela regra escolhida (ranking das  |
+//| acoes dos EUA, tendencia ou reversao), com lote pelo risco, stop |
+//| e limites de risco somado, margem, grupo, perda do dia e queda   |
+//| desde o topo. Conta real so com permissao propria.               |
 //| Rode em um unico computador.                                     |
 //+------------------------------------------------------------------+
 #property copyright "RD-Agent-Q-Lab"
-#property version   "1.05"
-#property description "Multi-mercado. Lote pelo risco, stop e alvo 1 para 1, limites de risco somado, margem, grupo, perda do dia e queda do topo."
-#property description "Conta real so com 'Permitir conta REAL' e o numero da conta nos parametros. Regras de entrada em teste: nenhuma vantagem demonstrada."
+#property version   "1.10"
+#property description "Segura o S&P 500 sem alavancagem, a melhor estrategia nos testes. Com as entradas ligadas, abre posicoes pela regra escolhida, com lote pelo risco e stop."
+#property description "Conta real so com 'Permitir conta REAL' e o numero da conta nos parametros. Sem garantia: o indice ja caiu mais de 50% (2008)."
 
 #include <Trade\Trade.mqh>
 
@@ -17,7 +19,7 @@ enum ENUM_RD_REGRA
   {
    RD_REGRA_TENDENCIA = 0, // Tendencia: rompimento a favor das medias (nao passou no teste)
    RD_REGRA_REVERSAO  = 1, // Reversao: RSI curto extremo a favor da media longa (nao passou no teste)
-   RD_REGRA_RANKING   = 2  // Sinais do RD: ranking calibrado das acoes dos EUA
+   RD_REGRA_RANKING   = 2  // Sinais do RD: ranking das acoes dos EUA (perto de 0% ao ano no teste corrigido)
   };
 
 input group "Ordens e conta"
@@ -27,6 +29,16 @@ input long   InpContaReal         = 0;                         // Numero da cont
 input string InpArquivoParar      = "RD\\PARAR_MULTI";         // Se este arquivo (ou RD\PARAR) existir na pasta comum, nao abre nada
 input string InpArquivoDiario     = "RD\\rd_multi_ordens.csv"; // Diario (pasta comum)
 input long   InpMagic             = 7720262;                   // Identificador das posicoes deste robo
+
+input group "Indice: segurar o S&P 500 (a melhor estrategia nos testes)"
+input bool   InpIndice            = true;     // Segurar o indice
+input string InpIdxSimbolo        = "US500";  // Indice: nome comum ou o da corretora (US500 acha SP500, SPX500...)
+input bool   InpIdxFiltro         = false;    // Filtro: so comprado acima da media diaria (cai menos, rende menos)
+input int    InpIdxMediaDias      = 200;      // Media do filtro, em dias
+input double InpIdxExposicao      = 100.0;    // Valor maximo em posicoes, indice e outras: % do patrimonio (100 = sem alavancagem)
+input string InpIdxHoraInicio     = "16:35";  // Ordens do indice a partir desta hora do servidor (abertura dos EUA)
+input string InpIdxHoraFim        = "22:45";  // E ate esta hora do servidor
+input long   InpIdxMagic          = 7720263;  // Identificador das posicoes do indice
 
 input group "Capital e risco"
 input double InpBasePercent       = 80.0;  // Base: % do patrimonio usada no calculo do risco
@@ -43,6 +55,7 @@ input double InpStopAtr           = 2.0;   // Stop: N x ATR
 input double InpAlvoR             = 1.0;   // Alvo: N x a distancia do stop (1 = 1 para 1)
 
 input group "Entrada"
+input bool   InpEntradas          = false; // Abrir posicoes pela regra de entrada (desligado: so o indice; as abertas seguem as regras)
 input ENUM_RD_REGRA   InpRegra    = RD_REGRA_RANKING;   // Regra de entrada
 input ENUM_TIMEFRAMES InpTempo    = PERIOD_D1;          // Tempo grafico dos sinais
 input bool   InpVender            = true;  // Permitir vendas
@@ -139,6 +152,20 @@ datetime g_rk_quando = 0;
 string   g_rk_conteudo = "";
 string   g_rk_erro = "";
 string   g_rk_estado = "";   // por que nao compra agora, para o painel
+
+CTrade   g_trade_idx;        // ordens do indice, com o identificador proprio
+string   g_idx = "";         // nome do indice na corretora; vazio se nao achado
+string   g_idx_estado = "";  // o que o indice esta esperando, para o painel
+bool     g_idx_parado = false;
+bool     g_idx_sinal_ok = false;
+bool     g_idx_comprado = true;
+double   g_idx_media = 0.0;
+double   g_idx_fecho = 0.0;
+double   g_idx_lotes = 0.0;
+double   g_idx_lucro = 0.0;
+double   g_idx_alvo = 0.0;
+int      g_idx_inicio = 0;
+int      g_idx_fim = 0;
 
 //+------------------------------------------------------------------+
 //| Conta                                                            |
@@ -1849,6 +1876,344 @@ void AbrirRanking()
   }
 
 //+------------------------------------------------------------------+
+//| Indice: segura o S&P 500 sem alavancagem, como no teste. Com o   |
+//| filtro, so fica comprado com o fechamento diario acima da media. |
+//| As posicoes tem identificador proprio: as regras acima, o stop   |
+//| obrigatorio e as saidas do ranking nao mexem nelas. Nunca vende  |
+//| por queda: so o filtro vende. As travas impedem compras novas.   |
+//+------------------------------------------------------------------+
+#define IDX_SPREAD_MAX 0.10 // nao envia ordem do indice com spread acima deste % do preco
+
+// "HH:MM" em segundos desde a meia-noite; -1 se invalido
+int SegundosDoDia(const string hora)
+  {
+   string partes[];
+   if(StringSplit(hora, ':', partes) != 2 || StringLen(partes[0]) < 1 || StringLen(partes[1]) != 2)
+      return -1;
+   int h = (int)StringToInteger(partes[0]);
+   int m = (int)StringToInteger(partes[1]);
+   if(h < 0 || h > 23 || m < 0 || m > 59)
+      return -1;
+   return h * 3600 + m * 60;
+  }
+
+bool IdxNoHorario()
+  {
+   MqlDateTime agora;
+   TimeToStruct(TimeTradeServer(), agora);
+   int s = agora.hour * 3600 + agora.min * 60 + agora.sec;
+   return s >= g_idx_inicio && s <= g_idx_fim;
+  }
+
+// valor de 1 lote na moeda da conta
+double ValorLote(const string nome, const double preco)
+  {
+   double tick = SymbolInfoDouble(nome, SYMBOL_TRADE_TICK_SIZE);
+   double valor = SymbolInfoDouble(nome, SYMBOL_TRADE_TICK_VALUE);
+   if(tick <= 0 || valor <= 0 || preco <= 0)
+      return 0.0;
+   return preco / tick * valor;
+  }
+
+// custo de segurar 1 lote comprado por uma noite, na moeda da conta (positivo: paga); false se o modo for outro
+bool CustoNoite(const string nome, const double preco, double &custo)
+  {
+   custo = 0.0;
+   double swap = SymbolInfoDouble(nome, SYMBOL_SWAP_LONG);
+   ENUM_SYMBOL_SWAP_MODE modo = (ENUM_SYMBOL_SWAP_MODE)SymbolInfoInteger(nome, SYMBOL_SWAP_MODE);
+   double tick = SymbolInfoDouble(nome, SYMBOL_TRADE_TICK_SIZE);
+   double valor = SymbolInfoDouble(nome, SYMBOL_TRADE_TICK_VALUE);
+   string moeda = AccountInfoString(ACCOUNT_CURRENCY);
+   if(modo == SYMBOL_SWAP_MODE_DISABLED)
+      return true;
+   if(modo == SYMBOL_SWAP_MODE_POINTS && tick > 0)
+     {
+      custo = -swap * SymbolInfoDouble(nome, SYMBOL_POINT) / tick * valor;
+      return true;
+     }
+   if(modo == SYMBOL_SWAP_MODE_CURRENCY_DEPOSIT ||
+      (modo == SYMBOL_SWAP_MODE_CURRENCY_SYMBOL && SymbolInfoString(nome, SYMBOL_CURRENCY_BASE) == moeda) ||
+      (modo == SYMBOL_SWAP_MODE_CURRENCY_MARGIN && SymbolInfoString(nome, SYMBOL_CURRENCY_MARGIN) == moeda))
+     {
+      custo = -swap;
+      return true;
+     }
+   if(modo == SYMBOL_SWAP_MODE_INTEREST_CURRENT || modo == SYMBOL_SWAP_MODE_INTEREST_OPEN)
+     {
+      custo = -swap / 100.0 / 360.0 * ValorLote(nome, preco);
+      return true;
+     }
+   return false;
+  }
+
+// lotes do indice abertos por este robo e o resultado deles, com o swap
+double IdxLotes(double &lucro)
+  {
+   double lotes = 0.0;
+   lucro = 0.0;
+   for(int i = PositionsTotal() - 1; i >= 0; i--)
+     {
+      if(PositionGetTicket(i) == 0 || PositionGetInteger(POSITION_MAGIC) != InpIdxMagic ||
+         PositionGetString(POSITION_SYMBOL) != g_idx || PositionGetInteger(POSITION_TYPE) != POSITION_TYPE_BUY)
+         continue;
+      lotes += PositionGetDouble(POSITION_VOLUME);
+      lucro += PositionGetDouble(POSITION_PROFIT) + PositionGetDouble(POSITION_SWAP);
+     }
+   return lotes;
+  }
+
+// valor das outras posicoes da conta (deste robo, de outro ou manuais), na moeda da conta
+double ExposicaoOutras()
+  {
+   double soma = 0.0;
+   for(int i = PositionsTotal() - 1; i >= 0; i--)
+     {
+      if(PositionGetTicket(i) == 0)
+         continue;
+      string nome = PositionGetString(POSITION_SYMBOL);
+      if(PositionGetInteger(POSITION_MAGIC) == InpIdxMagic && nome == g_idx)
+         continue;
+      double volume = PositionGetDouble(POSITION_VOLUME);
+      double preco = PositionGetDouble(POSITION_PRICE_CURRENT);
+      soma += volume * ValorLote(nome, preco);
+     }
+   return soma;
+  }
+
+// lotes do indice que cabem no limite, descontadas as outras posicoes; 0 se nem o lote minimo cabe
+double IdxAlvo(const double preco)
+  {
+   double valor = ValorLote(g_idx, preco);
+   double passo = SymbolInfoDouble(g_idx, SYMBOL_VOLUME_STEP);
+   double vmin = SymbolInfoDouble(g_idx, SYMBOL_VOLUME_MIN);
+   double vmax = SymbolInfoDouble(g_idx, SYMBOL_VOLUME_MAX);
+   double livre = AccountInfoDouble(ACCOUNT_EQUITY) * InpIdxExposicao / 100.0 - ExposicaoOutras();
+   if(valor <= 0 || passo <= 0 || vmin <= 0 || livre <= 0)
+      return 0.0;
+   double lotes = MathFloor(livre / valor / passo + 1e-9) * passo;
+   if(vmax > 0)
+      lotes = MathMin(lotes, vmax);
+   double limite = SymbolInfoDouble(g_idx, SYMBOL_VOLUME_LIMIT);
+   if(limite > 0)
+      lotes = MathMin(lotes, limite);
+   lotes = NormalizeDouble(lotes, CasasVolume(passo));
+   if(lotes < vmin - 1e-9)
+      return 0.0;
+   return lotes;
+  }
+
+// filtro desligado: sempre comprado. Ligado: o fechamento do ultimo dia completo acima da media dos ultimos
+// N dias. false sem historico suficiente: o indice nao compra nem vende
+bool IdxSinal(string &motivo)
+  {
+   g_idx_comprado = true;
+   g_idx_media = 0.0;
+   g_idx_fecho = 0.0;
+   motivo = "";
+   if(!InpIdxFiltro)
+      return true;
+   double c[];
+   ArraySetAsSeries(c, true);
+   int n = CopyClose(g_idx, PERIOD_D1, 1, InpIdxMediaDias, c);
+   if(n < InpIdxMediaDias)
+     {
+      motivo = StringFormat("sem historico diario (%d de %d dias)", n < 0 ? 0 : n, InpIdxMediaDias);
+      return false;
+     }
+   double soma = 0.0;
+   for(int k = 0; k < n; k++)
+      soma += c[k];
+   g_idx_media = soma / n;
+   g_idx_fecho = c[0];
+   g_idx_comprado = g_idx_fecho > g_idx_media;
+   return true;
+  }
+
+// o que precisa estar certo para uma ordem do indice; as travas so impedem compras, nunca a venda do filtro
+bool IdxLiberado(const bool compra, string &motivo)
+  {
+   int estado = EstadoConta();
+   motivo = "";
+   if(estado < 0)
+      motivo = "sem conexao";
+   else if(ContaMudou())
+      motivo = "a conta mudou: recoloque o robo";
+   else if(!Hedging())
+      motivo = "somente conta hedging";
+   else if(!Sincronizado())
+      motivo = "aguardando sincronizacao";
+   else if(compra && Travado())
+      motivo = StringFormat("TRAVADO: queda de %.0f%% do topo", InpQuedaMaxPercent);
+   else if(estado == 1 && !RealPermitida())
+      motivo = "conta REAL nao permitida nos parametros";
+   else if(!InpOperar)
+      motivo = "ordens desligadas nos parametros";
+   else if(!Testador() && !TerminalInfoInteger(TERMINAL_TRADE_ALLOWED))
+      motivo = "botao Algo Trading desligado";
+   else if(!MQLInfoInteger(MQL_TRADE_ALLOWED))
+      motivo = "algo trading negado no robo";
+   else if(!AccountInfoInteger(ACCOUNT_TRADE_ALLOWED) || !AccountInfoInteger(ACCOUNT_TRADE_EXPERT))
+      motivo = "conta nao permite robos";
+   else if(Pausado())
+      motivo = "arquivo PARAR presente";
+   else if(compra && PerdaDoDia())
+      motivo = "perda do dia no limite: volta amanha";
+   else if(Recusado())
+      motivo = "3 ordens recusadas hoje";
+   return motivo == "";
+  }
+
+// depois de uma ordem sem confirmacao, nenhuma outra ate o prazo: ela pode ter sido executada
+bool IdxEsperando()
+  {
+   string chave = Chave("IDX_ATE");
+   return GlobalVariableCheck(chave) && TimeLocal() < (datetime)GlobalVariableGet(chave);
+  }
+
+void IdxResultado(const string acao, const double volume, const double preco)
+  {
+   uint codigo = g_trade_idx.ResultRetcode();
+   g_ultimo_codigo = codigo;
+   string detalhe;
+   if(codigo == TRADE_RETCODE_DONE || codigo == TRADE_RETCODE_DONE_PARTIAL || codigo == TRADE_RETCODE_PLACED)
+     {
+      g_recusas = 0;
+      detalhe = "executada";
+     }
+   else if(codigo == TRADE_RETCODE_TIMEOUT)
+     {
+      GlobalVariableSet(Chave("IDX_ATE"), (double)(TimeLocal() + 600));
+      detalhe = "sem confirmacao";
+     }
+   else if(codigo == TRADE_RETCODE_MARKET_CLOSED || codigo == TRADE_RETCODE_CONNECTION || codigo == TRADE_RETCODE_REQUOTE ||
+           codigo == TRADE_RETCODE_PRICE_CHANGED || codigo == TRADE_RETCODE_PRICE_OFF ||
+           codigo == TRADE_RETCODE_TOO_MANY_REQUESTS)
+      detalhe = "nao executada: tenta de novo";
+   else
+     {
+      g_recusas++;
+      g_dia_recusas = Hoje();
+      detalhe = "recusada " + IntegerToString(codigo);
+     }
+   g_idx_estado = (acao == "COMPRAR" ? "compra " : "venda ") + detalhe;
+   Diario(acao, g_idx, "indice", volume, preco, 0.0, 0.0, 0.0, codigo, (InpIdxFiltro ? "filtro: " : "segurar: ") + detalhe);
+  }
+
+void IdxComprar(const double volume, const MqlTick &tick)
+  {
+   double margem = 0.0;
+   if(!OrderCalcMargin(ORDER_TYPE_BUY, g_idx, volume, tick.ask, margem) ||
+      margem > AccountInfoDouble(ACCOUNT_MARGIN_FREE) * 0.9)
+     {
+      g_idx_estado = "margem livre insuficiente";
+      return;
+     }
+   if(!PodeTentar(Chave("IDX"), 60))
+     {
+      g_idx_estado = "aguardando 1 minuto entre ordens";
+      return;
+     }
+   g_trade_idx.SetTypeFillingBySymbol(g_idx);
+   g_trade_idx.Buy(volume, g_idx, 0.0, 0.0, 0.0, InpIdxFiltro ? "RDM indice filtro" : "RDM indice");
+   IdxResultado("COMPRAR", volume, tick.ask);
+  }
+
+// o filtro mandou sair: vende tudo
+void IdxVenderTudo(const MqlTick &tick)
+  {
+   if(!PodeTentar(Chave("IDX"), 60))
+     {
+      g_idx_estado = "aguardando 1 minuto entre ordens";
+      return;
+     }
+   for(int i = PositionsTotal() - 1; i >= 0; i--)
+     {
+      ulong ticket = PositionGetTicket(i);
+      if(ticket == 0 || PositionGetInteger(POSITION_MAGIC) != InpIdxMagic || PositionGetString(POSITION_SYMBOL) != g_idx ||
+         PositionGetInteger(POSITION_TYPE) != POSITION_TYPE_BUY)
+         continue;
+      double volume = PositionGetDouble(POSITION_VOLUME);
+      g_trade_idx.SetTypeFillingBySymbol(g_idx);
+      g_trade_idx.PositionClose(ticket);
+      IdxResultado("FECHAR", volume, tick.bid);
+     }
+  }
+
+// uma vez por ciclo: compra o que falta para o alvo (nunca vende por queda) ou, com o filtro, vende abaixo da media
+void IdxExecutar()
+  {
+   g_idx_parado = false;
+   if(g_idx == "")
+     {
+      g_idx_estado = "nao existe na corretora";
+      g_idx_parado = true;
+      return;
+     }
+   string motivo;
+   g_idx_sinal_ok = IdxSinal(motivo);
+   g_idx_lotes = IdxLotes(g_idx_lucro);
+   MqlTick tick;
+   ZeroMemory(tick);
+   bool cotado = Cotacao(g_idx, tick);
+   double preco = cotado ? tick.ask : SymbolInfoDouble(g_idx, SYMBOL_ASK);
+   g_idx_alvo = (g_idx_sinal_ok && g_idx_comprado && preco > 0) ? IdxAlvo(preco) : 0.0;
+   if(!g_idx_sinal_ok)
+     {
+      g_idx_estado = motivo; // sem historico para a media: nao compra nem vende
+      return;
+     }
+   double passo = SymbolInfoDouble(g_idx, SYMBOL_VOLUME_STEP);
+   bool vender = InpIdxFiltro && !g_idx_comprado && g_idx_lotes > 0;
+   bool comprar = !vender && passo > 0 && g_idx_alvo - g_idx_lotes >= passo - 1e-9;
+   if(!vender && !comprar)
+     {
+      double vmin = SymbolInfoDouble(g_idx, SYMBOL_VOLUME_MIN);
+      bool cabe = AccountInfoDouble(ACCOUNT_EQUITY) * InpIdxExposicao / 100.0 >= vmin * ValorLote(g_idx, preco);
+      if(!g_idx_comprado)
+         g_idx_estado = "abaixo da media: fora do mercado";
+      else if(g_idx_lotes > 0)
+         g_idx_estado = "posicao completa";
+      else if(preco <= 0)
+         g_idx_estado = "sem cotacao";
+      else if(cabe)
+         g_idx_estado = "espera espaco: outras posicoes abertas";
+      else
+         g_idx_estado = "patrimonio nao cobre o lote minimo";
+      return;
+     }
+   if(!IdxLiberado(comprar, motivo))
+     {
+      g_idx_estado = motivo;
+      g_idx_parado = true;
+      return;
+     }
+   if(IdxEsperando())
+     {
+      g_idx_estado = "ordem sem confirmacao: espera 10 min";
+      return;
+     }
+   if(!IdxNoHorario())
+     {
+      g_idx_estado = "fora do horario (" + InpIdxHoraInicio + "-" + InpIdxHoraFim + " servidor)";
+      return;
+     }
+   if(!cotado)
+     {
+      g_idx_estado = "mercado fechado";
+      return;
+     }
+   if((tick.ask - tick.bid) / tick.ask * 100.0 > IDX_SPREAD_MAX)
+     {
+      g_idx_estado = "spread alto: espera";
+      return;
+     }
+   if(vender)
+      IdxVenderTudo(tick);
+   else
+      IdxComprar(NormalizeDouble(g_idx_alvo - g_idx_lotes, CasasVolume(passo)), tick);
+  }
+
+//+------------------------------------------------------------------+
 //| Painel                                                           |
 //+------------------------------------------------------------------+
 void Linha(const int i, const string texto, const color cor)
@@ -1889,28 +2254,87 @@ void Painel()
    bool livre = Liberado(!sombra, motivo, temporario);
    int estado = EstadoConta();
    string conta = Testador() ? "TESTE" : estado == 0 ? "DEMO" : estado == 1 ? "REAL" : "sem conexao";
-   int l = 0;
-   bool ranking = InpRegra == RD_REGRA_RANKING;
-   Linha(l++, "RD MULTI 1.05  |  conta " + conta + "  |  regra " +
-         (ranking ? "sinais do RD" : InpRegra == RD_REGRA_TENDENCIA ? "tendencia" : "reversao"), clrGoldenrod);
-   if(!livre)
-      Linha(l++, "ORDENS PARADAS: " + motivo, clrOrange);
-   else if(sombra)
-      Linha(l++, "SOMBRA: so registra, ordens desligadas", clrSilver);
-   else
-      Linha(l++, "ORDENS: LIGADAS" + (estado == 1 ? " EM CONTA REAL" : "") +
-            (ranking && g_rk_estado != "" ? " (" + g_rk_estado + ")" : ""), estado == 1 ? clrTomato : clrLimeGreen);
+   string moeda = AccountInfoString(ACCOUNT_CURRENCY);
    double patrimonio = AccountInfoDouble(ACCOUNT_EQUITY);
-   double base = patrimonio * InpBasePercent / 100.0;
-   double risco_max = base * InpRiscoPercent / 100.0;
-   Linha(l++, StringFormat("Patrimonio %.2f %s | base %.2f | risco/op %.2f", patrimonio,
-                           AccountInfoString(ACCOUNT_CURRENCY), base, risco_max), clrWhite);
+   bool ranking = InpRegra == RD_REGRA_RANKING;
+   string regra = ranking ? "ranking" : InpRegra == RD_REGRA_TENDENCIA ? "tendencia" : "reversao";
+   int l = 0;
+   Linha(l++, "RD MULTI 1.10  |  conta " + conta + (estado == 1 ? "  |  ATENCAO: CONTA REAL" : ""),
+         estado == 1 ? clrTomato : clrGoldenrod);
+   // o indice
+   if(InpIndice)
+     {
+      string nome_idx = g_idx;
+      if(nome_idx == "")
+         nome_idx = InpIdxSimbolo;
+      string modo = InpIdxFiltro ? "filtro " + IntegerToString(InpIdxMediaDias) + "d" : "segurar";
+      Linha(l++, "INDICE " + nome_idx + " (" + modo + "): " + g_idx_estado,
+            g_idx_parado ? clrOrange : g_idx_lotes > 0 ? clrLimeGreen : clrWhite);
+      if(g_idx != "")
+        {
+         double preco = SymbolInfoDouble(g_idx, SYMBOL_BID);
+         double valor = ValorLote(g_idx, preco);
+         int casas = (int)SymbolInfoInteger(g_idx, SYMBOL_DIGITS);
+         int casas_lote = CasasVolume(SymbolInfoDouble(g_idx, SYMBOL_VOLUME_STEP));
+         double parte = (patrimonio > 0 && valor > 0) ? g_idx_lotes * valor / patrimonio * 100.0 : 0.0;
+         Linha(l++, StringFormat("Posicao %s lote (%.0f%% da conta) | alvo %s | %+.2f %s",
+                                 DoubleToString(g_idx_lotes, casas_lote), parte,
+                                 DoubleToString(g_idx_alvo, casas_lote), g_idx_lucro, moeda),
+               g_idx_lucro >= 0 ? clrLimeGreen : clrTomato);
+         Linha(l++, StringFormat("Preco %s | 1 lote vale %.0f %s", DoubleToString(preco, casas), valor, moeda), clrWhite);
+         if(InpIdxFiltro)
+           {
+            if(g_idx_sinal_ok)
+               Linha(l++, StringFormat("Media %dd %s | fechamento %s | %s", InpIdxMediaDias,
+                                       DoubleToString(g_idx_media, casas), DoubleToString(g_idx_fecho, casas),
+                                       g_idx_comprado ? "COMPRADO" : "FORA"), g_idx_comprado ? clrLimeGreen : clrOrange);
+            else
+               Linha(l++, "Media: aguardando o historico diario", clrSilver);
+           }
+         double custo = 0.0;
+         double lotes = g_idx_lotes > 0 ? g_idx_lotes : g_idx_alvo;
+         if(valor > 0 && CustoNoite(g_idx, preco, custo))
+            Linha(l++, StringFormat("Custo por noite: %.2f %s (%.1f%% ao ano do valor)", custo * lotes, moeda,
+                                    custo * 365.0 / valor * 100.0), clrSilver);
+         else
+            Linha(l++, "Custo por noite: veja o swap na especificacao do ativo", clrSilver);
+         datetime vence = (datetime)SymbolInfoInteger(g_idx, SYMBOL_EXPIRATION_TIME);
+         if(vence > 0)
+            Linha(l++, "Este CFD vence em " + TimeToString(vence, TIME_DATE) + ": confira a rolagem", clrOrange);
+        }
+     }
+   else
+     {
+      double lucro = 0.0;
+      bool ficou = g_idx != "" && IdxLotes(lucro) > 0;
+      Linha(l++, ficou ? "INDICE desligado: a posicao aberta fica, o robo nao mexe" : "INDICE: desligado nos parametros",
+            clrSilver);
+     }
+   // as entradas pela regra
+   if(!InpEntradas)
+      Linha(l++, "Entradas (" + regra + "): desligadas; as abertas seguem as regras", clrSilver);
+   else if(!livre)
+      Linha(l++, "ENTRADAS PARADAS: " + motivo, clrOrange);
+   else if(sombra)
+      Linha(l++, "ENTRADAS: sombra, so registra (" + regra + ")", clrSilver);
+   else
+      Linha(l++, "ENTRADAS: LIGADAS (" + regra + ")" + (ranking && g_rk_estado != "" ? " " + g_rk_estado : ""),
+            clrLimeGreen);
    double margem = patrimonio > 0 ? AccountInfoDouble(ACCOUNT_MARGIN) / patrimonio * 100.0 : 0.0;
-   Linha(l++, StringFormat("Risco aberto %.2f de %.2f | margem %.0f%% de %.0f%%", RiscoAberto(risco_max),
-                           base * InpRiscoTotalPercent / 100.0, margem, InpMargemMaxPercent), clrWhite);
+   if(InpEntradas)
+     {
+      double base = patrimonio * InpBasePercent / 100.0;
+      double risco_max = base * InpRiscoPercent / 100.0;
+      Linha(l++, StringFormat("Patrimonio %.2f %s | base %.2f | risco/op %.2f", patrimonio, moeda, base, risco_max),
+            clrWhite);
+      Linha(l++, StringFormat("Risco aberto %.2f de %.2f | margem %.0f%% de %.0f%%", RiscoAberto(risco_max),
+                              base * InpRiscoTotalPercent / 100.0, margem, InpMargemMaxPercent), clrWhite);
+     }
+   else
+      Linha(l++, StringFormat("Patrimonio %.2f %s | margem usada %.0f%%", patrimonio, moeda, margem), clrWhite);
    Linha(l++, StringFormat("Hoje %+.1f%% (para em -%.0f%%) | topo %+.1f%% (trava -%.0f%%)", ResultadoDiaPercent(),
                            InpPerdaDiaPercent, QuedaPercent(), InpQuedaMaxPercent), clrWhite);
-   if(ranking)
+   if(ranking && (InpEntradas || PosicoesRanking() > 0))
      {
       Linha(l++, StringFormat("Ranking %s (%dd) | posicoes %d/%d | compras hoje %d/%d",
                               g_rk_data == "" ? "-" : g_rk_data, g_rk_data == "" ? 0 : IdadeRanking(),
@@ -1918,7 +2342,7 @@ void Painel()
       if(g_rk_erro != "")
          Linha(l++, "Atencao: " + g_rk_erro, clrOrangeRed);
      }
-   else
+   else if(!ranking && InpEntradas)
      {
       int pendentes = 0, feitos = 0, descartados = 0;
       for(int i = 0; i < g_n; i++)
@@ -1932,25 +2356,29 @@ void Painel()
         }
       Linha(l++, StringFormat("Ativos %d | posicoes %d | sinais: %d esperam, %d feitos, %d fora", g_n,
                               MinhasPosicoes(), pendentes, feitos, descartados), clrWhite);
-     }
-   if(!ranking && g_nao_achados != "")
-     {
-      string resto = "Nao achados: " + g_nao_achados;
-      for(int k = 0; k < 3 && StringLen(resto) > 0; k++)
+      if(g_nao_achados != "")
         {
-         Linha(l++, StringSubstr(resto, 0, 63), clrOrangeRed);
-         resto = StringLen(resto) > 63 ? "  " + StringSubstr(resto, 63) : "";
+         string resto = "Nao achados: " + g_nao_achados;
+         for(int k = 0; k < 3 && StringLen(resto) > 0; k++)
+           {
+            Linha(l++, StringSubstr(resto, 0, 63), clrOrangeRed);
+            resto = StringLen(resto) > 63 ? "  " + StringSubstr(resto, 63) : "";
+           }
         }
      }
    if(g_ultimo_codigo != 0)
       Linha(l++, "Ultima ordem: codigo " + IntegerToString(g_ultimo_codigo) +
             (g_ultimo_codigo == TRADE_RETCODE_DONE ? " (executada)" : ""), clrSilver);
+   // posicoes do robo: as das regras e as do indice
    Linha(l++, StringFormat("%-10s %-6s %8s %12s", "POSICAO", "LADO", "LOTE", "RESULTADO"), clrGoldenrod);
    int posicoes = 0;
    double aberto = 0.0;
    for(int i = PositionsTotal() - 1; i >= 0; i--)
      {
-      if(PositionGetTicket(i) == 0 || PositionGetInteger(POSITION_MAGIC) != InpMagic)
+      if(PositionGetTicket(i) == 0)
+         continue;
+      long magic = PositionGetInteger(POSITION_MAGIC);
+      if(magic != InpMagic && magic != InpIdxMagic)
          continue;
       double resultado = PositionGetDouble(POSITION_PROFIT) + PositionGetDouble(POSITION_SWAP);
       aberto += resultado;
@@ -1964,10 +2392,10 @@ void Painel()
    if(posicoes == 0)
       Linha(l++, "nenhuma posicao aberta", clrGray);
    else
-      Linha(l++, StringFormat("Resultado aberto: %.2f %s%s", aberto, AccountInfoString(ACCOUNT_CURRENCY),
+      Linha(l++, StringFormat("Resultado aberto: %.2f %s%s", aberto, moeda,
                               posicoes > 8 ? StringFormat(" (%d posicoes)", posicoes) : ""),
             aberto >= 0 ? clrLimeGreen : clrTomato);
-   if(ranking)
+   if(ranking && InpEntradas)
      {
       Linha(l++, StringFormat("%-3s %-7s %-12s %s", "POS", "ACAO", "CORRETORA", "SITUACAO"), clrGoldenrod);
       for(int j = 0; j < g_rk_n && j < 10; j++)
@@ -1980,34 +2408,33 @@ void Painel()
         }
       if(g_rk_n == 0)
          Linha(l++, "sem ranking: o Linux grava um novo todo dia as 07:00", clrGray);
-      Linha(l++, "Teste 2020-26: +30%/ano, queda maxima -66%; sem garantia", clrGray);
-      Linha(l++, "Parar: crie Common\\Files\\RD\\PARAR (para os dois robos)", clrGray);
-      for(int i = l; i < g_linhas_painel; i++)
-         ObjectDelete(0, PREFIXO_OBJ + "L" + IntegerToString(i));
-      g_linhas_painel = l;
-      ObjectSetInteger(0, fundo, OBJPROP_YSIZE, 12 + l * 16);
-      ChartRedraw();
-      return;
      }
-   Linha(l++, StringFormat("%-10s %-6s %-6s %s", "SINAL", "LADO", "ESTADO", "MOTIVO"), clrGoldenrod);
-   int mostrados = 0;
-   for(int i = 0; i < g_n && mostrados < 8; i++)
+   else if(!ranking && InpEntradas)
      {
-      if(g_ativos[i].estado == RD_NADA)
-         continue;
-      string lado = g_ativos[i].sinal > 0 ? "compra" : "venda";
-      string situacao = g_ativos[i].estado == RD_PENDENTE ? "espera" :
-                        g_ativos[i].estado == RD_FEITO ? "feito" : "fora";
-      color cor = g_ativos[i].estado == RD_FEITO ? clrLimeGreen :
-                  g_ativos[i].estado == RD_PENDENTE ? clrWhite : clrSilver;
-      Linha(l++, StringFormat("%-10s %-6s %-6s %s", StringSubstr(g_ativos[i].nome, 0, 10), lado, situacao,
-                              g_ativos[i].motivo), cor);
-      mostrados++;
+      Linha(l++, StringFormat("%-10s %-6s %-6s %s", "SINAL", "LADO", "ESTADO", "MOTIVO"), clrGoldenrod);
+      int mostrados = 0;
+      for(int i = 0; i < g_n && mostrados < 8; i++)
+        {
+         if(g_ativos[i].estado == RD_NADA)
+            continue;
+         string lado = g_ativos[i].sinal > 0 ? "compra" : "venda";
+         string situacao = g_ativos[i].estado == RD_PENDENTE ? "espera" :
+                           g_ativos[i].estado == RD_FEITO ? "feito" : "fora";
+         color cor = g_ativos[i].estado == RD_FEITO ? clrLimeGreen :
+                     g_ativos[i].estado == RD_PENDENTE ? clrWhite : clrSilver;
+         Linha(l++, StringFormat("%-10s %-6s %-6s %s", StringSubstr(g_ativos[i].nome, 0, 10), lado, situacao,
+                                 g_ativos[i].motivo), cor);
+         mostrados++;
+        }
+      if(mostrados == 0)
+         Linha(l++, "nenhum sinal nesta barra", clrGray);
      }
-   if(mostrados == 0)
-      Linha(l++, "nenhum sinal nesta barra", clrGray);
-   Linha(l++, "Regras em teste na demo: sem vantagem comprovada", clrGray);
-   Linha(l++, "Parar: crie Common\\Files\\RD\\PARAR (para os dois robos)", clrGray);
+   if(InpIndice)
+      Linha(l++, "Indice sem garantia: ja caiu mais de 50% (2008)", clrGray);
+   if(InpEntradas)
+      Linha(l++, ranking ? "Ranking no teste corrigido: perto de 0% ao ano (2020-26)" :
+            "Regras em teste na demo: sem vantagem comprovada", clrGray);
+   Linha(l++, "Parar: crie Common\\Files\\RD\\PARAR", clrGray);
    for(int i = l; i < g_linhas_painel; i++)
       ObjectDelete(0, PREFIXO_OBJ + "L" + IntegerToString(i));
    g_linhas_painel = l;
@@ -2018,6 +2445,8 @@ void Painel()
 //+------------------------------------------------------------------+
 int OnInit()
   {
+   g_idx_inicio = SegundosDoDia(InpIdxHoraInicio);
+   g_idx_fim = SegundosDoDia(InpIdxHoraFim);
    if(InpBasePercent < 10.0 || InpBasePercent > 100.0 || InpRiscoPercent <= 0.0 || InpRiscoPercent > 5.0 ||
       InpRiscoTotalPercent < InpRiscoPercent || InpRiscoTotalPercent > 50.0 || InpMargemMaxPercent < 1.0 ||
       InpMargemMaxPercent > 90.0 || InpPerdaDiaPercent <= 0.0 || InpPerdaDiaPercent > 50.0 ||
@@ -2031,17 +2460,19 @@ int OnInit()
       InpMaxIdadeSinal < 1 || InpMaxIdadeSinal > 10 || InpRkMaxPosicoes < 1 || InpRkMaxPosicoes > 20 ||
       InpRkMaxComprasDia < 1 || InpRkMaxComprasDia > 50 || InpRkStopPercent < 1.0 || InpRkStopPercent > 50.0 ||
       InpRkDias < 1 || InpRkDias > 60 || InpRkAlvoR < 0.0 || InpRkAlvoR > 10.0 || InpAdotarMagic < 0 ||
-      InpAdotarMagic == InpMagic)
+      InpAdotarMagic == InpMagic || InpIdxMediaDias < 20 || InpIdxMediaDias > 400 || InpIdxExposicao < 10.0 ||
+      InpIdxExposicao > 100.0 || g_idx_inicio < 0 || g_idx_fim <= g_idx_inicio || InpIdxMagic <= 0 ||
+      InpIdxMagic == InpMagic || InpIdxMagic == InpAdotarMagic)
      {
       Alert("RD_Multi: parametro fora do limite.");
       return INIT_PARAMETERS_INCORRECT;
      }
-   if(InpRegra == RD_REGRA_RANKING && Testador())
+   if(InpEntradas && InpRegra == RD_REGRA_RANKING && Testador())
      {
       Alert("RD_Multi: a regra 'Sinais do RD' nao roda no testador: o ranking e um arquivo do dia.");
       return INIT_PARAMETERS_INCORRECT;
      }
-   if(InpUsarObservacao && Testador())
+   if(InpEntradas && InpUsarObservacao && Testador())
      {
       Alert("RD_Multi: no testador use as listas de ativos, nao a Observacao do Mercado.");
       return INIT_PARAMETERS_INCORRECT;
@@ -2071,11 +2502,40 @@ int OnInit()
    g_rk_conteudo = "";
    g_rk_erro = "";
    g_rk_estado = "";
+   g_idx = "";
+   g_idx_estado = "iniciando";
+   g_idx_parado = false;
+   g_idx_sinal_ok = false;
+   g_idx_comprado = true;
+   g_idx_media = 0.0;
+   g_idx_fecho = 0.0;
+   g_idx_lotes = 0.0;
+   g_idx_lucro = 0.0;
+   g_idx_alvo = 0.0;
    g_trade.SetExpertMagicNumber((ulong)InpMagic);
    g_trade.SetDeviationInPoints(50);
+   g_trade_idx.SetExpertMagicNumber((ulong)InpIdxMagic);
+   g_trade_idx.SetDeviationInPoints(50);
+   // o nome do indice na corretora, tambem com ele desligado: o painel mostra uma posicao que ficou
+   CarregarTodos();
+   string pedido = InpIdxSimbolo;
+   StringTrimLeft(pedido);
+   StringTrimRight(pedido);
+   g_idx = AcharNome(pedido);
+   if(g_idx != "")
+     {
+      SymbolSelect(g_idx, true);
+      if(g_idx != pedido)
+         Print("RD MULTI: indice ", pedido, " -> ", g_idx);
+     }
+   else if(InpIndice)
+      Alert("RD_Multi: o indice ", pedido, " nao existe nesta corretora. Confira o nome nos parametros.");
    if(InpRegra == RD_REGRA_RANKING)
-      CarregarRanking(); // as listas de ativos das outras regras nao sao usadas
-   else
+     {
+      if(!Testador())
+         CarregarRanking(); // tambem com as entradas desligadas: as acoes abertas saem quando deixam o ranking
+     }
+   else if(InpEntradas)
      {
       CarregarAtivos();
       if(g_n == 0)
@@ -2099,7 +2559,8 @@ int OnInit()
          Print("RD MULTI: conta REAL; ordens so com 'Permitir conta REAL' ligado e o numero desta conta nos parametros.");
      }
    Painel();
-   Print("RD MULTI iniciado. ", InpOperar ? "Ordens ligadas" : "Modo sombra (ordens desligadas)", " nos parametros.");
+   Print("RD MULTI iniciado. ", InpOperar ? "Ordens ligadas" : "Modo sombra (ordens desligadas)", " nos parametros; indice ",
+         InpIndice ? "ligado" : "desligado", "; entradas ", InpEntradas ? "ligadas." : "desligadas.");
    return INIT_SUCCEEDED;
   }
 
@@ -2109,17 +2570,25 @@ void OnTimer()
    AplicarDestravar();
    if(InpRegra == RD_REGRA_RANKING)
      {
-      CarregarRanking();
-      GarantirStops();
-      FecharRanking();
-      AbrirRanking();
+      if(!Testador())
+        {
+         CarregarRanking();
+         GarantirStops();
+         FecharRanking(); // as acoes abertas saem pelas regras, tambem com as entradas desligadas
+         if(InpEntradas)
+            AbrirRanking();
+        }
      }
    else
      {
-      AtualizarSinais();
+      if(InpEntradas)
+         AtualizarSinais();
       GarantirStops();
-      Abrir();
+      if(InpEntradas)
+         Abrir();
      }
+   if(InpIndice)
+      IdxExecutar();
    if(!Testador() || MQLInfoInteger(MQL_VISUAL_MODE) != 0)
       Painel();
   }

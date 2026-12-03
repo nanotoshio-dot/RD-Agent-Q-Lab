@@ -22,6 +22,8 @@ OBRIGATORIAS = (
 # Prefixo do modelo no LiteLLM -> variável da chave. Sem prefixo conhecido: OpenAI.
 CHAVE_POR_PREFIXO = {"anthropic": "ANTHROPIC_API_KEY", "gemini": "GEMINI_API_KEY", "deepseek": "DEEPSEEK_API_KEY",
                      "azure": "AZURE_API_KEY", "openrouter": "OPENROUTER_API_KEY", "litellm_proxy": "LITELLM_PROXY_API_KEY"}
+# Modelos servidos no próprio computador (Ollama): não pedem chave.
+SEM_CHAVE = ("ollama", "ollama_chat")
 DE_MENTIRA = ("coloque", "dummy", "sk-your", "sk-chat-key", "exemplo", "changeme")
 
 
@@ -54,7 +56,8 @@ def carregar(escolhido=None, processo=None):
     if not arquivo.is_file():
         raise SystemExit(f"Não achei o arquivo de configuração {arquivo}.")
     valores = ler_arquivo_env(arquivo)
-    nomes = set(valores) | set(OBRIGATORIAS) | set(CHAVE_POR_PREFIXO.values()) | {"OPENAI_API_KEY", "OPENAI_API_BASE"}
+    nomes = (set(valores) | set(OBRIGATORIAS) | set(CHAVE_POR_PREFIXO.values())
+             | {"OPENAI_API_KEY", "OPENAI_API_BASE", "OLLAMA_API_BASE", "CHAT_TOKEN_LIMIT"})
     for nome in nomes:
         if processo.get(nome):
             valores[nome] = processo[nome]
@@ -69,6 +72,8 @@ def variaveis_da_chave(valores):
     nomes = []
     for modelo in (valores.get("CHAT_MODEL", ""), valores.get("EMBEDDING_MODEL", "")):
         prefixo = modelo.split("/", 1)[0] if "/" in modelo else ""
+        if prefixo in SEM_CHAVE:
+            continue
         nome = CHAVE_POR_PREFIXO.get(prefixo, "OPENAI_API_KEY")
         if nome not in nomes:
             nomes.append(nome)
@@ -82,6 +87,8 @@ def parece_de_mentira(valor):
 
 def estado_da_chave(valores):
     """(tem chave, frase). Com RDCICLO_CHAVE_NO_PROXY=sim o valor de mentira é aceito: o proxy põe a chave."""
+    if not variaveis_da_chave(valores):
+        return True, "modelo local (Ollama): não precisa de chave"
     pelo_proxy = valores.get("RDCICLO_CHAVE_NO_PROXY", "").strip().lower() in ("sim", "s", "1", "true", "yes")
     faltam = [nome for nome in variaveis_da_chave(valores) if parece_de_mentira(valores.get(nome, ""))]
     if pelo_proxy:

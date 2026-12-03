@@ -13,7 +13,7 @@ O plano da pesquisa está em [`PLANO.md`](PLANO.md) e foi publicado antes de qua
   - Cada ação leva o código que tinha em 2019 (FB, e não META).
 - **A checagem** (`scripts/checar.py`): confere tudo sem chamar modelo.
 - **O lançador** (`scripts/rodar_ciclo.sh`): roda 2 ciclos de ensaio ou os 30 do plano, e recusa o resto.
-- **Os testes:** 28, todos passam.
+- **Os testes:** 29, todos passam.
 
 ## Resultado da checagem (2026-12-03)
 
@@ -38,6 +38,14 @@ Também conferi que o ciclo se monta até a véspera da primeira chamada ao mode
    - **Na nuvem:** peça ao Claude para salvar a chave da OpenAI. Ele abre o formulário seguro do ambiente; a chave não passa pela conversa. Depois copie `config/env.exemplo` para `config/.env` e troque `RDCICLO_CHAVE_NO_PROXY` para `sim`.
    - **No seu computador:** copie `config/env.exemplo` para `config/.env` e ponha a chave nele. O Git ignora esse arquivo.
 2. **O limite de US$ 50** no painel do provedor do modelo. Só você pode pôr.
+
+## Alternativa sem custo: modelo local no Ollama
+
+`config/env.exemplo` traz, comentada, a configuração de um modelo servido pelo Ollama (`qwen2.5-coder:7b-8k` e `nomic-embed-text`). Não rodei nem testei essa opção aqui.
+
+- **Só roda no seu computador**, não em sessão na nuvem.
+- **Não gasta nada com API**, mas em novembro levou cerca de 27 minutos por ciclo antes de a simulação começar, e escreveu fatores com o sinal invertido que o avaliador aceitou.
+- **Um resultado negativo com ele não decide se o método funciona.** Para o teste do plano, a opção recomendada continua sendo o modelo por API.
 
 ## Como começar, em dois passos
 

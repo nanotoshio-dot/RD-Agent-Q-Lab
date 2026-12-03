@@ -29,7 +29,8 @@ SAIDA_CHECAGEM = 6    # a checagem falhou
 SAIDA_TETO = 7        # custo ou tempo acima do teto
 CUSTO = re.compile(r"Accumulated Cost: \$([0-9.]+)")
 # Variáveis da configuração que seguem para o RD-Agent. As RDCICLO_* viram argumentos do lançador.
-PASSAM = ("BACKEND", "CHAT_MODEL", "EMBEDDING_MODEL", "OPENAI_API_KEY", "OPENAI_API_BASE", "MAX_RETRY",
+PASSAM = ("BACKEND", "CHAT_MODEL", "EMBEDDING_MODEL", "OPENAI_API_KEY", "OPENAI_API_BASE", "OLLAMA_API_BASE",
+          "CHAT_TOKEN_LIMIT", "MAX_RETRY",
           "RETRY_WAIT_SECONDS", "FACTOR_CoSTEER_FILE_BASED_EXECUTION_TIMEOUT", "QLIB_QUANT_ACTION_SELECTION",
           *amb.CHAVE_POR_PREFIXO.values())
 

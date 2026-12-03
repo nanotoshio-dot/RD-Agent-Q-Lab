@@ -109,6 +109,24 @@ def test_estado_da_chave():
     assert amb.estado_da_chave(outro)[0] is False and "ANTHROPIC_API_KEY" in amb.estado_da_chave(outro)[1]
 
 
+def test_modelo_local_do_ollama_nao_pede_chave():
+    base = amb.ler_arquivo_env(amb.ENV_EXEMPLO)
+    local = dict(base, CHAT_MODEL="ollama_chat/qwen2.5-coder:7b-8k", EMBEDDING_MODEL="ollama/nomic-embed-text",
+                 OLLAMA_API_BASE="http://localhost:11434")
+    assert amb.variaveis_da_chave(local) == []
+    assert amb.estado_da_chave(local) == (True, "modelo local (Ollama): não precisa de chave")
+    assert amb.lista_de_modelos_responde(local, abrir=None)[0] is True          # não consulta a rede
+    env = ciclo.ambiente_do_filho(local, base={})
+    assert env["OLLAMA_API_BASE"] == "http://localhost:11434" and env["CHAT_MODEL"].startswith("ollama_chat/")
+    misto = dict(local, EMBEDDING_MODEL="text-embedding-3-small")              # embeddings na OpenAI: pede a chave
+    assert amb.estado_da_chave(misto)[0] is False
+    texto = amb.ENV_EXEMPLO.read_text()                                        # a alternativa está no exemplo, comentada
+    for linha in ("# CHAT_MODEL=ollama_chat/qwen2.5-coder:7b-8k", "# EMBEDDING_MODEL=ollama/nomic-embed-text",
+                  "# OLLAMA_API_BASE=http://localhost:11434"):
+        assert linha in texto
+    assert base["CHAT_MODEL"] == "gpt-4o"                                      # e o padrão continua sendo a API
+
+
 def test_exemplo_nao_tem_segredo_e_bate_com_o_plano():
     base = amb.ler_arquivo_env(amb.ENV_EXEMPLO)
     assert amb.variaveis_que_faltam(base) == []

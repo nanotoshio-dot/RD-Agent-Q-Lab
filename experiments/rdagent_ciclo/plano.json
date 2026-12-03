@@ -1,0 +1,62 @@
+{
+ "nome": "rdagent_ciclo_2026-12-03",
+ "escrito": "2026-12-03, antes de montar os dados e antes de qualquer rodada do ciclo",
+ "so_pesquisa": "nada no robô, no ramo main nem na tarefa das 07:00 muda por causa desta pesquisa",
+ "pergunta": "O ciclo de fatores do RD-Agent, com um modelo de linguagem capaz, acha fatores que ganham do ranking atual, de rankings sorteados e de segurar o índice, depois dos custos, em dados que ele nunca viu?",
+ "ciclo": {
+  "tipo": "só fatores (fin_factor); o ciclo de modelos pede placa de vídeo e fica fora",
+  "como_roda": "rdagent.app.market_launcher com QLIB_QUANT_ACTION_SELECTION=factor: o mesmo ciclo de fatores, com o aviso de mercado americano, a poda de fatores e a trava de retorno",
+  "ciclos": 30,
+  "ciclos_de_ensaio": 2,
+  "ciclos_fixados_antes": true,
+  "dados_ate": "2019-12-31",
+  "periodos": {
+   "treino": ["2008-01-01", "2015-12-31"],
+   "validacao": ["2016-01-01", "2017-12-31"],
+   "teste": ["2018-01-01", "2019-12-31"]
+  },
+  "periodos_de_fato": {
+   "treino": ["2008-12-29", "2015-12-31"],
+   "validacao": ["2016-01-01", "2017-12-31"],
+   "teste": ["2018-01-01", "2019-12-30"],
+   "motivo": "os dados de fatores do RD-Agent começam em 2008-12-29 e o lançador recusa data anterior; a simulação precisa do pregão seguinte ao fim do teste e o último dia dos dados é 2019-12-31"
+  },
+  "modelo_de_linguagem": "família OpenAI, como no artigo do RD-Agent; o nome exato fica em config/env.exemplo e no relatório da rodada"
+ },
+ "mercado": {
+  "id": "us-sp500",
+  "universo": "membros do S&P 500 em cada dia (ponto no tempo), sem as nove séries alheias de experiments/godmode",
+  "series_alheias": ["PARA", "BBT", "EP", "CPWR", "GENZ", "KG", "SII", "SUN", "CCU"],
+  "referencia": "SPY com dividendos",
+  "custos": {"compra": 0.001, "venda": 0.001, "minimo_por_ordem_usd": 1, "fonte": "US_COST em rdagent/app/market_launcher.py"},
+  "carteira": {"topk": 50, "n_drop": 5}
+ },
+ "paradas": [
+  "a) depois de 2 ciclos de ensaio: informar custo e tempo medidos por ciclo",
+  "b) depois dos 30 ciclos: auditoria independente do código de cada fator aceito contra a fórmula declarada; os resultados precisam se manter sem os fatores reprovados",
+  "c) depois da conferência em 2020-2026"
+ ],
+ "conferencias_para_depois": {
+  "2020_2026_informativa": {
+   "por_que_so_informativa": "o modelo de linguagem conhece esses anos",
+   "simulador": "experiments/godmode: regras do robô C0, universo de cada dia, custos de CFD",
+   "criterios": {
+    "sharpe_acima_do_c0_em_pelo_menos": 0.10,
+    "sharpe_do_c0": 0.08,
+    "acima_da_fracao_de_rankings_sorteados": 0.90,
+    "retorno_positivo_no_custo_de_estresse": true,
+    "sharpe_acima_do_indice": 0.59
+   }
+  },
+  "decisiva_para_frente": {
+   "dados": "posteriores ao congelamento dos fatores",
+   "marcos_em_meses": [6, 12]
+  }
+ },
+ "orcamento": {
+  "limite_no_provedor_usd": 50,
+  "quem_define": "o usuário, no painel do provedor do modelo de linguagem",
+  "trava_do_lancador": "para no número fixo de ciclos (2 ou 30)"
+ },
+ "nao_muda_depois_de_ver_resultados": ["número de ciclos", "períodos", "universo", "custos", "critérios", "paradas"]
+}

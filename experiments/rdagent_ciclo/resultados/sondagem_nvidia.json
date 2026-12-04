@@ -1,0 +1,112 @@
+{
+ "o_que_e": "sondagem da NVIDIA pela regra fixa do acréscimo de 2026-12-04 à EMENDA_NVIDIA.md; sem teste de rajada",
+ "data": "2026-12-04",
+ "passou": true,
+ "conversa_escolhida": "nvidia/nemotron-3-ultra-550b-a55b",
+ "embeddings_escolhido": "nvidia/nemotron-3.5-embed-1b",
+ "conversa_testados": [
+  {
+   "modelo": "nvidia/nemotron-3-ultra-550b-a55b",
+   "testes": {
+    "a_responde_com_a_chave": true,
+    "b_json_valido_sem_raciocinio_misturado": true,
+    "c_python_compila_e_termina_com_stop": true,
+    "d_codigo_em_ate_120_s": true
+   },
+   "a_responde": {
+    "http": 200,
+    "segundos": 1.1,
+    "cabecalhos_de_limite": {},
+    "finish_reason": "length",
+    "tokens_entrada": 17,
+    "tokens_saida": 16,
+    "letras_na_resposta": 0,
+    "comeco_da_resposta": ""
+   },
+   "b_modo_json": {
+    "http": 200,
+    "segundos": 2.3,
+    "cabecalhos_de_limite": {},
+    "finish_reason": "stop",
+    "tokens_entrada": 53,
+    "tokens_saida": 236,
+    "letras_na_resposta": 614,
+    "comeco_da_resposta": "{\"name\": \"Volume-Weighted Price Momentum (VWPM)\", \"description\": \"Measures the strength of a price trend weighted by trading volume, giving more significance to",
+    "raciocinio_em_campo_separado": true
+   },
+   "c_codigo": {
+    "http": 200,
+    "segundos": 5.1,
+    "cabecalhos_de_limite": {},
+    "finish_reason": "stop",
+    "tokens_entrada": 83,
+    "tokens_saida": 443,
+    "letras_na_resposta": 1044,
+    "comeco_da_resposta": "```python\nimport pandas as pd\nimport numpy as np\n\ndef momentum_20d(df: pd.DataFrame) -> pd.Series:\n    \"\"\"\n    Compute 20-day log momentum per instrument.\n    \n"
+   },
+   "passou": true
+  }
+ ],
+ "embeddings_testados": [
+  {
+   "modelo": "nvidia/nemotron-3.5-embed-1b",
+   "tentativas": [
+    {
+     "parametros": {
+      "input_type": "passage",
+      "truncate": "END"
+     },
+     "http": 200,
+     "segundos": 0.2,
+     "cabecalhos_de_limite": {},
+     "dimensao": 2048
+    }
+   ],
+   "passou": true,
+   "parametros_aceitos": {
+    "input_type": "passage",
+    "truncate": "END"
+   },
+   "dimensao": 2048,
+   "parametros_recusados": []
+  }
+ ],
+ "primeira_sondagem_modelo_retirado": {
+  "modelo_pedido": "openai/gpt-oss-120b",
+  "http": 410,
+  "aviso_da_nvidia": "The model 'openai/gpt-oss-120b' has reached its end of life on 2026-09-03T08:00:00Z and is no longer available.",
+  "modelos_no_catalogo": [
+   "bigcode/starcoder2-15b",
+   "fastino/gliner2-pii",
+   "google/gemma-3-12b-it",
+   "google/gemma-3-4b-it",
+   "minimaxai/minimax-m3.1-flash",
+   "mistralai/mistral-large-4-1t-a52b",
+   "moonshotai/kimi-k3.1-pro",
+   "nvidia/ai-synthetic-video-detector",
+   "nvidia/cosmos-reason2-8b",
+   "nvidia/embed-qa-4",
+   "nvidia/ising-calibration-1.5-31b",
+   "nvidia/llama-3.1-nemoguard-8b-topic-control",
+   "nvidia/llama-3.1-nemotron-safety-guard-8b-v3",
+   "nvidia/llama-3.2-nemoretriever-1b-vlm-embed-v1",
+   "nvidia/llama-3.2-nv-embedqa-1b-v1",
+   "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
+   "nvidia/nemotron-3-ultra-550b-a55b",
+   "nvidia/nemotron-3.5-bolt-e4b",
+   "nvidia/nemotron-3.5-content-safety",
+   "nvidia/nemotron-3.5-embed-1b",
+   "nvidia/nemotron-3.5-embed-8b",
+   "nvidia/nemotron-3.5-lightning-30b-a3b",
+   "nvidia/nemotron-3.5-super-vl-120b-a12b",
+   "nvidia/nv-embedqa-mistral-7b-v2",
+   "nvidia/nvclip",
+   "nvidia/riva-translate-4b-instruct-v2",
+   "poolside/laguna-xs-2.1",
+   "snowflake/arctic-embed-l",
+   "stepfun-ai/step-5-preview",
+   "thinkingmachines/inkling-2-small",
+   "z-ai/glm-5.3-flash"
+  ]
+ }
+}

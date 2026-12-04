@@ -1,0 +1,11 @@
+{
+ "o_que_e": "registro de início da rodada dos 30 ciclos com a NVIDIA (a que decide; EMENDA_NVIDIA.md)",
+ "comecou_utc": "2026-12-04T12:35",
+ "commit_do_codigo": "740ac93",
+ "comando": "RDCICLO_CHAVE_NO_PROXY=sim scripts/rodar_ciclo.sh --ciclos 30 --env config/env.nvidia.exemplo --raiz ~/.rdagent/rdagent_ciclo_nvidia30",
+ "modelo_de_conversa": "nvidia_nim/nvidia/nemotron-3-ultra-550b-a55b",
+ "modelo_de_embeddings": "nvidia/nemotron-3.5-embed-1b",
+ "pasta": "~/.rdagent/rdagent_ciclo_nvidia30 (começa vazia)",
+ "progresso": "resultados/progresso_nvidia_30ciclos.csv",
+ "estado": "em andamento"
+}

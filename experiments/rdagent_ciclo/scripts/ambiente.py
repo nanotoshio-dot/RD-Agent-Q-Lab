@@ -17,27 +17,68 @@ EMBEDDINGS_LOCAIS = "litellm_proxy/rdciclo-hash-1024-v1"
 EMBEDDINGS_NVIDIA = "litellm_proxy/rdciclo-nvidia/"
 
 OBRIGATORIAS = (
-    "BACKEND", "CHAT_MODEL", "EMBEDDING_MODEL", "RDCICLO_PROVEDOR", "RDCICLO_MERCADO",
-    "RDCICLO_TREINO_INICIO", "RDCICLO_TREINO_FIM", "RDCICLO_VALIDACAO_INICIO", "RDCICLO_VALIDACAO_FIM",
-    "RDCICLO_TESTE_INICIO", "RDCICLO_TESTE_FIM", "RDCICLO_CICLOS", "QLIB_QUANT_ACTION_SELECTION",
-    "RDCICLO_AMBIENTE", "RDCICLO_RAIZ", "RDCICLO_TETO_USD", "MAX_RETRY", "RETRY_WAIT_SECONDS",
-    "FACTOR_CoSTEER_FILE_BASED_EXECUTION_TIMEOUT", "RDCICLO_TEMPO_MAXIMO_S",
+    "BACKEND",
+    "CHAT_MODEL",
+    "EMBEDDING_MODEL",
+    "RDCICLO_PROVEDOR",
+    "RDCICLO_MERCADO",
+    "RDCICLO_TREINO_INICIO",
+    "RDCICLO_TREINO_FIM",
+    "RDCICLO_VALIDACAO_INICIO",
+    "RDCICLO_VALIDACAO_FIM",
+    "RDCICLO_TESTE_INICIO",
+    "RDCICLO_TESTE_FIM",
+    "RDCICLO_CICLOS",
+    "QLIB_QUANT_ACTION_SELECTION",
+    "RDCICLO_AMBIENTE",
+    "RDCICLO_RAIZ",
+    "RDCICLO_TETO_USD",
+    "MAX_RETRY",
+    "RETRY_WAIT_SECONDS",
+    "FACTOR_CoSTEER_FILE_BASED_EXECUTION_TIMEOUT",
+    "RDCICLO_TEMPO_MAXIMO_S",
 )
 # Outras variáveis da configuração que seguem para o RD-Agent quando definidas.
-OPCIONAIS = ("OPENAI_API_KEY", "OPENAI_API_BASE", "GROQ_API_BASE", "OLLAMA_API_BASE", "CHAT_TOKEN_LIMIT", "CHAT_STREAM",
-             "RDCICLO_ESPERAS_429", "RDCICLO_ESPERA_MAXIMA_S", "RDCICLO_TETO_TOKENS_MINUTO",
-             "RDCICLO_ESPERA_MAXIMA_DIARIA_S", "NVIDIA_NIM_API_BASE", "RDCICLO_TETO_PEDIDOS_MINUTO",
-             "RDCICLO_TETO_EMBEDDINGS_MINUTO", "RDCICLO_MODO_JSON", "CHAT_MAX_TOKENS",
-             "RDCICLO_JANELA_TOKENS", "RDCICLO_SAIDA_TOKENS", "RDCICLO_EMB_INPUT_TYPE", "RDCICLO_EMB_TRUNCATE",
-             "RDCICLO_ESPERAR_LIMITE_DIARIO")
+OPCIONAIS = (
+    "OPENAI_API_KEY",
+    "OPENAI_API_BASE",
+    "GROQ_API_BASE",
+    "OLLAMA_API_BASE",
+    "CHAT_TOKEN_LIMIT",
+    "CHAT_STREAM",
+    "RDCICLO_ESPERAS_429",
+    "RDCICLO_ESPERA_MAXIMA_S",
+    "RDCICLO_TETO_TOKENS_MINUTO",
+    "RDCICLO_ESPERA_MAXIMA_DIARIA_S",
+    "NVIDIA_NIM_API_BASE",
+    "RDCICLO_TETO_PEDIDOS_MINUTO",
+    "RDCICLO_TETO_EMBEDDINGS_MINUTO",
+    "RDCICLO_MODO_JSON",
+    "CHAT_MAX_TOKENS",
+    "RDCICLO_JANELA_TOKENS",
+    "RDCICLO_SAIDA_TOKENS",
+    "RDCICLO_EMB_INPUT_TYPE",
+    "RDCICLO_EMB_TRUNCATE",
+    "RDCICLO_ESPERAR_LIMITE_DIARIO",
+)
 # Prefixo do modelo no LiteLLM -> variável da chave. Sem prefixo conhecido: OpenAI.
-CHAVE_POR_PREFIXO = {"groq": "GROQ_API_KEY", "nvidia_nim": "NVIDIA_NIM_API_KEY", "anthropic": "ANTHROPIC_API_KEY", "gemini": "GEMINI_API_KEY", "deepseek": "DEEPSEEK_API_KEY",
-                     "azure": "AZURE_API_KEY", "openrouter": "OPENROUTER_API_KEY", "litellm_proxy": "LITELLM_PROXY_API_KEY"}
+CHAVE_POR_PREFIXO = {
+    "groq": "GROQ_API_KEY",
+    "nvidia_nim": "NVIDIA_NIM_API_KEY",
+    "anthropic": "ANTHROPIC_API_KEY",
+    "gemini": "GEMINI_API_KEY",
+    "deepseek": "DEEPSEEK_API_KEY",
+    "azure": "AZURE_API_KEY",
+    "openrouter": "OPENROUTER_API_KEY",
+    "litellm_proxy": "LITELLM_PROXY_API_KEY",
+}
 # Provedores cuja chave se confere com a consulta gratuita à lista de modelos:
 # variável da chave -> (nome, variável do endereço, endereço padrão, prefixo que o LiteLLM põe no nome do modelo).
-LISTA_DE_MODELOS = {"OPENAI_API_KEY": ("OpenAI", "OPENAI_API_BASE", "https://api.openai.com/v1", ""),
-                    "GROQ_API_KEY": ("Groq", "GROQ_API_BASE", "https://api.groq.com/openai/v1", "groq/"),
-                    "NVIDIA_NIM_API_KEY": ("NVIDIA", "NVIDIA_NIM_API_BASE", "https://integrate.api.nvidia.com/v1", "nvidia_nim/")}
+LISTA_DE_MODELOS = {
+    "OPENAI_API_KEY": ("OpenAI", "OPENAI_API_BASE", "https://api.openai.com/v1", ""),
+    "GROQ_API_KEY": ("Groq", "GROQ_API_BASE", "https://api.groq.com/openai/v1", "groq/"),
+    "NVIDIA_NIM_API_KEY": ("NVIDIA", "NVIDIA_NIM_API_BASE", "https://integrate.api.nvidia.com/v1", "nvidia_nim/"),
+}
 # Modelos servidos no próprio computador (Ollama): não pedem chave.
 SEM_CHAVE = ("ollama", "ollama_chat")
 DE_MENTIRA = ("coloque", "dummy", "sk-your", "sk-chat-key", "exemplo", "changeme")
@@ -72,8 +113,9 @@ def carregar(escolhido=None, processo=None):
     if not arquivo.is_file():
         raise SystemExit(f"Não achei o arquivo de configuração {arquivo}.")
     valores = ler_arquivo_env(arquivo)
-    nomes = (set(valores) | set(OBRIGATORIAS) | set(CHAVE_POR_PREFIXO.values())
-             | set(OPCIONAIS) | {"RDCICLO_CHAVE_NO_PROXY"})
+    nomes = (
+        set(valores) | set(OBRIGATORIAS) | set(CHAVE_POR_PREFIXO.values()) | set(OPCIONAIS) | {"RDCICLO_CHAVE_NO_PROXY"}
+    )
     for nome in nomes:
         if processo.get(nome):
             valores[nome] = processo[nome]
@@ -90,7 +132,11 @@ def variaveis_da_chave(valores):
         prefixo = modelo.split("/", 1)[0] if "/" in modelo else ""
         if prefixo in SEM_CHAVE or modelo == EMBEDDINGS_LOCAIS:
             continue
-        nome = "NVIDIA_NIM_API_KEY" if modelo.startswith(EMBEDDINGS_NVIDIA) else CHAVE_POR_PREFIXO.get(prefixo, "OPENAI_API_KEY")
+        nome = (
+            "NVIDIA_NIM_API_KEY"
+            if modelo.startswith(EMBEDDINGS_NVIDIA)
+            else CHAVE_POR_PREFIXO.get(prefixo, "OPENAI_API_KEY")
+        )
         if nome not in nomes:
             nomes.append(nome)
     return nomes
@@ -134,8 +180,10 @@ def rota_dos_embeddings(valores):
     if modelo == EMBEDDINGS_LOCAIS:
         return f"{modelo}: servidor local em 127.0.0.1, ligado pelo lançador (semelhança de escrita, não de sentido)"
     if modelo.startswith(EMBEDDINGS_NVIDIA):
-        return (f"{modelo}: servidor local em 127.0.0.1, ligado pelo lançador, que repassa à NVIDIA "
-                f"({modelo[len(EMBEDDINGS_NVIDIA):]}, input_type=passage, truncate=END, com cache em disco)")
+        return (
+            f"{modelo}: servidor local em 127.0.0.1, ligado pelo lançador, que repassa à NVIDIA "
+            f"({modelo[len(EMBEDDINGS_NVIDIA):]}, input_type=passage, truncate=END, com cache em disco)"
+        )
     return f"{modelo}: pelo provedor do próprio modelo"
 
 
@@ -150,28 +198,37 @@ def lista_de_modelos_responde(valores, abrir=urllib.request.urlopen):
     chave = nomes_das_chaves[0]
     provedor, variavel_base, base_padrao, prefixo = LISTA_DE_MODELOS[chave]
     base = (valores.get(variavel_base) or base_padrao).rstrip("/")
-    pedido = urllib.request.Request(f"{base}/models", headers={"Authorization": f"Bearer {valores.get(chave, '')}",
-                                                                "User-Agent": "rdciclo/1.0"})
+    pedido = urllib.request.Request(
+        f"{base}/models", headers={"Authorization": f"Bearer {valores.get(chave, '')}", "User-Agent": "rdciclo/1.0"}
+    )
     try:
         with abrir(pedido, timeout=30) as resposta:
             nomes = {m.get("id") for m in json.load(resposta).get("data", [])}
     except urllib.error.HTTPError as erro:
-        motivo = f"o provedor ({provedor}) recusou a chave" if erro.code == 401 else f"o provedor ({provedor}) respondeu {erro.code}"
+        motivo = (
+            f"o provedor ({provedor}) recusou a chave"
+            if erro.code == 401
+            else f"o provedor ({provedor}) respondeu {erro.code}"
+        )
         return False, f"falta a chave: {motivo}"
     except Exception as erro:  # noqa: BLE001 - rede fechada, proxy, tempo esgotado
         return False, f"não consegui falar com o provedor do modelo ({type(erro).__name__})"
     pedidos = [m for m in (valores.get("CHAT_MODEL"), valores.get("EMBEDDING_MODEL")) if m and m != EMBEDDINGS_LOCAIS]
-    pedidos = [m[len(EMBEDDINGS_NVIDIA):] if m.startswith(EMBEDDINGS_NVIDIA) else m for m in pedidos]
-    falta = [m for m in pedidos if nomes and (m[len(prefixo):] if prefixo and m.startswith(prefixo) else m) not in nomes]
+    pedidos = [m[len(EMBEDDINGS_NVIDIA) :] if m.startswith(EMBEDDINGS_NVIDIA) else m for m in pedidos]
+    falta = [
+        m for m in pedidos if nomes and (m[len(prefixo) :] if prefixo and m.startswith(prefixo) else m) not in nomes
+    ]
     if falta:
         return False, f"a chave funciona, mas a conta não tem o(s) modelo(s): {', '.join(falta)}"
     return True, f"o provedor ({provedor}) aceitou a chave (consulta gratuita à lista de modelos)"
 
 
 def periodos(valores):
-    return {"treino": [valores["RDCICLO_TREINO_INICIO"], valores["RDCICLO_TREINO_FIM"]],
-            "validacao": [valores["RDCICLO_VALIDACAO_INICIO"], valores["RDCICLO_VALIDACAO_FIM"]],
-            "teste": [valores["RDCICLO_TESTE_INICIO"], valores["RDCICLO_TESTE_FIM"]]}
+    return {
+        "treino": [valores["RDCICLO_TREINO_INICIO"], valores["RDCICLO_TREINO_FIM"]],
+        "validacao": [valores["RDCICLO_VALIDACAO_INICIO"], valores["RDCICLO_VALIDACAO_FIM"]],
+        "teste": [valores["RDCICLO_TESTE_INICIO"], valores["RDCICLO_TESTE_FIM"]],
+    }
 
 
 def plano():

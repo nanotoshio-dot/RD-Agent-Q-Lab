@@ -60,8 +60,11 @@ def classificar(codigo, corpo="", cabecalhos=None):
 
 def so_limites(cabecalhos):
     """Só os cabeçalhos que falam de limite; nada que identifique a conta."""
-    return {k.lower(): v for k, v in dict(cabecalhos or {}).items()
-            if any(p in k.lower() for p in ("ratelimit", "rate-limit", "retry-after"))}
+    return {
+        k.lower(): v
+        for k, v in dict(cabecalhos or {}).items()
+        if any(p in k.lower() for p in ("ratelimit", "rate-limit", "retry-after"))
+    }
 
 
 def escolher_embeddings(respondeu):
@@ -74,9 +77,16 @@ def escolher_embeddings(respondeu):
 
 def pedir(url, chave, corpo, limite_s=180):
     """(código, json ou texto, cabeçalhos, segundos). Não levanta erro para respostas HTTP."""
-    pedido = urllib.request.Request(url, data=json.dumps(corpo).encode(), headers={
-        "Authorization": f"Bearer {chave}", "Content-Type": "application/json", "Accept": "application/json",
-        "User-Agent": "rdciclo/1.0"})
+    pedido = urllib.request.Request(
+        url,
+        data=json.dumps(corpo).encode(),
+        headers={
+            "Authorization": f"Bearer {chave}",
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+            "User-Agent": "rdciclo/1.0",
+        },
+    )
     inicio = time.time()
     try:
         with urllib.request.urlopen(pedido, timeout=limite_s) as resposta:
@@ -92,8 +102,13 @@ def resumo_da_conversa(codigo, dados, cabecalhos, segundos):
     if codigo == 200:
         escolha, uso = dados["choices"][0], dados.get("usage") or {}
         texto = escolha["message"].get("content") or ""
-        r.update(finish_reason=escolha.get("finish_reason"), tokens_entrada=uso.get("prompt_tokens"),
-                 tokens_saida=uso.get("completion_tokens"), letras_na_resposta=len(texto), comeco_da_resposta=texto[:160])
+        r.update(
+            finish_reason=escolha.get("finish_reason"),
+            tokens_entrada=uso.get("prompt_tokens"),
+            tokens_saida=uso.get("completion_tokens"),
+            letras_na_resposta=len(texto),
+            comeco_da_resposta=texto[:160],
+        )
     return r
 
 
@@ -122,7 +137,9 @@ def testar_conversa(base, chave, modelo):
     """Os quatro testes da emenda para um candidato. Devolve o registro, com `passou`."""
     url = f"{base}/chat/completions"
     r = {"modelo": modelo, "testes": {}}
-    codigo, dados, cabecalhos, segundos = pedir(url, chave, {"model": modelo, "messages": [{"role": "user", "content": "ok"}], "max_tokens": 16}, 120)
+    codigo, dados, cabecalhos, segundos = pedir(
+        url, chave, {"model": modelo, "messages": [{"role": "user", "content": "ok"}], "max_tokens": 16}, 120
+    )
     r["a_responde"] = resumo_da_conversa(codigo, dados, cabecalhos, segundos)
     r["testes"]["a_responde_com_a_chave"] = codigo == 200
     if codigo != 200:
@@ -130,28 +147,50 @@ def testar_conversa(base, chave, modelo):
         r["a_responde"]["aviso"] = aviso_do_erro(dados)
         r["passou"] = False
         return r
-    emjson = {"model": modelo, "temperature": 0.5, "response_format": {"type": "json_object"}, "messages": [
-        {"role": "system", "content": "You are a quantitative researcher. Reply in json."},
-        {"role": "user", "content": 'Propose one simple price-volume factor. Reply with a json object with the keys "name", "description" and "formulation".'}]}
+    emjson = {
+        "model": modelo,
+        "temperature": 0.5,
+        "response_format": {"type": "json_object"},
+        "messages": [
+            {"role": "system", "content": "You are a quantitative researcher. Reply in json."},
+            {
+                "role": "user",
+                "content": 'Propose one simple price-volume factor. Reply with a json object with the keys "name", "description" and "formulation".',
+            },
+        ],
+    }
     codigo, dados, cabecalhos, segundos = pedir(url, chave, emjson, 300)
     r["b_modo_json"] = resumo_da_conversa(codigo, dados, cabecalhos, segundos)
     conteudo = dados["choices"][0]["message"].get("content") if codigo == 200 else ""
-    r["b_modo_json"]["raciocinio_em_campo_separado"] = bool(codigo == 200 and any(
-        dados["choices"][0]["message"].get(k) for k in ("reasoning", "reasoning_content")))
+    r["b_modo_json"]["raciocinio_em_campo_separado"] = bool(
+        codigo == 200 and any(dados["choices"][0]["message"].get(k) for k in ("reasoning", "reasoning_content"))
+    )
     if codigo != 200:
         r["b_modo_json"]["aviso"] = aviso_do_erro(dados)
     r["testes"]["b_json_valido_sem_raciocinio_misturado"] = codigo == 200 and json_valido(conteudo)
-    decodigo = {"model": modelo, "temperature": 0.5, "messages": [
-        {"role": "system", "content": "You are a careful quantitative developer. Answer with one Python code block."},
-        {"role": "user", "content": "Write a Python function momentum_20d(df) that takes a pandas DataFrame indexed by (datetime, instrument) "
-                                    "with a $close column and returns the 20-day momentum, log(close_t / close_{t-20}), per instrument."}]}
+    decodigo = {
+        "model": modelo,
+        "temperature": 0.5,
+        "messages": [
+            {
+                "role": "system",
+                "content": "You are a careful quantitative developer. Answer with one Python code block.",
+            },
+            {
+                "role": "user",
+                "content": "Write a Python function momentum_20d(df) that takes a pandas DataFrame indexed by (datetime, instrument) "
+                "with a $close column and returns the 20-day momentum, log(close_t / close_{t-20}), per instrument.",
+            },
+        ],
+    }
     codigo, dados, cabecalhos, segundos = pedir(url, chave, decodigo, 300)
     r["c_codigo"] = resumo_da_conversa(codigo, dados, cabecalhos, segundos)
     conteudo = dados["choices"][0]["message"].get("content") if codigo == 200 else ""
     if codigo != 200:
         r["c_codigo"]["aviso"] = aviso_do_erro(dados)
-    r["testes"]["c_python_compila_e_termina_com_stop"] = (codigo == 200 and python_que_compila(conteudo)
-                                                          and r["c_codigo"].get("finish_reason") == "stop")
+    r["testes"]["c_python_compila_e_termina_com_stop"] = (
+        codigo == 200 and python_que_compila(conteudo) and r["c_codigo"].get("finish_reason") == "stop"
+    )
     r["testes"]["d_codigo_em_ate_120_s"] = codigo == 200 and segundos <= LIMITE_DO_CODIGO_S
     r["passou"] = all(r["testes"].values())
     return r
@@ -168,21 +207,45 @@ def aviso_do_erro(corpo):
 
 def testar_embeddings(base, chave, modelo):
     """2 textos com input_type=passage e truncate=END; se um parâmetro for recusado, tenta sem ele."""
-    comprido = "momentum volatility liquidity factor " * 400            # bem mais de 512 tokens: testa o corte
+    comprido = "momentum volatility liquidity factor " * 400  # bem mais de 512 tokens: testa o corte
     r = {"modelo": modelo, "tentativas": []}
-    for parametros in ({"input_type": "passage", "truncate": "END"}, {"input_type": "passage"}, {"truncate": "END"}, {}):
-        codigo, dados, cabecalhos, segundos = pedir(f"{base}/embeddings", chave, dict(
-            {"model": modelo, "input": ["20-day momentum of the close price", comprido], "encoding_format": "float"}, **parametros))
-        t = {"parametros": parametros, "http": codigo, "segundos": round(segundos, 1), "cabecalhos_de_limite": so_limites(cabecalhos)}
+    for parametros in (
+        {"input_type": "passage", "truncate": "END"},
+        {"input_type": "passage"},
+        {"truncate": "END"},
+        {},
+    ):
+        codigo, dados, cabecalhos, segundos = pedir(
+            f"{base}/embeddings",
+            chave,
+            dict(
+                {
+                    "model": modelo,
+                    "input": ["20-day momentum of the close price", comprido],
+                    "encoding_format": "float",
+                },
+                **parametros,
+            ),
+        )
+        t = {
+            "parametros": parametros,
+            "http": codigo,
+            "segundos": round(segundos, 1),
+            "cabecalhos_de_limite": so_limites(cabecalhos),
+        }
         if codigo == 200 and len(dados.get("data", [])) == 2:
             t["dimensao"] = len(dados["data"][0]["embedding"])
             r["tentativas"].append(t)
-            r.update(passou=True, parametros_aceitos=parametros, dimensao=t["dimensao"],
-                     parametros_recusados=[k for k in ("input_type", "truncate") if k not in parametros])
+            r.update(
+                passou=True,
+                parametros_aceitos=parametros,
+                dimensao=t["dimensao"],
+                parametros_recusados=[k for k in ("input_type", "truncate") if k not in parametros],
+            )
             return r
         t["aviso"] = aviso_do_erro(dados) if isinstance(dados, str) else ""
         r["tentativas"].append(t)
-        if codigo not in (400, 422):                                     # não é recusa de parâmetro: não adianta variar
+        if codigo not in (400, 422):  # não é recusa de parâmetro: não adianta variar
             break
     r["passou"] = False
     return r
@@ -200,7 +263,9 @@ def primeiro_que_passa(candidatos, testar):
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description="Sondagem da NVIDIA: testa os candidatos na ordem da emenda e para no primeiro que passa.")
+    ap = argparse.ArgumentParser(
+        description="Sondagem da NVIDIA: testa os candidatos na ordem da emenda e para no primeiro que passa."
+    )
     ap.add_argument("--env", default=str(ENV_NVIDIA))
     ap.add_argument("--saida", default=str(SAIDA))
     a = ap.parse_args(argv)
@@ -219,15 +284,25 @@ def main(argv=None):
         embeddings, registros_e = primeiro_que_passa(CANDIDATOS, lambda m: testar_embeddings(base, chave, m))
         for r in registros_e:
             print(f"embeddings {r['modelo']}: " + ("PASSOU" if r["passou"] else "não passou"), flush=True)
-    resultado = {"o_que_e": "sondagem da NVIDIA pela regra fixa do acréscimo de 2026-12-04 à EMENDA_NVIDIA.md; sem teste de rajada",
-                 "data": time.strftime("%Y-%m-%d"), "passou": bool(conversa and embeddings),
-                 "conversa_escolhida": conversa, "embeddings_escolhido": embeddings,
-                 "conversa_testados": registros_c, "embeddings_testados": registros_e,
-                 "primeira_sondagem_modelo_retirado": {k: anterior[k] for k in ("modelo_pedido", "http", "aviso_da_nvidia", "modelos_no_catalogo")
-                                                       if k in anterior} or anterior.get("primeira_sondagem_modelo_retirado", {})}
+    resultado = {
+        "o_que_e": "sondagem da NVIDIA pela regra fixa do acréscimo de 2026-12-04 à EMENDA_NVIDIA.md; sem teste de rajada",
+        "data": time.strftime("%Y-%m-%d"),
+        "passou": bool(conversa and embeddings),
+        "conversa_escolhida": conversa,
+        "embeddings_escolhido": embeddings,
+        "conversa_testados": registros_c,
+        "embeddings_testados": registros_e,
+        "primeira_sondagem_modelo_retirado": {
+            k: anterior[k] for k in ("modelo_pedido", "http", "aviso_da_nvidia", "modelos_no_catalogo") if k in anterior
+        }
+        or anterior.get("primeira_sondagem_modelo_retirado", {}),
+    }
     Path(a.saida).parent.mkdir(parents=True, exist_ok=True)
     Path(a.saida).write_text(json.dumps(resultado, ensure_ascii=False, indent=1) + "\n")
-    print(("SONDAGEM PASSOU" if resultado["passou"] else "SONDAGEM NÃO PASSOU") + f": conversa={conversa}, embeddings={embeddings}. Medidas em {a.saida}")
+    print(
+        ("SONDAGEM PASSOU" if resultado["passou"] else "SONDAGEM NÃO PASSOU")
+        + f": conversa={conversa}, embeddings={embeddings}. Medidas em {a.saida}"
+    )
     return 0 if resultado["passou"] else 1
 
 

@@ -1,6 +1,7 @@
 # Testes do corte em 2019-12-31, das passagens pelo índice e das nove séries alheias.
 # Rodar: pytest experiments/rdagent_ciclo/scripts (com o Python do ciclo).
-import os, sys
+import os
+import sys
 from datetime import date
 from pathlib import Path
 
@@ -49,11 +50,11 @@ def test_corte_pega_instrumento_depois_do_corte(tmp_path):
 def test_corte_pega_precos_alem_do_calendario(tmp_path):
     p = provedor_falso(tmp_path / "p")
     n = len(pv.ler_calendario(p))
-    escrever_bin(p / "features" / "t000" / "close.day.bin", 0, [10.0] * (n + 1))      # um dia a mais
+    escrever_bin(p / "features" / "t000" / "close.day.bin", 0, [10.0] * (n + 1))  # um dia a mais
     assert any("passam do fim do calendário" in x for x in pv.problemas_de_corte(p))
     escrever_bin(p / "features" / "t000" / "close.day.bin", 0, [10.0] * n)
     assert pv.problemas_de_corte(p) == []
-    escrever_bin(p / "features" / "t000" / "close.day.bin", 5, [10.0] * n)            # começa depois e passa do fim
+    escrever_bin(p / "features" / "t000" / "close.day.bin", 5, [10.0] * n)  # começa depois e passa do fim
     assert pv.problemas_de_corte(p) != []
 
 
@@ -63,9 +64,10 @@ def test_spans_invalidos_sao_pegos(tmp_path):
         with open(p / "instruments" / "sp500.txt", "a") as f:
             f.write(linha + "\n")
         return pv.problemas_de_spans(p)
+
     assert any("início" in x for x in com_linha("a", "T001\t2019-12-20\t2019-12-10"))
     assert any("sobrepostas" in x for x in com_linha("b", "T001\t2019-12-10\t2019-12-20"))
-    assert any("não é dia do calendário" in x for x in com_linha("c", "T999\t2019-12-07\t2019-12-20"))   # sábado
+    assert any("não é dia do calendário" in x for x in com_linha("c", "T999\t2019-12-07\t2019-12-20"))  # sábado
     assert any("não tem preços" in x for x in com_linha("d", "ZZZZ\t2019-12-10\t2019-12-20"))
     assert any("3 colunas" in x for x in com_linha("e", "T001 2019-12-10 2019-12-20"))
     assert any("data inválida" in x for x in com_linha("f", "T001\t2019-13-10\t2019-12-20"))
@@ -87,11 +89,11 @@ def test_serie_alheia_na_passagem_antiga_e_pega(tmp_path):
     assert any(x.startswith("KG aparece em sp500.txt") for x in pv.problemas_de_alheias(p, membros))
     p2 = provedor_falso(tmp_path / "p2")
     with open(p2 / "instruments" / "all.txt", "a") as f:
-        f.write("SUN\t2019-12-30\t2019-12-31\n")                 # passagem sem fim na fonte
+        f.write("SUN\t2019-12-30\t2019-12-31\n")  # passagem sem fim na fonte
     assert any(x.startswith("SUN aparece em all.txt") for x in pv.problemas_de_alheias(p2, membros))
     p3 = provedor_falso(tmp_path / "p3")
     with open(p3 / "instruments" / "all.txt", "a") as f:
-        f.write("KG\t2019-12-23\t2019-12-31\n")                  # fora da passagem antiga: não é problema
+        f.write("KG\t2019-12-23\t2019-12-31\n")  # fora da passagem antiga: não é problema
     assert pv.problemas_de_alheias(p3, membros) == []
 
 
@@ -122,4 +124,4 @@ def test_real_sem_as_nove_series_alheias():
     todos = {s[0] for s in pv.ler_instrumentos(REAL / "instruments" / "all.txt")}
     assert not (membros | todos) & set(pv.NOVE)
     assert not [n for n in pv.NOVE if (REAL / "features" / n.lower()).exists()]
-    assert "TFC" in membros                                      # a BB&T usa a série da TFC
+    assert "TFC" in membros  # a BB&T usa a série da TFC

@@ -26,16 +26,16 @@ import embeddings_locais as emb  # noqa: E402
 import provedor as pv  # noqa: E402
 from ritmo import Limitador  # noqa: E402
 
-SAIDA_NUMERO = 2      # número de ciclos recusado
-SAIDA_CHAVE = 3       # falta a chave
-SAIDA_PROVEDOR = 4    # provedor ruim
-SAIDA_CONFIG = 5      # configuração incompleta ou fora do plano
-SAIDA_CHECAGEM = 6    # a checagem falhou
-SAIDA_TETO = 7        # custo ou tempo acima do teto
-SAIDA_413 = 8         # um pedido maior que o limite de tokens por minuto do provedor
+SAIDA_NUMERO = 2  # número de ciclos recusado
+SAIDA_CHAVE = 3  # falta a chave
+SAIDA_PROVEDOR = 4  # provedor ruim
+SAIDA_CONFIG = 5  # configuração incompleta ou fora do plano
+SAIDA_CHECAGEM = 6  # a checagem falhou
+SAIDA_TETO = 7  # custo ou tempo acima do teto
+SAIDA_413 = 8  # um pedido maior que o limite de tokens por minuto do provedor
 SAIDA_EMBEDDINGS = 9  # o servidor local de embeddings não respondeu
-MARCA_413 = "RDCICLO_PARADA_413"   # a mesma de backend_groq.py, que não é importado aqui (ele carrega o RD-Agent)
-SAIDA_TPD = 10        # o limite de tokens por dia foi atingido e a espera pedida é longa
+MARCA_413 = "RDCICLO_PARADA_413"  # a mesma de backend_groq.py, que não é importado aqui (ele carrega o RD-Agent)
+SAIDA_TPD = 10  # o limite de tokens por dia foi atingido e a espera pedida é longa
 MARCA_TPD = "RDCICLO_PARADA_DIARIA"
 SAIDA_AUTORIZACAO = 11  # chave recusada ou crédito esgotado (HTTP 401, 402 ou 403)
 MARCA_AUTORIZACAO = "RDCICLO_PARADA_AUTORIZACAO"
@@ -45,18 +45,45 @@ ARQUIVO_CSV = "chamadas.csv"
 NAO_PASSAM = ("USE_LITELLM_PROXY", "LITELLM_EMBEDDING_MODEL", "USE_EMBEDDING_CACHE", "DUMP_EMBEDDING_CACHE")
 CUSTO = re.compile(r"Accumulated Cost: \$([0-9.]+)")
 # Variáveis da configuração que seguem para o RD-Agent. As RDCICLO_* viram argumentos do lançador.
-PASSAM = ("BACKEND", "CHAT_MODEL", "EMBEDDING_MODEL", *amb.OPCIONAIS, "MAX_RETRY",
-          "RETRY_WAIT_SECONDS", "FACTOR_CoSTEER_FILE_BASED_EXECUTION_TIMEOUT", "QLIB_QUANT_ACTION_SELECTION",
-          *amb.CHAVE_POR_PREFIXO.values())
+PASSAM = (
+    "BACKEND",
+    "CHAT_MODEL",
+    "EMBEDDING_MODEL",
+    *amb.OPCIONAIS,
+    "MAX_RETRY",
+    "RETRY_WAIT_SECONDS",
+    "FACTOR_CoSTEER_FILE_BASED_EXECUTION_TIMEOUT",
+    "QLIB_QUANT_ACTION_SELECTION",
+    *amb.CHAVE_POR_PREFIXO.values(),
+)
 
 
 def argumentos_do_lancador(valores, ciclos, provedor, raiz):
-    return ["--market", valores["RDCICLO_MERCADO"], "--provider-uri", str(provedor),
-            "--train-start", valores["RDCICLO_TREINO_INICIO"], "--train-end", valores["RDCICLO_TREINO_FIM"],
-            "--valid-start", valores["RDCICLO_VALIDACAO_INICIO"], "--valid-end", valores["RDCICLO_VALIDACAO_FIM"],
-            "--test-start", valores["RDCICLO_TESTE_INICIO"], "--test-end", valores["RDCICLO_TESTE_FIM"],
-            "--root", str(raiz / "mercados"), "--loop-n", str(ciclos), "--model-env", valores["RDCICLO_AMBIENTE"],
-            "--execute"]
+    return [
+        "--market",
+        valores["RDCICLO_MERCADO"],
+        "--provider-uri",
+        str(provedor),
+        "--train-start",
+        valores["RDCICLO_TREINO_INICIO"],
+        "--train-end",
+        valores["RDCICLO_TREINO_FIM"],
+        "--valid-start",
+        valores["RDCICLO_VALIDACAO_INICIO"],
+        "--valid-end",
+        valores["RDCICLO_VALIDACAO_FIM"],
+        "--test-start",
+        valores["RDCICLO_TESTE_INICIO"],
+        "--test-end",
+        valores["RDCICLO_TESTE_FIM"],
+        "--root",
+        str(raiz / "mercados"),
+        "--loop-n",
+        str(ciclos),
+        "--model-env",
+        valores["RDCICLO_AMBIENTE"],
+        "--execute",
+    ]
 
 
 def comando(valores, ciclos, provedor, raiz, python=sys.executable):
@@ -68,7 +95,7 @@ def ambiente_do_filho(valores, base=None):
     for nome in PASSAM:
         if valores.get(nome):
             env[nome] = valores[nome]
-    env["QLIB_QUANT_ACTION_SELECTION"] = "factor"     # só fatores, sempre
+    env["QLIB_QUANT_ACTION_SELECTION"] = "factor"  # só fatores, sempre
     return env
 
 
@@ -91,10 +118,16 @@ def encaminhador_da_nvidia(valores, raiz, pasta, ao_parar=None):
     if modelo is None:
         return None
     return emb.Encaminhador(
-        modelo, valores.get("NVIDIA_NIM_API_KEY", ""), base=valores.get("NVIDIA_NIM_API_BASE") or emb.BASE_NVIDIA,
-        input_type=_parametro(valores, "RDCICLO_EMB_INPUT_TYPE", "passage"), truncate=_parametro(valores, "RDCICLO_EMB_TRUNCATE", "END"),
-        cache=Path(raiz) / "cache_embeddings" / (modelo.replace("/", "__") + ".sqlite"), registro=Path(pasta) / "embeddings.csv",
-        limitador=Limitador(int(valores.get("RDCICLO_TETO_EMBEDDINGS_MINUTO") or 15)), ao_parar=ao_parar)
+        modelo,
+        valores.get("NVIDIA_NIM_API_KEY", ""),
+        base=valores.get("NVIDIA_NIM_API_BASE") or emb.BASE_NVIDIA,
+        input_type=_parametro(valores, "RDCICLO_EMB_INPUT_TYPE", "passage"),
+        truncate=_parametro(valores, "RDCICLO_EMB_TRUNCATE", "END"),
+        cache=Path(raiz) / "cache_embeddings" / (modelo.replace("/", "__") + ".sqlite"),
+        registro=Path(pasta) / "embeddings.csv",
+        limitador=Limitador(int(valores.get("RDCICLO_TETO_EMBEDDINGS_MINUTO") or 15)),
+        ao_parar=ao_parar,
+    )
 
 
 def acrescimos_da_rodada(env, pasta, base_dos_embeddings=None):
@@ -115,9 +148,20 @@ def acrescimos_da_rodada(env, pasta, base_dos_embeddings=None):
 
 def resumo_das_chamadas(arquivo):
     """Totais de chamadas.csv (escrito por backend_groq.py): pedidos, tokens, maior pedido e esperas."""
-    r = {"pedidos_ok": 0, "tokens_entrada": 0, "tokens_saida": 0, "maior_pedido_tokens": 0, "esperas_429": 0,
-         "segundos_esperando": 0.0, "paradas_413": 0, "erros": 0, "limites_recusados": [],
-         "limite_tokens_minuto": None, "limite_pedidos_dia": None, "segundos_de_ritmo": 0.0}
+    r = {
+        "pedidos_ok": 0,
+        "tokens_entrada": 0,
+        "tokens_saida": 0,
+        "maior_pedido_tokens": 0,
+        "esperas_429": 0,
+        "segundos_esperando": 0.0,
+        "paradas_413": 0,
+        "erros": 0,
+        "limites_recusados": [],
+        "limite_tokens_minuto": None,
+        "limite_pedidos_dia": None,
+        "segundos_de_ritmo": 0.0,
+    }
     if not Path(arquivo).is_file():
         return None
     with open(arquivo, newline="") as f:
@@ -171,7 +215,9 @@ def acompanhar(processo, registro, teto_usd, tempo_maximo_s, eco=sys.stdout):
             if achado:
                 custo = float(achado.group(1))
             if MARCA_413 in linha:
-                motivo = linha.split(MARCA_413 + ":", 1)[-1].strip() or "um pedido passou do limite de tokens por minuto"
+                motivo = (
+                    linha.split(MARCA_413 + ":", 1)[-1].strip() or "um pedido passou do limite de tokens por minuto"
+                )
             elif MARCA_TPD in linha:
                 motivo = linha.split(MARCA_TPD + ":", 1)[-1].strip() or "o limite de tokens por dia foi atingido"
             elif MARCA_AUTORIZACAO in linha:
@@ -194,7 +240,9 @@ def main(argv=None):
     ap.add_argument("--ciclos", type=int, required=True, help="2 (ensaio) ou 30 (o plano)")
     ap.add_argument("--forcar", action="store_true", help="aceita outro número de ciclos ou outra configuração")
     ap.add_argument("--simular", action="store_true", help="só mostra o que rodaria")
-    ap.add_argument("--env", default=None, help="arquivo de configuração (padrão: config/.env, senão config/env.exemplo)")
+    ap.add_argument(
+        "--env", default=None, help="arquivo de configuração (padrão: config/.env, senão config/env.exemplo)"
+    )
     ap.add_argument("--provedor", default=None, help="pasta do provedor Qlib")
     ap.add_argument("--raiz", default=None, help="pasta das rodadas")
     a = ap.parse_args(argv)
@@ -202,8 +250,10 @@ def main(argv=None):
     plano = amb.plano()
     permitidos = (plano["ciclo"]["ciclos_de_ensaio"], plano["ciclo"]["ciclos"])
     if a.ciclos < 1 or (a.ciclos not in permitidos and not a.forcar):
-        print(f"RECUSADO: --ciclos {a.ciclos}. O plano só tem {permitidos[0]} (ensaio) e {permitidos[1]} (rodada). "
-              "Para outro número, acrescente --forcar.")
+        print(
+            f"RECUSADO: --ciclos {a.ciclos}. O plano só tem {permitidos[0]} (ensaio) e {permitidos[1]} (rodada). "
+            "Para outro número, acrescente --forcar."
+        )
         return SAIDA_NUMERO
 
     valores, arquivo = amb.carregar(a.env)
@@ -213,7 +263,11 @@ def main(argv=None):
         return SAIDA_CONFIG
     diferencas = fora_do_plano(valores)
     if diferencas and not a.forcar:
-        print("RECUSADO: a configuração difere do plano: " + "; ".join(diferencas) + ". Para rodar assim mesmo, acrescente --forcar.")
+        print(
+            "RECUSADO: a configuração difere do plano: "
+            + "; ".join(diferencas)
+            + ". Para rodar assim mesmo, acrescente --forcar."
+        )
         return SAIDA_CONFIG
 
     provedor = pv.caminho_do_provedor(a.provedor or valores["RDCICLO_PROVEDOR"])
@@ -229,7 +283,9 @@ def main(argv=None):
     raiz = Path(a.raiz or valores["RDCICLO_RAIZ"]).expanduser().absolute()
     pasta = raiz / "execucoes" / f"{datetime.now().strftime('%Y-%m-%d_%H-%M-%S')}_{a.ciclos}ciclos"
     cmd = comando(valores, a.ciclos, provedor, raiz)
-    checagem = [sys.executable, str(AQUI / "checar.py"), "--provedor", str(provedor), "--testar-chave"] + (["--env", str(arquivo)] if a.env else [])
+    checagem = [sys.executable, str(AQUI / "checar.py"), "--provedor", str(provedor), "--testar-chave"] + (
+        ["--env", str(arquivo)] if a.env else []
+    )
     teto, tempo = float(valores["RDCICLO_TETO_USD"]), int(valores["RDCICLO_TEMPO_MAXIMO_S"])
 
     if a.simular:
@@ -248,8 +304,10 @@ def main(argv=None):
         return 0
 
     if not tem_chave:
-        print(f"RECUSADO: {frase}. O provedor desta configuração é {amb.provedor_da_conversa(valores)}; "
-              "não há troca para outro provedor. Veja em config/env.exemplo os dois jeitos de dar a chave.")
+        print(
+            f"RECUSADO: {frase}. O provedor desta configuração é {amb.provedor_da_conversa(valores)}; "
+            "não há troca para outro provedor. Veja em config/env.exemplo os dois jeitos de dar a chave."
+        )
         return SAIDA_CHAVE
 
     print("== Checagem antes de rodar ==", flush=True)
@@ -275,8 +333,11 @@ def main(argv=None):
     encaminhador = encaminhador_da_nvidia(valores, raiz, pasta, parar_por_autorizacao)
     if usa_embeddings_locais(valores) or encaminhador is not None:
         servidor, base_emb = emb.iniciar(encaminhador=encaminhador)
-        ok, frase_emb = (emb.conferir(base_emb) if encaminhador is None else
-                         emb.conferir(base_emb, limite_s=180, dim=None, nome=encaminhador.modelo))
+        ok, frase_emb = (
+            emb.conferir(base_emb)
+            if encaminhador is None
+            else emb.conferir(base_emb, limite_s=180, dim=None, nome=encaminhador.modelo)
+        )
         if not ok:
             emb.parar(servidor)
             print(f"RECUSADO: {frase_emb}. Nada foi iniciado.")
@@ -284,14 +345,23 @@ def main(argv=None):
         rota += f"; endereço nesta rodada: {base_emb}"
         print(f"Embeddings: {frase_emb}", flush=True)
     (pasta / "comando.txt").write_text(
-        shlex.join(cmd) + f"\n# Provedor do modelo: {amb.provedor_da_conversa(valores)}; modelo: {valores['CHAT_MODEL']}"
-        f"\n# Embeddings: {rota}\n# Backend: {valores['BACKEND']}\n")
+        shlex.join(cmd)
+        + f"\n# Provedor do modelo: {amb.provedor_da_conversa(valores)}; modelo: {valores['CHAT_MODEL']}"
+        f"\n# Embeddings: {rota}\n# Backend: {valores['BACKEND']}\n"
+    )
     print(f"== Ciclo de fatores: {a.ciclos} ciclos ==\nRegistro: {registro}", flush=True)
     inicio = time.time()
     try:
-        processo = subprocess.Popen(cmd, cwd=pasta, env=acrescimos_da_rodada(ambiente_do_filho(valores), pasta, base_emb),
-                                    stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace",
-                                    start_new_session=True)
+        processo = subprocess.Popen(
+            cmd,
+            cwd=pasta,
+            env=acrescimos_da_rodada(ambiente_do_filho(valores), pasta, base_emb),
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            errors="replace",
+            start_new_session=True,
+        )
         parada["processo"] = processo
         try:
             codigo, custo, motivo = acompanhar(processo, registro, teto, tempo)
@@ -306,25 +376,35 @@ def main(argv=None):
     sem_autorizacao = (pasta / ARQUIVO_AUTORIZACAO).is_file()
     if sem_autorizacao and not motivo:
         motivo = "o fornecedor recusou a chave ou o crédito acabou (HTTP 401, 402 ou 403)"
-    resumo = [f"Rodada encerrada: código {codigo}" + (f" ({motivo})" if motivo else ""),
-              f"Provedor do modelo: {amb.provedor_da_conversa(valores)}; modelo: {valores['CHAT_MODEL']}",
-              f"Embeddings: {rota}",
-              f"Tempo: {minutos:.0f} min no total, {minutos / a.ciclos:.0f} min por ciclo pedido",
-              f"Custo registrado pelo RD-Agent (só conversa, pela tabela de preços; confira no painel do provedor): "
-              f"US$ {custo:.2f} no total, US$ {custo / a.ciclos:.2f} por ciclo pedido"]
+    resumo = [
+        f"Rodada encerrada: código {codigo}" + (f" ({motivo})" if motivo else ""),
+        f"Provedor do modelo: {amb.provedor_da_conversa(valores)}; modelo: {valores['CHAT_MODEL']}",
+        f"Embeddings: {rota}",
+        f"Tempo: {minutos:.0f} min no total, {minutos / a.ciclos:.0f} min por ciclo pedido",
+        f"Custo registrado pelo RD-Agent (só conversa, pela tabela de preços; confira no painel do provedor): "
+        f"US$ {custo:.2f} no total, US$ {custo / a.ciclos:.2f} por ciclo pedido",
+    ]
     chamadas = resumo_das_chamadas(pasta / ARQUIVO_CSV)
     if chamadas:
-        resumo += [f"Pedidos de conversa atendidos: {chamadas['pedidos_ok']}; tokens de entrada: {chamadas['tokens_entrada']}; "
-                   f"tokens de saída: {chamadas['tokens_saida']}; maior pedido: {chamadas['maior_pedido_tokens']} tokens",
-                   f"Esperas por limite do provedor (HTTP 429): {chamadas['esperas_429']}, "
-                   f"{chamadas['segundos_esperando'] / 60:.0f} min no total; esperas de ritmo, antes de enviar: "
-                   f"{chamadas['segundos_de_ritmo'] / 60:.0f} min"
-                   + (f"; limites que barraram: {', '.join(chamadas['limites_recusados'])}" if chamadas["limites_recusados"] else ""),
-                   f"Registro de cada pedido: {pasta / ARQUIVO_CSV}"]
+        resumo += [
+            f"Pedidos de conversa atendidos: {chamadas['pedidos_ok']}; tokens de entrada: {chamadas['tokens_entrada']}; "
+            f"tokens de saída: {chamadas['tokens_saida']}; maior pedido: {chamadas['maior_pedido_tokens']} tokens",
+            f"Esperas por limite do provedor (HTTP 429): {chamadas['esperas_429']}, "
+            f"{chamadas['segundos_esperando'] / 60:.0f} min no total; esperas de ritmo, antes de enviar: "
+            f"{chamadas['segundos_de_ritmo'] / 60:.0f} min"
+            + (
+                f"; limites que barraram: {', '.join(chamadas['limites_recusados'])}"
+                if chamadas["limites_recusados"]
+                else ""
+            ),
+            f"Registro de cada pedido: {pasta / ARQUIVO_CSV}",
+        ]
     if encaminhador is not None:
         c = encaminhador.contagem
-        resumo.append(f"Embeddings pela NVIDIA: {c['pedidos']} pedidos, {c['textos']} textos, {c['do_cache']} vindos do cache, "
-                      f"{c['esperas_429']} esperas por limite; registro: {pasta / 'embeddings.csv'}")
+        resumo.append(
+            f"Embeddings pela NVIDIA: {c['pedidos']} pedidos, {c['textos']} textos, {c['do_cache']} vindos do cache, "
+            f"{c['esperas_429']} esperas por limite; registro: {pasta / 'embeddings.csv'}"
+        )
     resumo.append(f"Registros e relatório do RD-Agent: {raiz / 'mercados' / valores['RDCICLO_MERCADO']}")
     (pasta / "resumo.txt").write_text("\n".join(resumo) + "\n")
     print("\n".join(resumo))

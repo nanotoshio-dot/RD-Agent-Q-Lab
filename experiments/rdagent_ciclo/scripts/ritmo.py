@@ -17,7 +17,7 @@ class Limitador:
 
     def __init__(self, teto, janela_s=JANELA_S, relogio=time.monotonic, dormir=time.sleep):
         self.teto, self.janela_s, self.relogio, self.dormir = teto, janela_s, relogio, dormir
-        self.reservas = []                 # listas [instante, quantidade]
+        self.reservas = []  # listas [instante, quantidade]
         self.trava = threading.Lock()
 
     def soma(self):

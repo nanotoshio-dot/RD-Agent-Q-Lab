@@ -23,23 +23,37 @@ from datetime import datetime
 from pathlib import Path
 
 import litellm
+from ritmo import (  # noqa: F401 - o mesmo limitador do servidor de embeddings
+    JANELA_S,
+    Limitador,
+)
+
 import rdagent.oai.backend.litellm as _lite
 from rdagent.log import rdagent_logger as _registro
 from rdagent.oai.backend.litellm import LiteLLMAPIBackend
 
-from ritmo import JANELA_S, Limitador  # noqa: F401 - o mesmo limitador do servidor de embeddings
-
 litellm.drop_params = True
 
-MARCA_413 = "RDCICLO_PARADA_413"          # o ciclo.py procura esta marca na saída e encerra a rodada
+MARCA_413 = "RDCICLO_PARADA_413"  # o ciclo.py procura esta marca na saída e encerra a rodada
 SAIDA_413 = 8
-MARCA_TPD = "RDCICLO_PARADA_DIARIA"       # o limite de tokens por dia foi atingido e a espera pedida é longa
+MARCA_TPD = "RDCICLO_PARADA_DIARIA"  # o limite de tokens por dia foi atingido e a espera pedida é longa
 SAIDA_TPD = 10
 ARQUIVO_TPD = "parada_diaria.json"
 ARQUIVO_CSV = "chamadas.csv"
 ARQUIVO_413 = "parada_413.json"
-COLUNAS = ("hora", "tipo", "tokens_entrada", "tokens_saida", "situacao", "espera_s", "duracao_s",
-           "limite_tokens_minuto", "limite_pedidos_dia", "limite_recusado", "ritmo_s")
+COLUNAS = (
+    "hora",
+    "tipo",
+    "tokens_entrada",
+    "tokens_saida",
+    "situacao",
+    "espera_s",
+    "duracao_s",
+    "limite_tokens_minuto",
+    "limite_pedidos_dia",
+    "limite_recusado",
+    "ritmo_s",
+)
 TETO_PADRAO = 7777
 FOLGA_S = 2.0
 ESPERA_MINIMA_S = 5.0
@@ -57,7 +71,7 @@ def teto_por_minuto():
 
 
 def pedidos_por_minuto():
-    return int(os.environ.get("RDCICLO_TETO_PEDIDOS_MINUTO") or 0)        # 0 = sem limite de pedidos
+    return int(os.environ.get("RDCICLO_TETO_PEDIDOS_MINUTO") or 0)  # 0 = sem limite de pedidos
 
 
 LIMITADOR = Limitador(teto=teto_por_minuto())
@@ -77,13 +91,26 @@ def copiar_ficha_para_a_nvidia(modelo=None, modo_json=None, janela=None, saida=N
     if not modelo.startswith("nvidia_nim/") or FICHA_DE_ORIGEM not in litellm.model_cost:
         return None
     if modo_json is None:
-        modo_json = (os.environ.get("RDCICLO_MODO_JSON") or "sim").strip().lower() not in ("nao", "não", "n", "0", "false")
+        modo_json = (os.environ.get("RDCICLO_MODO_JSON") or "sim").strip().lower() not in (
+            "nao",
+            "não",
+            "n",
+            "0",
+            "false",
+        )
     origem = litellm.model_cost[FICHA_DE_ORIGEM]
     janela = int(janela or os.environ.get("RDCICLO_JANELA_TOKENS") or origem["max_input_tokens"])
     saida = int(saida or os.environ.get("RDCICLO_SAIDA_TOKENS") or origem["max_output_tokens"])
-    ficha = {"max_tokens": saida, "max_input_tokens": janela, "max_output_tokens": saida,
-             "input_cost_per_token": 0.0, "output_cost_per_token": 0.0,
-             "litellm_provider": "nvidia_nim", "mode": "chat", "supports_response_schema": bool(modo_json)}
+    ficha = {
+        "max_tokens": saida,
+        "max_input_tokens": janela,
+        "max_output_tokens": saida,
+        "input_cost_per_token": 0.0,
+        "output_cost_per_token": 0.0,
+        "litellm_provider": "nvidia_nim",
+        "mode": "chat",
+        "supports_response_schema": bool(modo_json),
+    }
     litellm.register_model({modelo: ficha})
     return ficha
 
@@ -92,7 +119,9 @@ copiar_ficha_para_a_nvidia()
 MARCA_AUTORIZACAO = "RDCICLO_PARADA_AUTORIZACAO"
 SAIDA_AUTORIZACAO = 11
 ARQUIVO_AUTORIZACAO = "parada_autorizacao.json"
-_CREDITO = re.compile(r"credits?\s+(?:have\s+)?(?:expired|exhausted|ran out)|out of credits|insufficient credits?|payment required", re.I)
+_CREDITO = re.compile(
+    r"credits?\s+(?:have\s+)?(?:expired|exhausted|ran out)|out of credits|insufficient credits?|payment required", re.I
+)
 
 
 class SemAutorizacao(SystemExit):
@@ -112,11 +141,16 @@ def falta_autorizacao(erro):
 def parar_sem_autorizacao(codigo, onde):
     pasta = pasta_da_rodada()
     if pasta is not None:
-        (pasta / ARQUIVO_AUTORIZACAO).write_text(json.dumps(
-            {"http": codigo, "onde": onde, "hora": datetime.now().isoformat(timespec="seconds")}, indent=1) + "\n")
-    print(f"{MARCA_AUTORIZACAO}: PARADA. O fornecedor do modelo respondeu HTTP {codigo} em {onde}: a chave foi recusada "
-          "ou o crédito do plano acabou. A rodada foi encerrada sem novas tentativas. Confira a chave e o saldo no "
-          "painel do fornecedor.", flush=True)
+        (pasta / ARQUIVO_AUTORIZACAO).write_text(
+            json.dumps({"http": codigo, "onde": onde, "hora": datetime.now().isoformat(timespec="seconds")}, indent=1)
+            + "\n"
+        )
+    print(
+        f"{MARCA_AUTORIZACAO}: PARADA. O fornecedor do modelo respondeu HTTP {codigo} em {onde}: a chave foi recusada "
+        "ou o crédito do plano acabou. A rodada foi encerrada sem novas tentativas. Confira a chave e o saldo no "
+        "painel do fornecedor.",
+        flush=True,
+    )
     raise SemAutorizacao(SAIDA_AUTORIZACAO)
 
 
@@ -139,7 +173,13 @@ def espera_maxima_diaria_s():
 
 def esperar_no_limite_diario():
     """Opção desligada por padrão: esperar o tempo que o provedor pedir no limite diário, em vez de encerrar."""
-    return (os.environ.get("RDCICLO_ESPERAR_LIMITE_DIARIO") or "nao").strip().lower() in ("sim", "s", "1", "true", "yes")
+    return (os.environ.get("RDCICLO_ESPERAR_LIMITE_DIARIO") or "nao").strip().lower() in (
+        "sim",
+        "s",
+        "1",
+        "true",
+        "yes",
+    )
 
 
 class LimiteDiario(SystemExit):
@@ -173,8 +213,11 @@ def _texto_do_erro(erro):
 def _cabecalhos(obj):
     """Cabeçalhos da resposta ou do erro, com nomes em minúsculas."""
     brutos = {}
-    for fonte in (getattr(obj, "litellm_response_headers", None), getattr(getattr(obj, "response", None), "headers", None),
-                  (getattr(obj, "_hidden_params", None) or {}).get("additional_headers")):
+    for fonte in (
+        getattr(obj, "litellm_response_headers", None),
+        getattr(getattr(obj, "response", None), "headers", None),
+        (getattr(obj, "_hidden_params", None) or {}).get("additional_headers"),
+    ):
         try:
             brutos.update({str(k).lower(): str(v) for k, v in dict(fonte or {}).items()})
         except (TypeError, ValueError):
@@ -218,9 +261,11 @@ def segundos_de_espera(erro):
 def mensagem_413(limite, pedido):
     tamanho = f"{pedido} tokens" if pedido else "tamanho não informado"
     teto = f"{limite} tokens por minuto" if limite else "o limite de tokens por minuto"
-    return (f"{MARCA_413}: PARADA. Um pedido do ciclo tem {tamanho} e o plano do provedor só aceita {teto} "
-            "(HTTP 413). Esperar não resolve: o pedido sozinho passa do limite. A rodada foi encerrada. "
-            "Para continuar é preciso um plano com limite maior ou outro provedor.")
+    return (
+        f"{MARCA_413}: PARADA. Um pedido do ciclo tem {tamanho} e o plano do provedor só aceita {teto} "
+        "(HTTP 413). Esperar não resolve: o pedido sozinho passa do limite. A rodada foi encerrada. "
+        "Para continuar é preciso um plano com limite maior ou outro provedor."
+    )
 
 
 def _tokens_de_entrada(modelo, mensagens):
@@ -231,8 +276,14 @@ def _tokens_de_entrada(modelo, mensagens):
 
 
 def _linha(inicio, **campos):
-    return dict({"hora": datetime.now().isoformat(timespec="seconds"), "tipo": _registro._tag,
-                 "duracao_s": f"{time.time() - inicio:.1f}"}, **campos)
+    return dict(
+        {
+            "hora": datetime.now().isoformat(timespec="seconds"),
+            "tipo": _registro._tag,
+            "duracao_s": f"{time.time() - inicio:.1f}",
+        },
+        **campos,
+    )
 
 
 def completar(*args, _dormir=time.sleep, **kwargs):
@@ -256,37 +307,84 @@ def completar(*args, _dormir=time.sleep, **kwargs):
             grande = pedido_grande_demais(erro)
             if grande is not None:
                 limite, pedido = grande
-                anotar(_linha(inicio, tokens_entrada=pedido or entrada, situacao="grande_demais_413",
-                              limite_tokens_minuto=limite or "", limite_recusado=limite_recusado(erro)))
+                anotar(
+                    _linha(
+                        inicio,
+                        tokens_entrada=pedido or entrada,
+                        situacao="grande_demais_413",
+                        limite_tokens_minuto=limite or "",
+                        limite_recusado=limite_recusado(erro),
+                    )
+                )
                 pasta = pasta_da_rodada()
                 if pasta is not None:
-                    (pasta / ARQUIVO_413).write_text(json.dumps(
-                        {"limite_tokens_minuto": limite, "tokens_do_pedido": pedido, "tokens_contados_aqui": entrada,
-                         "tipo": _registro._tag, "hora": datetime.now().isoformat(timespec="seconds")}, indent=1) + "\n")
+                    (pasta / ARQUIVO_413).write_text(
+                        json.dumps(
+                            {
+                                "limite_tokens_minuto": limite,
+                                "tokens_do_pedido": pedido,
+                                "tokens_contados_aqui": entrada,
+                                "tipo": _registro._tag,
+                                "hora": datetime.now().isoformat(timespec="seconds"),
+                            },
+                            indent=1,
+                        )
+                        + "\n"
+                    )
                 print(mensagem_413(limite, pedido), flush=True)
                 raise PedidoGrandeDemais(SAIDA_413) from None
             espera = segundos_de_espera(erro)
             barrou = limite_recusado(erro)
             if barrou.startswith("TPD") and espera > espera_maxima_diaria_s() and not esperar_no_limite_diario():
-                anotar(_linha(inicio, tokens_entrada=entrada, situacao="parada_limite_diario", espera_s=f"{espera:.0f}",
-                              limite_recusado=barrou))
+                anotar(
+                    _linha(
+                        inicio,
+                        tokens_entrada=entrada,
+                        situacao="parada_limite_diario",
+                        espera_s=f"{espera:.0f}",
+                        limite_recusado=barrou,
+                    )
+                )
                 pasta = pasta_da_rodada()
                 if pasta is not None:
-                    (pasta / ARQUIVO_TPD).write_text(json.dumps(
-                        {"limite": barrou, "espera_pedida_s": round(espera), "tipo": _registro._tag,
-                         "hora": datetime.now().isoformat(timespec="seconds")}, indent=1) + "\n")
-                print(f"{MARCA_TPD}: PARADA. O limite de tokens por dia do provedor ({barrou}) foi atingido e a espera "
-                      f"pedida é de {espera / 60:.0f} min, acima de {espera_maxima_diaria_s() / 60:.0f} min. A rodada foi "
-                      "encerrada sem gastar tentativas. Os ciclos já feitos ficam gravados.", flush=True)
+                    (pasta / ARQUIVO_TPD).write_text(
+                        json.dumps(
+                            {
+                                "limite": barrou,
+                                "espera_pedida_s": round(espera),
+                                "tipo": _registro._tag,
+                                "hora": datetime.now().isoformat(timespec="seconds"),
+                            },
+                            indent=1,
+                        )
+                        + "\n"
+                    )
+                print(
+                    f"{MARCA_TPD}: PARADA. O limite de tokens por dia do provedor ({barrou}) foi atingido e a espera "
+                    f"pedida é de {espera / 60:.0f} min, acima de {espera_maxima_diaria_s() / 60:.0f} min. A rodada foi "
+                    "encerrada sem gastar tentativas. Os ciclos já feitos ficam gravados.",
+                    flush=True,
+                )
                 raise LimiteDiario(SAIDA_TPD) from None
             esperas += 1
             desiste = esperas > esperas_maximas() or espera > espera_maxima_s()
-            anotar(_linha(inicio, tokens_entrada=entrada, situacao="desistiu_429" if desiste else "espera_429",
-                          espera_s=f"{espera:.0f}", limite_recusado=limite_recusado(erro), ritmo_s=f"{ritmo:.0f}" if ritmo else ""))
+            anotar(
+                _linha(
+                    inicio,
+                    tokens_entrada=entrada,
+                    situacao="desistiu_429" if desiste else "espera_429",
+                    espera_s=f"{espera:.0f}",
+                    limite_recusado=limite_recusado(erro),
+                    ritmo_s=f"{ritmo:.0f}" if ritmo else "",
+                )
+            )
             if desiste:
                 raise
-            print(f"Limite do provedor ({limite_recusado(erro) or 'HTTP 429'}): esperando {espera:.0f} s "
-                  f"(espera {esperas} de até {esperas_maximas()} deste pedido).", flush=True)
+            print(
+                f"Limite do provedor ({limite_recusado(erro) or 'HTTP 429'}): esperando {espera:.0f} s "
+                f"(espera {esperas} de até {esperas_maximas()} deste pedido).",
+                flush=True,
+            )
             _dormir(espera)
             continue
         except Exception as erro:
@@ -299,12 +397,21 @@ def completar(*args, _dormir=time.sleep, **kwargs):
             raise
         uso = getattr(resposta, "usage", None)
         if uso is not None:
-            LIMITADOR.corrigir(reserva, int(getattr(uso, "prompt_tokens", 0) or 0) + int(getattr(uso, "completion_tokens", 0) or 0))
+            LIMITADOR.corrigir(
+                reserva, int(getattr(uso, "prompt_tokens", 0) or 0) + int(getattr(uso, "completion_tokens", 0) or 0)
+            )
         cab = _cabecalhos(resposta)
-        anotar(_linha(inicio, tokens_entrada=getattr(uso, "prompt_tokens", "") if uso else _tokens_de_entrada(modelo, mensagens),
-                      tokens_saida=getattr(uso, "completion_tokens", "") if uso else "", situacao="ok",
-                      limite_tokens_minuto=cab.get("x-ratelimit-limit-tokens", ""),
-                      limite_pedidos_dia=cab.get("x-ratelimit-limit-requests", ""), ritmo_s=f"{ritmo:.0f}" if ritmo else ""))
+        anotar(
+            _linha(
+                inicio,
+                tokens_entrada=getattr(uso, "prompt_tokens", "") if uso else _tokens_de_entrada(modelo, mensagens),
+                tokens_saida=getattr(uso, "completion_tokens", "") if uso else "",
+                situacao="ok",
+                limite_tokens_minuto=cab.get("x-ratelimit-limit-tokens", ""),
+                limite_pedidos_dia=cab.get("x-ratelimit-limit-requests", ""),
+                ritmo_s=f"{ritmo:.0f}" if ritmo else "",
+            )
+        )
         return resposta
 
 

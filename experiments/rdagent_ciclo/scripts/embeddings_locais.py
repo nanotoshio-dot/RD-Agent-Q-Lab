@@ -24,15 +24,15 @@ import time
 import urllib.error
 import urllib.request
 from datetime import datetime
-from pathlib import Path
 from functools import lru_cache
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 
 DIM = 1024
 NOME = "rdciclo-hash-1024-v1"
-MODELO = "litellm_proxy/" + NOME          # o nome que vai em EMBEDDING_MODEL
-CHAVE_LOCAL = "sem-chave-local"           # o LiteLLM exige um valor; o servidor não confere
-PREFIXO_NVIDIA = "litellm_proxy/rdciclo-nvidia/"   # EMBEDDING_MODEL = este prefixo + o nome do modelo na NVIDIA
+MODELO = "litellm_proxy/" + NOME  # o nome que vai em EMBEDDING_MODEL
+CHAVE_LOCAL = "sem-chave-local"  # o LiteLLM exige um valor; o servidor não confere
+PREFIXO_NVIDIA = "litellm_proxy/rdciclo-nvidia/"  # EMBEDDING_MODEL = este prefixo + o nome do modelo na NVIDIA
 BASE_NVIDIA = "https://integrate.api.nvidia.com/v1"
 MAX_CORPO = 64 * 1024 * 1024
 PALAVRA = re.compile(r"[a-z0-9_]+")
@@ -52,7 +52,7 @@ def tracos(texto: str) -> list[str]:
     saida += ["d:" + a + " " + b for a, b in zip(palavras, palavras[1:])]
     junto = " " + " ".join(palavras) + " "
     for n in (3, 4, 5):
-        saida += [f"c{n}:" + junto[i: i + n] for i in range(len(junto) - n + 1)]
+        saida += [f"c{n}:" + junto[i : i + n] for i in range(len(junto) - n + 1)]
     return saida or ["<vazio>"]
 
 
@@ -63,7 +63,7 @@ def vetor(texto: str) -> list[float]:
         i, s = _posicao(traco)
         v[i] += s
     norma = math.sqrt(sum(x * x for x in v))
-    if norma == 0.0:                       # os traços se anularam: põe um valor fixo para não dividir por zero
+    if norma == 0.0:  # os traços se anularam: põe um valor fixo para não dividir por zero
         v[_posicao("<vazio>")[0]] = 1.0
         norma = 1.0
     return [x / norma for x in v]
@@ -88,11 +88,25 @@ class Encaminhador:
     - HTTP 429: espera o Retry-After mais 2 s e repete; 401, 402 ou 403: chama `ao_parar` e desiste.
     Nenhuma chave é escrita no cache nem no registro.
     """
+
     COLUNAS = ("hora", "textos", "do_cache", "pedidos", "situacao", "espera_s", "duracao_s")
 
-    def __init__(self, modelo, chave, base=BASE_NVIDIA, input_type="passage", truncate="END", lote=8, cache=None,
-                 registro=None, limitador=None, ao_parar=None, abrir=urllib.request.urlopen, dormir=time.sleep,
-                 esperas_maximas=40):
+    def __init__(
+        self,
+        modelo,
+        chave,
+        base=BASE_NVIDIA,
+        input_type="passage",
+        truncate="END",
+        lote=8,
+        cache=None,
+        registro=None,
+        limitador=None,
+        ao_parar=None,
+        abrir=urllib.request.urlopen,
+        dormir=time.sleep,
+        esperas_maximas=40,
+    ):
         self.modelo, self.chave, self.base = modelo, chave, base.rstrip("/")
         self.input_type, self.truncate, self.lote = input_type, truncate, lote
         self.cache, self.registro, self.limitador = (Path(cache) if cache else None), registro, limitador
@@ -108,7 +122,9 @@ class Encaminhador:
         return sqlite3.connect(self.cache, timeout=30)
 
     def _chave_do_texto(self, texto):
-        return hashlib.sha256("\x00".join((self.modelo, self.input_type, self.truncate, texto)).encode("utf-8")).hexdigest()
+        return hashlib.sha256(
+            "\x00".join((self.modelo, self.input_type, self.truncate, texto)).encode("utf-8")
+        ).hexdigest()
 
     def _ler_cache(self, textos):
         if self.cache is None:
@@ -116,7 +132,9 @@ class Encaminhador:
         achados = {}
         with self._banco() as banco:
             for texto in textos:
-                linha = banco.execute("SELECT vetor FROM vetores WHERE chave = ?", (self._chave_do_texto(texto),)).fetchone()
+                linha = banco.execute(
+                    "SELECT vetor FROM vetores WHERE chave = ?", (self._chave_do_texto(texto),)
+                ).fetchone()
                 if linha:
                     achados[texto] = json.loads(linha[0])
         return achados
@@ -125,8 +143,10 @@ class Encaminhador:
         if self.cache is None:
             return
         with self._banco() as banco:
-            banco.executemany("INSERT OR REPLACE INTO vetores VALUES (?, ?)",
-                              [(self._chave_do_texto(t), json.dumps(v)) for t, v in vetores.items()])
+            banco.executemany(
+                "INSERT OR REPLACE INTO vetores VALUES (?, ?)",
+                [(self._chave_do_texto(t), json.dumps(v)) for t, v in vetores.items()],
+            )
 
     def _anotar(self, **campos):
         if self.registro is None:
@@ -140,8 +160,12 @@ class Encaminhador:
 
     def _pedir(self, lote):
         """Um pedido à NVIDIA, com as esperas do 429. Devolve os vetores na ordem do lote."""
-        campos = {"model": self.modelo, "input": [t if t.strip() else "(vazio)" for t in lote], "encoding_format": "float"}
-        if self.input_type:                                # vazio = o modelo não aceita o parâmetro (registrado na emenda)
+        campos = {
+            "model": self.modelo,
+            "input": [t if t.strip() else "(vazio)" for t in lote],
+            "encoding_format": "float",
+        }
+        if self.input_type:  # vazio = o modelo não aceita o parâmetro (registrado na emenda)
             campos["input_type"] = self.input_type
         if self.truncate:
             campos["truncate"] = self.truncate
@@ -151,16 +175,28 @@ class Encaminhador:
             if self.limitador is not None:
                 self.limitador.reservar(1)
             inicio = time.time()
-            pedido = urllib.request.Request(f"{self.base}/embeddings", data=corpo, headers={
-                "Content-Type": "application/json", "Accept": "application/json", "User-Agent": "rdciclo/1.0",
-                "Authorization": f"Bearer {self.chave}"})
+            pedido = urllib.request.Request(
+                f"{self.base}/embeddings",
+                data=corpo,
+                headers={
+                    "Content-Type": "application/json",
+                    "Accept": "application/json",
+                    "User-Agent": "rdciclo/1.0",
+                    "Authorization": f"Bearer {self.chave}",
+                },
+            )
             self.contagem["pedidos"] += 1
             try:
                 with self.abrir(pedido, timeout=120) as resposta:
                     dados = sorted(json.load(resposta)["data"], key=lambda d: d["index"])
             except urllib.error.HTTPError as erro:
                 if erro.code in (401, 402, 403):
-                    self._anotar(textos=len(lote), pedidos=1, situacao=f"sem_autorizacao_{erro.code}", duracao_s=f"{time.time() - inicio:.1f}")
+                    self._anotar(
+                        textos=len(lote),
+                        pedidos=1,
+                        situacao=f"sem_autorizacao_{erro.code}",
+                        duracao_s=f"{time.time() - inicio:.1f}",
+                    )
                     if self.ao_parar is not None:
                         self.ao_parar(erro.code)
                     raise ParadaDeAutorizacao(erro.code) from None
@@ -171,10 +207,21 @@ class Encaminhador:
                         espera = 62.0
                     esperas += 1
                     self.contagem["esperas_429"] += 1
-                    self._anotar(textos=len(lote), pedidos=1, situacao="espera_429", espera_s=f"{espera:.0f}", duracao_s=f"{time.time() - inicio:.1f}")
+                    self._anotar(
+                        textos=len(lote),
+                        pedidos=1,
+                        situacao="espera_429",
+                        espera_s=f"{espera:.0f}",
+                        duracao_s=f"{time.time() - inicio:.1f}",
+                    )
                     self.dormir(espera)
                     continue
-                self._anotar(textos=len(lote), pedidos=1, situacao=f"erro_http_{erro.code}", duracao_s=f"{time.time() - inicio:.1f}")
+                self._anotar(
+                    textos=len(lote),
+                    pedidos=1,
+                    situacao=f"erro_http_{erro.code}",
+                    duracao_s=f"{time.time() - inicio:.1f}",
+                )
                 raise
             if len(dados) != len(lote):
                 raise ValueError("a NVIDIA devolveu um número de vetores diferente do pedido")
@@ -183,7 +230,7 @@ class Encaminhador:
 
     def vetores(self, textos):
         """Os vetores dos textos, na ordem. Só vai à NVIDIA pelo que não está no cache."""
-        with self.trava:                                   # um pedido de cada vez: o ritmo e o cache ficam simples
+        with self.trava:  # um pedido de cada vez: o ritmo e o cache ficam simples
             guardados = self._ler_cache(textos)
             faltam = list(dict.fromkeys(t for t in textos if t not in guardados))
             self.contagem["textos"] += len(textos)
@@ -191,7 +238,7 @@ class Encaminhador:
             if not faltam:
                 self._anotar(textos=len(textos), do_cache=len(textos), pedidos=0, situacao="so_cache", duracao_s="0.0")
             for i in range(0, len(faltam), self.lote):
-                lote = faltam[i: i + self.lote]
+                lote = faltam[i : i + self.lote]
                 novos = dict(zip(lote, self._pedir(lote)))
                 self._gravar_cache(novos)
                 guardados.update(novos)
@@ -201,7 +248,7 @@ class Encaminhador:
 def modelo_da_nvidia(nome_no_rdagent):
     """'nvidia/...' quando EMBEDDING_MODEL pede o encaminhamento à NVIDIA; senão None."""
     if str(nome_no_rdagent or "").startswith(PREFIXO_NVIDIA):
-        return nome_no_rdagent[len(PREFIXO_NVIDIA):] or None
+        return nome_no_rdagent[len(PREFIXO_NVIDIA) :] or None
     return None
 
 
@@ -210,7 +257,7 @@ class Pedido(BaseHTTPRequestHandler):
     # parar o servidor ficava presa por minutos.
     protocol_version = "HTTP/1.0"
 
-    def log_message(self, *args):          # sem registro na tela
+    def log_message(self, *args):  # sem registro na tela
         pass
 
     def _responder(self, codigo, corpo):
@@ -223,7 +270,9 @@ class Pedido(BaseHTTPRequestHandler):
 
     def do_GET(self):
         if self.path.rstrip("/") in ("/v1/models", "/models"):
-            return self._responder(200, {"object": "list", "data": [{"id": NOME, "object": "model", "owned_by": "local"}]})
+            return self._responder(
+                200, {"object": "list", "data": [{"id": NOME, "object": "model", "owned_by": "local"}]}
+            )
         if self.path.rstrip("/") in ("/saude", "/health"):
             return self._responder(200, {"ok": True, "modelo": NOME, "dimensao": DIM})
         return self._responder(404, {"error": {"message": "not found"}})
@@ -247,7 +296,9 @@ class Pedido(BaseHTTPRequestHandler):
         try:
             vetores = encaminhador.vetores(textos) if encaminhador is not None else [vetor(t) for t in textos]
         except ParadaDeAutorizacao as parada:
-            return self._responder(401, {"error": {"message": f"upstream refused authorization (HTTP {parada.codigo})"}})
+            return self._responder(
+                401, {"error": {"message": f"upstream refused authorization (HTTP {parada.codigo})"}}
+            )
         except Exception as erro:  # noqa: BLE001 - falha da NVIDIA ou da rede: o RD-Agent tenta de novo
             return self._responder(502, {"error": {"message": f"upstream embeddings failed ({type(erro).__name__})"}})
         dados = []
@@ -255,8 +306,15 @@ class Pedido(BaseHTTPRequestHandler):
             emb = base64.b64encode(struct.pack(f"<{len(v)}f", *v)).decode() if formato == "base64" else v
             dados.append({"object": "embedding", "index": i, "embedding": emb})
         fichas = sum(len(t.split()) for t in textos)
-        return self._responder(200, {"object": "list", "data": dados, "model": pedido.get("model") or NOME,
-                                     "usage": {"prompt_tokens": fichas, "total_tokens": fichas}})
+        return self._responder(
+            200,
+            {
+                "object": "list",
+                "data": dados,
+                "model": pedido.get("model") or NOME,
+                "usage": {"prompt_tokens": fichas, "total_tokens": fichas},
+            },
+        )
 
 
 def iniciar(porta: int = 0, encaminhador=None):
@@ -279,8 +337,11 @@ def parar(servidor):
 def conferir(base: str, limite_s: float = 10.0, dim=DIM, nome=NOME):
     """Um pedido de teste, sem passar por proxy nenhum. Devolve (ok, frase)."""
     abridor = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-    pedido = urllib.request.Request(f"{base}/embeddings", data=json.dumps({"model": NOME, "input": ["teste"]}).encode(),
-                                    headers={"Content-Type": "application/json", "Authorization": f"Bearer {CHAVE_LOCAL}"})
+    pedido = urllib.request.Request(
+        f"{base}/embeddings",
+        data=json.dumps({"model": NOME, "input": ["teste"]}).encode(),
+        headers={"Content-Type": "application/json", "Authorization": f"Bearer {CHAVE_LOCAL}"},
+    )
     try:
         with abridor.open(pedido, timeout=limite_s) as resposta:
             dados = json.load(resposta)["data"]

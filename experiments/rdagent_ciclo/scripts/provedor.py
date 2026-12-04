@@ -66,7 +66,9 @@ def problemas_de_corte(provedor, corte=CORTE):
             problemas.append(str(erro))
             continue
         if tarde:
-            problemas.append(f"instrumentos {arquivo.name}: {len(tarde)} linha(s) com data depois de {corte} (ex.: {tarde[0][0]})")
+            problemas.append(
+                f"instrumentos {arquivo.name}: {len(tarde)} linha(s) com data depois de {corte} (ex.: {tarde[0][0]})"
+            )
     # Um arquivo .bin guarda o índice do primeiro dia no calendário e depois um valor por dia.
     fora = []
     for arquivo in (provedor / "features").glob("*/*.bin") if (provedor / "features").is_dir() else []:
@@ -131,7 +133,9 @@ def problemas_de_spans(provedor, mercado=MERCADO, minimo_por_dia=250, maximo_por
         if not minimo_por_dia <= total <= maximo_por_dia:
             ruins.append((d, total))
     if ruins:
-        problemas.append(f"{len(ruins)} dia(s) com número de membros fora de {minimo_por_dia}-{maximo_por_dia} (ex.: {ruins[0][0]} tem {ruins[0][1]})")
+        problemas.append(
+            f"{len(ruins)} dia(s) com número de membros fora de {minimo_por_dia}-{maximo_por_dia} (ex.: {ruins[0][0]} tem {ruins[0][1]})"
+        )
     return problemas
 
 
@@ -164,12 +168,19 @@ def problemas_de_alheias(provedor, membros_csv=MEMBROS_CSV):
         for ticker, ini, fim in passagens_antigas(membros_csv):
             for codigo, a, b in spans:
                 if codigo.upper() == ticker and a <= (fim or date.max) and b >= ini:
-                    problemas.append(f"{ticker} aparece em {nome} de {a} a {b}, dentro da passagem antiga iniciada em {ini}")
+                    problemas.append(
+                        f"{ticker} aparece em {nome} de {a} a {b}, dentro da passagem antiga iniciada em {ini}"
+                    )
     return problemas
 
 
 def resumo(provedor):
     dias = ler_calendario(provedor)
     membros = ler_instrumentos(Path(provedor) / "instruments" / f"{MERCADO}.txt")
-    return dict(primeiro_dia=str(dias[0]), ultimo_dia=str(dias[-1]), pregoes=len(dias),
-                codigos_membros=len({s[0] for s in membros}), passagens=len(membros))
+    return dict(
+        primeiro_dia=str(dias[0]),
+        ultimo_dia=str(dias[-1]),
+        pregoes=len(dias),
+        codigos_membros=len({s[0] for s in membros}),
+        passagens=len(membros),
+    )

@@ -32,16 +32,24 @@ def anotar(nome, ok, detalhe=""):
 def ambiente_da_rodada(valores, provedor, raiz):
     """O mesmo ambiente que o lançador dá ao ciclo (mercado, períodos, custos), sem criar pasta nenhuma."""
     import lancador_spy  # noqa: F401 - troca a referência para SPY
+
     from rdagent.app import market_launcher as ml
 
     contexto = ml.build_market_context(
-        market_id=valores["RDCICLO_MERCADO"], provider_uri=Path(provedor),
-        train_start=date.fromisoformat(valores["RDCICLO_TREINO_INICIO"]), train_end=date.fromisoformat(valores["RDCICLO_TREINO_FIM"]),
-        valid_start=date.fromisoformat(valores["RDCICLO_VALIDACAO_INICIO"]), valid_end=date.fromisoformat(valores["RDCICLO_VALIDACAO_FIM"]),
-        test_start=date.fromisoformat(valores["RDCICLO_TESTE_INICIO"]), test_end=date.fromisoformat(valores["RDCICLO_TESTE_FIM"]),
-        root=Path(raiz))
+        market_id=valores["RDCICLO_MERCADO"],
+        provider_uri=Path(provedor),
+        train_start=date.fromisoformat(valores["RDCICLO_TREINO_INICIO"]),
+        train_end=date.fromisoformat(valores["RDCICLO_TREINO_FIM"]),
+        valid_start=date.fromisoformat(valores["RDCICLO_VALIDACAO_INICIO"]),
+        valid_end=date.fromisoformat(valores["RDCICLO_VALIDACAO_FIM"]),
+        test_start=date.fromisoformat(valores["RDCICLO_TESTE_INICIO"]),
+        test_end=date.fromisoformat(valores["RDCICLO_TESTE_FIM"]),
+        root=Path(raiz),
+    )
     ml.validate_research_dates(contexto)
-    return contexto, ml.build_child_environment(contexto, base_env=dict(os.environ), model_env_type=valores["RDCICLO_AMBIENTE"])
+    return contexto, ml.build_child_environment(
+        contexto, base_env=dict(os.environ), model_env_type=valores["RDCICLO_AMBIENTE"]
+    )
 
 
 def rodar(cmd, pasta, env, limite=1800):
@@ -53,6 +61,7 @@ def rodar(cmd, pasta, env, limite=1800):
 def checar_gerador(env, pasta):
     """Roda o generate.py do RD-Agent no provedor cortado e confere os dois arquivos que ele escreve."""
     import pandas as pd
+
     from rdagent.app import market_launcher as ml
 
     gerador = Path(ml.__file__).parents[1] / "scenarios/qlib/experiment/factor_data_template/generate.py"
@@ -69,14 +78,17 @@ def checar_gerador(env, pasta):
             return False, f"{nome} tem dados até {dias.max().date()}, depois do corte"
         if set(df.index.get_level_values("instrument")) & set(pv.NOVE):
             return False, f"{nome} tem uma das nove séries alheias"
-        partes.append(f"{nome}: {len(df)} linhas, {df.index.get_level_values('instrument').nunique()} ações, "
-                      f"{dias.min().date()} a {dias.max().date()}")
+        partes.append(
+            f"{nome}: {len(df)} linhas, {df.index.get_level_values('instrument').nunique()} ações, "
+            f"{dias.min().date()} a {dias.max().date()}"
+        )
     return True, "; ".join(partes)
 
 
 def checar_base(env, valores, pasta):
     """Roda o fluxo de base do modelo de fatores (Alpha20 + LightGBM) e lê o IC do período de teste."""
     import pandas as pd
+
     from rdagent.app import market_launcher as ml
     from rdagent.utils.qlib import ALPHA20
 
@@ -84,10 +96,18 @@ def checar_base(env, valores, pasta):
     for arquivo in modelo.iterdir():
         if arquivo.is_file():
             shutil.copy(arquivo, pasta)
-    env = dict(env, PYTHONPATH="./", train_start=valores["RDCICLO_TREINO_INICIO"], train_end=valores["RDCICLO_TREINO_FIM"],
-               valid_start=valores["RDCICLO_VALIDACAO_INICIO"], valid_end=valores["RDCICLO_VALIDACAO_FIM"],
-               test_start=valores["RDCICLO_TESTE_INICIO"], test_end=valores["RDCICLO_TESTE_FIM"],
-               feature_names=str(list(ALPHA20.keys())), feature_expressions=str(list(ALPHA20.values())))
+    env = dict(
+        env,
+        PYTHONPATH="./",
+        train_start=valores["RDCICLO_TREINO_INICIO"],
+        train_end=valores["RDCICLO_TREINO_FIM"],
+        valid_start=valores["RDCICLO_VALIDACAO_INICIO"],
+        valid_end=valores["RDCICLO_VALIDACAO_FIM"],
+        test_start=valores["RDCICLO_TESTE_INICIO"],
+        test_end=valores["RDCICLO_TESTE_FIM"],
+        feature_names=str(list(ALPHA20.keys())),
+        feature_expressions=str(list(ALPHA20.values())),
+    )
     codigo, saida = rodar(["qrun", "conf_baseline.yaml"], pasta, env, limite=3600)
     if codigo != 0:
         return False, "o qrun terminou com erro: " + saida.strip().split("\n")[-1][:300]
@@ -97,17 +117,24 @@ def checar_base(env, valores, pasta):
         return False, "não consegui ler o resultado: " + saida.strip().split("\n")[-1][:300]
     m = pd.read_csv(resultado, index_col=0).iloc[:, 0]
     com_custo = m.get("1day.excess_return_with_cost.annualized_return", float("nan"))
-    return True, (f"IC no teste ({valores['RDCICLO_TESTE_INICIO']} a {valores['RDCICLO_TESTE_FIM']}) = {m['IC']:.4f}; "
-                  f"Rank IC = {m['Rank IC']:.4f}; retorno acima da SPY com custo = {com_custo:+.1%} ao ano")
+    return True, (
+        f"IC no teste ({valores['RDCICLO_TESTE_INICIO']} a {valores['RDCICLO_TESTE_FIM']}) = {m['IC']:.4f}; "
+        f"Rank IC = {m['Rank IC']:.4f}; retorno acima da SPY com custo = {com_custo:+.1%} ao ano"
+    )
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Checagem antes do ciclo de fatores. Não chama modelo de linguagem.")
-    ap.add_argument("--env", default=None, help="arquivo de configuração (padrão: config/.env, senão config/env.exemplo)")
+    ap.add_argument(
+        "--env", default=None, help="arquivo de configuração (padrão: config/.env, senão config/env.exemplo)"
+    )
     ap.add_argument("--provedor", default=None)
     ap.add_argument("--rapido", action="store_true", help="pula o gerador de dados e o modelo de base")
-    ap.add_argument("--testar-chave", action="store_true",
-                    help="confere a chave com uma consulta gratuita à lista de modelos (não chama modelo)")
+    ap.add_argument(
+        "--testar-chave",
+        action="store_true",
+        help="confere a chave com uma consulta gratuita à lista de modelos (não chama modelo)",
+    )
     a = ap.parse_args(argv)
     valores, arquivo = amb.carregar(a.env)
     provedor = pv.caminho_do_provedor(a.provedor or valores.get("RDCICLO_PROVEDOR"))
@@ -116,27 +143,48 @@ def main(argv=None):
     # 1. programas
     try:
         import qlib
+
         import rdagent  # noqa: F401
         from rdagent.app import market_launcher  # noqa: F401
-        importa = anotar("1. rdagent e qlib importam", True, f"qlib {qlib.__version__}, Python {sys.version.split()[0]}")
+
+        importa = anotar(
+            "1. rdagent e qlib importam", True, f"qlib {qlib.__version__}, Python {sys.version.split()[0]}"
+        )
     except Exception as erro:  # noqa: BLE001
         importa = anotar("1. rdagent e qlib importam", False, f"{type(erro).__name__}: {erro}")
 
     # 2. provedor e corte
     if not provedor.is_dir():
-        dados = anotar("2. o provedor existe e não tem data depois de 2019-12-31", False, "a pasta não existe; rode scripts/montar_dados.py")
+        dados = anotar(
+            "2. o provedor existe e não tem data depois de 2019-12-31",
+            False,
+            "a pasta não existe; rode scripts/montar_dados.py",
+        )
     else:
         problemas = pv.problemas_de_corte(provedor)
         r = pv.resumo(provedor) if not problemas else {}
-        dados = anotar("2. o provedor existe e não tem data depois de 2019-12-31", not problemas,
-                       "; ".join(problemas) or f"calendário de {r['primeiro_dia']} a {r['ultimo_dia']}, {r['pregoes']} pregões")
+        dados = anotar(
+            "2. o provedor existe e não tem data depois de 2019-12-31",
+            not problemas,
+            "; ".join(problemas) or f"calendário de {r['primeiro_dia']} a {r['ultimo_dia']}, {r['pregoes']} pregões",
+        )
     # 3. membros
     if dados:
         problemas = pv.problemas_de_spans(provedor)
-        anotar("3a. o arquivo de membros tem passagens válidas", not problemas,
-               "; ".join(problemas[:5]) or f"{r['passagens']} passagens de {r['codigos_membros']} ações")
+        anotar(
+            "3a. o arquivo de membros tem passagens válidas",
+            not problemas,
+            "; ".join(problemas[:5]) or f"{r['passagens']} passagens de {r['codigos_membros']} ações",
+        )
         problemas = pv.problemas_de_alheias(provedor)
-        dados = anotar("3b. nenhuma das nove séries alheias aparece na passagem antiga", not problemas, "; ".join(problemas[:5])) and dados
+        dados = (
+            anotar(
+                "3b. nenhuma das nove séries alheias aparece na passagem antiga",
+                not problemas,
+                "; ".join(problemas[:5]),
+            )
+            and dados
+        )
     else:
         anotar("3a. o arquivo de membros tem passagens válidas", False, "sem provedor")
         anotar("3b. nenhuma das nove séries alheias aparece na passagem antiga", False, "sem provedor")
@@ -158,12 +206,17 @@ def main(argv=None):
                 _, env = ambiente_da_rodada(valores, provedor, Path(tmp) / "raiz")
             except (ValueError, SystemExit) as erro:
                 env = None
-                anotar("4. o gerador de dados de fatores roda no provedor cortado", False, f"o lançador recusa a configuração: {erro}")
+                anotar(
+                    "4. o gerador de dados de fatores roda no provedor cortado",
+                    False,
+                    f"o lançador recusa a configuração: {erro}",
+                )
                 anotar("5. o modelo de base roda e dá o IC do teste", False, "depende do item 4")
             if env is not None:
                 for nome, funcao, args in (
-                        ("4. o gerador de dados de fatores roda no provedor cortado", checar_gerador, (env,)),
-                        ("5. o modelo de base roda e dá o IC do teste", checar_base, (env, valores))):
+                    ("4. o gerador de dados de fatores roda no provedor cortado", checar_gerador, (env,)),
+                    ("5. o modelo de base roda e dá o IC do teste", checar_base, (env, valores)),
+                ):
                     pasta = Path(tmp) / nome[:1]
                     pasta.mkdir()
                     try:
@@ -171,8 +224,15 @@ def main(argv=None):
                     except Exception as erro:  # noqa: BLE001
                         anotar(nome, False, f"{type(erro).__name__}: {erro}")
 
-    anotar("6. as variáveis de ambiente estão definidas", variaveis,
-           ("faltam: " + ", ".join(faltam)) if faltam else f"{len(amb.OBRIGATORIAS)} variáveis; modelo {valores.get('CHAT_MODEL')}")
+    anotar(
+        "6. as variáveis de ambiente estão definidas",
+        variaveis,
+        (
+            ("faltam: " + ", ".join(faltam))
+            if faltam
+            else f"{len(amb.OBRIGATORIAS)} variáveis; modelo {valores.get('CHAT_MODEL')}"
+        ),
+    )
 
     # 6b. embeddings locais (só quando a configuração os usa)
     if valores.get("EMBEDDING_MODEL") == emb.MODELO:

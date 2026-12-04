@@ -137,6 +137,11 @@ def espera_maxima_diaria_s():
     return float(os.environ.get("RDCICLO_ESPERA_MAXIMA_DIARIA_S") or 1800)
 
 
+def esperar_no_limite_diario():
+    """Opção desligada por padrão: esperar o tempo que o provedor pedir no limite diário, em vez de encerrar."""
+    return (os.environ.get("RDCICLO_ESPERAR_LIMITE_DIARIO") or "nao").strip().lower() in ("sim", "s", "1", "true", "yes")
+
+
 class LimiteDiario(SystemExit):
     """O limite de tokens por dia foi atingido e a espera pedida é longa. Encerra a rodada de forma limpa."""
 
@@ -262,7 +267,7 @@ def completar(*args, _dormir=time.sleep, **kwargs):
                 raise PedidoGrandeDemais(SAIDA_413) from None
             espera = segundos_de_espera(erro)
             barrou = limite_recusado(erro)
-            if barrou.startswith("TPD") and espera > espera_maxima_diaria_s():
+            if barrou.startswith("TPD") and espera > espera_maxima_diaria_s() and not esperar_no_limite_diario():
                 anotar(_linha(inicio, tokens_entrada=entrada, situacao="parada_limite_diario", espera_s=f"{espera:.0f}",
                               limite_recusado=barrou))
                 pasta = pasta_da_rodada()

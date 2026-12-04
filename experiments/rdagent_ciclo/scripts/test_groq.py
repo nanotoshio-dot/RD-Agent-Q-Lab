@@ -287,6 +287,14 @@ def test_limite_diario_com_espera_longa_encerra_a_rodada(backend, tmp_path, monk
     assert saida.startswith(backend.MARCA_TPD) and backend.MARCA_TPD == ciclo.MARCA_TPD and "TPD=200000" in saida
     assert "org_inventada" not in saida and linhas(tmp_path)[-1]["situacao"] == "parada_limite_diario"
     assert json.loads((tmp_path / "parada_diaria.json").read_text())["limite"] == "TPD=200000"
+    # com a opção de esperar ligada, a espera longa é feita em vez de encerrar
+    monkeypatch.setenv("RDCICLO_ESPERAR_LIMITE_DIARIO", "sim")
+    fila[:] = [limite(MSG_429, {"retry-after": "7200"}), SimpleNamespace(usage=None, _hidden_params={})]
+    monkeypatch.setattr(backend, "_ORIGINAL", lambda *a, **k: (fila.pop(0) if not isinstance(fila[0], Exception) else (_ for _ in ()).throw(fila.pop(0))))
+    backend.completar(model="gpt-4o", messages=[], _dormir=dormidas.append)
+    assert dormidas == [7202.0]
+    monkeypatch.delenv("RDCICLO_ESPERAR_LIMITE_DIARIO")
+    dormidas.clear()
     # espera curta pelo limite diário (menos de 30 minutos): espera e segue
     resposta = SimpleNamespace(usage=SimpleNamespace(prompt_tokens=10, completion_tokens=5), _hidden_params={})
     fila[:] = [limite(MSG_429, {"retry-after": "545"}), resposta]

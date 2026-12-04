@@ -220,6 +220,18 @@
     "ficha_do_modelo": "janela de contexto documentada do modelo escolhido; sem documentação, 32768 tokens de janela com 8192 reservados para a saída"
    },
    "nao_muda": "ritmo, paradas e todo o resto da emenda e do plano"
+  },
+  {
+   "data": "2026-12-04",
+   "arquivo": "EMENDA_NVIDIA.md, seção 'Acréscimo de 2026-12-04: a rodada dos 30 ciclos com a NVIDIA é a que decide'",
+   "quando": "depois do ensaio de 2 ciclos com a NVIDIA e antes de iniciar os 30 ciclos",
+   "rodada_que_decide": "os 30 ciclos com nvidia_nim/nvidia/nemotron-3-ultra-550b-a55b e embeddings nvidia/nemotron-3.5-embed-1b; um modelo só nos 30 ciclos",
+   "groq": "uma rodada com o Groq grátis, se acontecer, será exploratória e não decide nada sozinha",
+   "parada_1": "cumprida: ensaio de 2 ciclos sem recusa, espera ou erro; projeção de 1 a 3 horas; o OK do usuário para seguir chegou pela sessão principal",
+   "comeca_do_zero": "pasta própria ~/.rdagent/rdagent_ciclo_nvidia30; memória, cache e pastas de trabalho dos ensaios não são reaproveitados",
+   "codigo_fixo": "cópia do código no commit de início, registrado em resultados/",
+   "progresso": "resultados/progresso_nvidia_30ciclos.csv, uma linha por ciclo, sem métricas de resultado",
+   "depois": "Parada 2 do plano (auditoria); a conferência de 2020 em diante não é feita agora"
   }
  ]
 }

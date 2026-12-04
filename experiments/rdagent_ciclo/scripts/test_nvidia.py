@@ -208,6 +208,25 @@ def test_ritmo_de_pedidos_de_conversa_e_ficha_do_modelo(backend, monkeypatch):
     assert litellm.supports_response_schema(model=modelo) is False
 
 
+def test_progresso_por_ciclo(tmp_path):
+    import progresso
+    with open(tmp_path / "chamadas.csv", "w", newline="") as f:
+        e = csv.DictWriter(f, fieldnames=["hora", "tipo", "tokens_entrada", "tokens_saida", "situacao", "espera_s", "ritmo_s"])
+        e.writeheader()
+        e.writerows([{"hora": "10:00", "tipo": "Loop_0.direct_exp_gen", "tokens_entrada": 2000, "tokens_saida": 300, "situacao": "ok"},
+                     {"hora": "10:01", "tipo": "Loop_0.coding.evo_loop_0", "tokens_entrada": 2500, "situacao": "espera_429", "espera_s": 9},
+                     {"hora": "10:02", "tipo": "Loop_0.coding.evo_loop_0", "tokens_entrada": 2500, "tokens_saida": 400, "situacao": "ok", "ritmo_s": 3},
+                     {"hora": "10:05", "tipo": "Loop_1.direct_exp_gen", "tokens_entrada": 5000, "tokens_saida": 500, "situacao": "ok"}])
+    ciclos = [{"loop": 0, "last_step": "record", "tasks": ["a", "b"], "coder_accepted": [True, False], "coder_rounds": 2, "metrics": {"IC": 0.1},
+               "pruning": [{"column": "a", "reason": None}, {"column": "b", "reason": "fraco"}], "seconds": {"coding": 90, "running": 30}},
+              {"loop": 1, "last_step": "coding", "tasks": ["c"]}]                           # ainda em andamento: não entra
+    (linha,) = progresso.linhas_de_progresso(ciclos, progresso.chamadas_por_ciclo(tmp_path / "chamadas.csv"))
+    assert (linha["ciclo"], linha["pedidos"], linha["tokens_entrada"], linha["tokens_saida"], linha["maior_pedido_tokens"]) == (1, 2, 4500, 700, 2500)
+    assert (linha["esperas_429"], linha["segundos_de_espera"], linha["minutos"]) == (1, "12", "2.0")
+    assert (linha["fatores_propostos"], linha["fatores_aceitos_pelo_avaliador"], linha["fatores_que_passaram_pela_poda"], linha["chegou_a_simulacao"]) == (2, 1, 1, "sim")
+    assert "IC" not in linha and not any("ic" == k for k in linha)                          # nenhuma métrica de resultado no progresso
+
+
 def test_leitura_da_sondagem():
     assert sonda.classificar(200) == (True, "a NVIDIA aceitou a chave")
     assert sonda.classificar(None)[1] == sonda.SEM_REDE

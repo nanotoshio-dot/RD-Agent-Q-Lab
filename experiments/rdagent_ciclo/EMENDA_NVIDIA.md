@@ -111,3 +111,16 @@ Ritmo, paradas e todo o resto desta emenda e do plano.
 - **Cabeçalhos de limite:** a NVIDIA não devolveu nenhum.
 - **Ficha do modelo no LiteLLM: janela de 262.144 tokens, com 16.384 reservados para a saída.** A documentação da NVIDIA fala em até 1 milhão de tokens de contexto, mas a ficha do modelo no catálogo mostra o serviço configurado com 262.144, e não achei número oficial para a saída (terceiros dizem 16.384 e 65.000). Fiquei com os menores valores documentados. Com isso o RD-Agent só encurta um registro de simulação acima de cerca de 147 mil tokens; nos ensaios do Groq esse corte ficava em cerca de 39 mil.
 - As medidas estão em `resultados/sondagem_nvidia.json`.
+
+## Acréscimo de 2026-12-04: a rodada dos 30 ciclos com a NVIDIA é a que decide
+
+Escrito depois do ensaio de 2 ciclos com a NVIDIA e **antes de iniciar os 30 ciclos**.
+
+- **Esta é a rodada que decide:** os 30 ciclos do plano, com `nvidia/nemotron-3-ultra-550b-a55b` e os embeddings `nvidia/nemotron-3.5-embed-1b`. Um modelo só nos 30 ciclos.
+- **Uma rodada com o Groq grátis, se acontecer, será exploratória** e não decide nada sozinha.
+- **A Parada 1 foi cumprida:** o ensaio de 2 ciclos passou sem recusa, espera ou erro, e a projeção cabe nas 48 horas do lançador (de 1 a 3 horas). O OK do usuário para seguir aos 30 ciclos nessas condições me chegou pela sessão principal.
+- **A rodada começa do zero,** em pasta própria (`~/.rdagent/rdagent_ciclo_nvidia30`): a memória do programador de fatores, o cache e as pastas de trabalho dos ensaios não são reaproveitados.
+- **Código fixo:** a rodada usa uma cópia do código no commit em que começou; o commit fica registrado em `resultados/`.
+- **Progresso:** ao fim de cada ciclo, uma linha em `resultados/progresso_nvidia_30ciclos.csv` (pedidos, tokens, esperas e contagem de fatores; nenhuma métrica de resultado).
+- **Se o processo morrer,** a rodada é retomada do último ponto salvo pelo RD-Agent, sem recomeçar, e isso é relatado.
+- **Depois dos 30 ciclos vem a Parada 2 do plano** (a auditoria dos fatores). A conferência de 2020 em diante não é feita agora.

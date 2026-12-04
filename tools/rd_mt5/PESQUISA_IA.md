@@ -79,7 +79,8 @@ de passar para o `main`:
 
 - as mudanças locais vão para um ramo novo, `guardado-<data>`;
 - os arquivos daqui que estiverem no caminho do `main` vão para `~/.rdagent/rd_mt5/guardado/`;
-- o ramo de antes continua como estava.
+- o ramo de antes continua como estava;
+- um `main` daqui com commits que o GitHub não tem vira o ramo `guardado-<data>-main`.
 
 Nada é apagado nem enviado ao GitHub. Se alguma parte do bot estiver rodando, o script para sem mudar nada.
 

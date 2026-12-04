@@ -6,15 +6,26 @@
 # Nao apaga nada e nao envia nada ao GitHub. Se o projeto estiver em outro ramo, ou com arquivos do projeto
 # alterados neste computador, guarda antes o que e so daqui: as mudancas num ramo novo (guardado-<data>) e os
 # arquivos que estiverem no caminho do main numa pasta ($RD_ESTADO/guardado/<o mesmo nome>). O ramo de antes fica
-# como estava. Para sem mudar nada se o main daqui tiver commits que o GitHub nao tem ou se alguma parte do bot
-# estiver rodando.
+# como estava, e um main daqui com commits que o GitHub nao tem vira o ramo guardado-<data>-main. Para sem mudar
+# nada se alguma parte do bot estiver rodando.
 set -euo pipefail
 
 # tudo em funcoes: com "| bash", nada roda antes de o script inteiro ser lido
 
 ocupado() {  # alguma parte do bot ou do RD-Agent rodando: trocar o codigo no meio quebraria a rodada
     local scripts='(^|[ /])(auto_atualizar|atualizar_sinais|pesquisa_ia)\.sh|(^|[ /])(gerar_sinais|pesquisa_ia)\.py'
-    pgrep -af "$scripts|rdagent\.app\.|rdagent fin_|bin/rdagent|bin/qrun|us_market_data (build|audit)"
+    local linha p=$$ achou=1
+    local -A meus=()  # quem chamou este script (um terminal cuja linha de comando cite um script nao conta)
+    while [ -n "$p" ] && [ "$p" -gt 1 ] 2> /dev/null; do
+        meus[$p]=1
+        p=$(ps -o ppid= -p "$p" 2> /dev/null | tr -d ' ')
+    done
+    while IFS= read -r linha; do
+        [ -z "${meus[${linha%% *}]:-}" ] || continue
+        printf '%s\n' "$linha"
+        achou=0
+    done < <(pgrep -af "$scripts|rdagent\.app\.|rdagent fin_|bin/rdagent|bin/qrun|us_market_data (build|audit)")
+    return "$achou"
 }
 
 guardar_mudancas() {  # um commit com HEAD mais as mudancas locais; a pasta e o indice do git nao mudam
@@ -66,11 +77,12 @@ afastar() {  # move para a pasta $1, com o mesmo caminho, o que vier pela entrad
 }
 
 passar_para_o_main() {  # guarda o que e so deste computador e poe a pasta no main do GitHub
-    local ramo=$1 mudados nome commit pasta caminhos n
+    local ramo=$1 divergiu=$2 mudados nome commit pasta caminhos n
     mudados=$(git status --porcelain --untracked-files=no)
     nome=guardado-$(date +%Y%m%d-%H%M%S)
     pasta=${RD_ESTADO:-$HOME/.rdagent/rd_mt5}/guardado/$nome
-    if git show-ref -q --verify "refs/heads/$nome" || [ -e "$pasta" ]; then
+    if git show-ref -q --verify "refs/heads/$nome" || git show-ref -q --verify "refs/heads/$nome-main" ||
+        [ -e "$pasta" ]; then
         nome=$nome-$$
         pasta=$pasta-$$
     fi
@@ -81,6 +93,10 @@ passar_para_o_main() {  # guarda o que e so deste computador e poe a pasta no ma
         fi
     elif [ "$ramo" = HEAD ]; then
         git branch "$nome" HEAD  # sem ramo: o ramo novo segura os commits de onde a pasta estava
+    fi
+    if [ -n "$divergiu" ] && ! git branch -m main "$nome-main"; then
+        echo "Parei antes de trocar a versao: nao consegui guardar o main daqui como $nome-main."
+        return 1
     fi
     caminhos=$(mktemp) || return 1
     no_caminho > "$caminhos"
@@ -105,6 +121,9 @@ passar_para_o_main() {  # guarda o que e so deste computador e poe a pasta no ma
     elif [ "$ramo" = HEAD ]; then
         echo "  - o commit em que a pasta estava ficou no ramo $nome"
     fi
+    if [ -n "$divergiu" ]; then
+        echo "  - o main antigo daqui, com commits que o GitHub nao tem, virou o ramo $nome-main"
+    fi
     if [ "$n" != 0 ]; then
         echo "  - $n arquivo(s) ou pasta(s) que estavam no caminho do main foram para $pasta"
     fi
@@ -113,7 +132,7 @@ passar_para_o_main() {  # guarda o que e so deste computador e poe a pasta no ma
 }
 
 atualizar() {
-    local raiz ramo antes depois D rodando
+    local raiz ramo antes depois D rodando divergiu=""
     raiz=$(git rev-parse --show-toplevel 2> /dev/null) || {
         echo "Rode na pasta do projeto (onde esta o .git)."
         return 1
@@ -126,13 +145,12 @@ atualizar() {
     fi
     git fetch -q origin main
     if git show-ref -q --verify refs/heads/main && ! git merge-base --is-ancestor refs/heads/main origin/main; then
-        echo "Nada mudou: o main deste computador e o do GitHub seguiram caminhos diferentes."
-        return 1
+        divergiu=1  # o main daqui e o do GitHub seguiram caminhos diferentes
     fi
     ramo=$(git rev-parse --abbrev-ref HEAD)
     antes=$(git rev-parse --short HEAD)
-    if [ "$ramo" != main ] || [ -n "$(git status --porcelain --untracked-files=no)" ]; then
-        passar_para_o_main "$ramo" || return 1
+    if [ "$ramo" != main ] || [ -n "$divergiu" ] || [ -n "$(git status --porcelain --untracked-files=no)" ]; then
+        passar_para_o_main "$ramo" "$divergiu" || return 1
     else
         git merge -q --ff-only origin/main
     fi

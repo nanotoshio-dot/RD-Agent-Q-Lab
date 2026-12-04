@@ -110,25 +110,23 @@ ver "pasta igual ao GitHub" limpa
 ver "mudanca guardada" no_ramo "$G" tools/rd_mt5/comum.sh "outra mudanca"
 ver "dois ramos guardados" [ "$(guardados)" = 2 ]
 
-echo "4. o main daqui e o do GitHub seguiram caminhos diferentes"
-(cd "$S/pc" && echo aqui > LOCAL.txt && git add LOCAL.txt && git commit -q -m local)
+echo "4. o main daqui tem um commit que o GitHub nao tem, e uma mudanca"
+LOCAL=$(cd "$S/pc" && echo aqui > LOCAL.txt && git add LOCAL.txt && git commit -q -m local && git rev-parse HEAD)
 (cd "$S/outro" && git pull -q && echo v3 > V3.txt && git add V3.txt && git commit -q -m v3 && git push -q origin main)
+echo "# mudanca no main antigo" >> "$S/pc/tools/rd_mt5/comum.sh"
 rodar
-ver "rc != 0" [ "$RC" != 0 ]
-ver "explica" grep -q "seguiram caminhos diferentes" "$S/janela"
-ver "commit local intacto" versao local
-git -C "$S/pc" switch -q -c outro
-echo "# mudanca no outro ramo" >> "$S/pc/tools/rd_mt5/comum.sh"
-rodar
-ver "de outro ramo tambem para" [ "$RC" != 0 ]
-ver "continua no outro ramo" ramo outro
-ver "mudanca intacta" grep -q "mudanca no outro ramo" "$S/pc/tools/rd_mt5/comum.sh"
-ver "nada guardado" [ "$(guardados)" = 2 ]
-git -C "$S/pc" checkout -q -- tools/rd_mt5/comum.sh
-git -C "$S/pc" switch -q main
-git -C "$S/pc" reset -q --hard origin/main~1
+G=$(guardado_da_janela)
+ver "rc 0" [ "$RC" = 0 ]
+ver "agora no main" ramo main
+ver "versao nova" versao v3
+ver "pasta igual ao GitHub" limpa
+ver "o main antigo virou um ramo" [ "$(git -C "$S/pc" rev-parse "$G-main" 2> /dev/null)" = "$LOCAL" ]
+ver "diz" grep -q "virou o ramo $G-main" "$S/janela"
+ver "mudanca guardada" no_ramo "$G" tools/rd_mt5/comum.sh "mudanca no main antigo"
+ver "guardada em cima do main antigo" [ "$(git -C "$S/pc" rev-parse "$G^" 2> /dev/null)" = "$LOCAL" ]
 
 echo "5. uma parte do bot rodando"
+(cd "$S/outro" && git pull -q && echo v4 > V4.txt && git add V4.txt && git commit -q -m v4 && git push -q origin main)
 bash -c 'exec -a "python tools/rd_mt5/gerar_sinais.py" sleep 60' &
 FALSO=$!
 sleep 1
@@ -138,14 +136,14 @@ wait "$FALSO" 2> /dev/null
 ver "rc != 0" [ "$RC" != 0 ]
 ver "explica" grep -q "uma parte do bot esta rodando" "$S/janela"
 ver "mostra o que roda" grep -q "gerar_sinais.py" "$S/janela"
-ver "nada mudou" versao v2
+ver "nada mudou" versao v3
 
 echo "6. sem ramo (commit avulso), depois que o bot parou"
 git -C "$S/pc" checkout -q --detach HEAD~1
 rodar
 ver "rc 0" [ "$RC" = 0 ]
 ver "agora no main" ramo main
-ver "versao nova" versao v3
+ver "versao nova" versao v4
 ver "o commit avulso ficou num ramo" grep -q "o commit em que a pasta estava ficou no ramo" "$S/janela"
 
 echo "7. falta biblioteca no Python do projeto"

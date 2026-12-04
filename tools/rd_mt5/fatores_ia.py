@@ -69,6 +69,10 @@ class FactorError(Exception):
     """A factor that cannot be used: its code was refused, it failed, or its output is wrong."""
 
 
+class DataError(Exception):
+    """The factors' input could not be built: a problem of the data or of the machine, not of a factor."""
+
+
 def code_problems(source: str) -> list[str]:
     """What keeps this factor code from running outside the research loop; empty when it may run."""
     try:
@@ -248,7 +252,7 @@ def build_daily_pv(provider: Path, folder: Path, python: str = sys.executable, m
     )
     if done.returncode != 0 or not (folder / "daily_pv_all.h5").is_file():
         tail = (done.stderr or done.stdout or "").strip().splitlines()[-2:]
-        raise FactorError("não consegui montar os dados dos fatores: " + " | ".join(tail)[:300])
+        raise DataError("não consegui montar os dados dos fatores: " + " | ".join(tail)[:300])
     (folder / "daily_pv_all.h5").rename(target)
     (folder / "daily_pv_debug.h5").unlink(missing_ok=True)
     target.chmod(0o444)  # the factors only read it
@@ -326,7 +330,10 @@ def factor_sources(folder: Path, candidate: dict) -> dict[str, str]:
     """The frozen code of a candidate's factors, checked against the sha256 recorded when it was frozen."""
     sources = {}
     for factor in candidate["fatores"]:
-        source = (folder / "candidatos" / candidate["id"] / factor["arquivo"]).read_text()
+        try:
+            source = (folder / "candidatos" / candidate["id"] / factor["arquivo"]).read_text()
+        except OSError as error:
+            raise FactorError(f"o código do fator {factor['nome']} sumiu ({type(error).__name__})") from error
         if sha256(source) != factor["sha256"]:
             raise FactorError(f"o código do fator {factor['nome']} mudou depois de congelado")
         sources[factor["coluna"]] = source
@@ -393,10 +400,33 @@ def compute(sources: dict[str, str], provider: Path, work: Path, python: str = s
     return feature_frame(columns)
 
 
+def in_use(promoted: list[dict], folder: Path, provider: Path, work: Path, python: str = sys.executable):
+    """The values of the approved factors that still work: (frame or None, the columns used, the notes).
+
+    A candidate whose code changed, went missing or fails is left out on its own, with a note; the others stay.
+    A problem with the data itself (DataError) is raised.
+    """
+    import pandas as pd  # noqa: PLC0415
+
+    frames, used, notes = [], [], []
+    for candidate in promoted:
+        try:
+            sources = factor_sources(folder, candidate)
+            frames.append(compute(sources, provider, work, python))
+        except FactorError as error:
+            notes.append(f"candidato {candidate['id']} fora: {error}")
+            continue
+        used += list(sources)
+    if not frames:
+        return None, used, notes
+    return pd.concat(frames, axis=1), used, notes
+
+
 def para_o_ranking(folder: Path, provider: Path, work: Path):
     """The parquet of approved AI factors for today's ranking, and a note; (None, note) when there are none.
 
-    Any problem means (None, the reason): the ranking then comes out of the calibrated model alone.
+    An approved candidate that fails today is left out, with a warning in the note. Any other problem means
+    (None, the reason): the ranking then comes out of the calibrated model alone.
     """
     try:
         promoted = approved(folder)
@@ -404,12 +434,12 @@ def para_o_ranking(folder: Path, provider: Path, work: Path):
             return None, ""
         if switched_off(folder):
             return None, "fatores da IA desligados (RD_IA=nao ou arquivo DESLIGAR): ranking sem eles"
-        sources = {}
-        for candidate in promoted:
-            sources.update(factor_sources(folder, candidate))
-        frame = compute(sources, provider, work)
+        frame, used, notes = in_use(promoted, folder, provider, work)
+        if frame is None:
+            return None, f"AVISO: fatores da IA ignorados hoje ({'; '.join(notes)})"[:600]
         target = work / "fatores_ia.parquet"
         frame.to_parquet(target, engine="pyarrow")
-        return target, f"fatores da IA no ranking: {len(sources)} ({', '.join(sources)})"
+        warning = f" | AVISO: {'; '.join(notes)}" if notes else ""
+        return target, f"fatores da IA no ranking: {len(used)} ({', '.join(used)}){warning}"[:900]
     except Exception as error:  # noqa: BLE001 - the ranking must come out even when the AI factors fail
         return None, f"AVISO: fatores da IA ignorados hoje ({type(error).__name__}: {error})"[:600]

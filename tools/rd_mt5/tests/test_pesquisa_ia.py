@@ -581,6 +581,7 @@ class FakeJudge:
     """Stands in for the judge's models: returns the verdicts the test asks for."""
 
     answers = {}
+    base_notes = []
 
     def rule_a(self, candidate):
         return self._answer("A")
@@ -641,6 +642,15 @@ def test_failed_rules_and_failing_judges(bot, monkeypatch):
         assert second["tentativas_do_juiz"] == attempt
     assert sentence.endswith("; reprovado")
     assert second["status"] == "reprovado" and "falhou 3 vezes" in second["motivo"]
+    # a factor that fails fails the same way next week: rejected at once, with the reason
+    pia.freeze([factor("c")], dict(META))
+    FakeJudge.answers = {"A": fia.FactorError("IA3_c: só 0 de 500 ações têm valor no último dia (2026-11-30)")}
+    monkeypatch.setattr(FakeJudge, "base_notes", ["candidato 2026-01-01_001 fora: o código falhou"])
+    sentences = pia.judge_waiting()
+    assert sentences[0] == "Aviso: candidato 2026-01-01_001 fora: o código falhou"
+    assert sentences[1].endswith("regra A -> reprovado (IA3_c: só 0 de 500 ações têm valor no último dia (2026-11-30))")
+    third = fia.candidates(bot / "ia")[2]
+    assert third["status"] == "reprovado" and third["tentativas_do_juiz"] == 0 and "último dia" in third["motivo"]
 
 
 def test_the_ranking_gets_the_approved_factors_or_nothing(bot, monkeypatch):
@@ -662,10 +672,17 @@ def test_the_ranking_gets_the_approved_factors_or_nothing(bot, monkeypatch):
     (ai / "DESLIGAR").touch()
     assert "desligados" in fia.para_o_ranking(ai, provider, work)[1]
     (ai / "DESLIGAR").unlink()
+    second = pia.freeze([factor("momentum_5", source=MOMENTUM.replace("shift(5)", "shift(6)"))], dict(META))
+    fia.approve(ai, second["id"])
+    assert fia.colunas(fia.para_o_ranking(ai, provider, work)[0]) == 2
     code = ai / "candidatos" / candidate["id"] / "IA1_momentum_5.py"
-    code.write_text(LOOKAHEAD)  # changed after it was frozen
+    code.write_text(LOOKAHEAD)  # changed after it was frozen: that candidate is left out, the other stays
     path, note = fia.para_o_ranking(ai, provider, work)
-    assert path is None and note.startswith("AVISO: fatores da IA ignorados hoje") and "mudou" in note
+    assert list(pd.read_parquet(path).columns) == [("feature", "IA2_momentum_5")]
+    assert note.startswith("fatores da IA no ranking: 1 (IA2_momentum_5) | AVISO: candidato") and "mudou" in note
+    (ai / "candidatos" / second["id"] / "IA2_momentum_5.py").unlink()  # gone: nothing is left
+    path, note = fia.para_o_ranking(ai, provider, work)
+    assert path is None and note.startswith("AVISO: fatores da IA ignorados hoje") and "sumiu" in note
 
 
 # ---------- the weekly job ----------
@@ -768,7 +785,11 @@ def test_pause_and_the_line_of_candidates(bot, monkeypatch):
         fia.save_candidate(bot / "ia", dict(candidate, status="em_observacao"))
     pia.main([])
     assert called == [] and "Já há 3 candidatos em observação" in (bot / "ia/resumo.txt").read_text()
+    (bot / "ia/work/dados").mkdir(parents=True, exist_ok=True)
+    (bot / "ia/work/dados/daily_pv.h5").touch()
+    (bot / "ia/work/candidato.parquet").touch()
     assert pia.main(["--so-juiz"]) == 0 and called == []
+    assert sorted(path.name for path in (bot / "ia/work").iterdir()) == []  # the judge's copies are gone
 
 
 def test_simulation_calls_no_provider(bot, monkeypatch, capsys):

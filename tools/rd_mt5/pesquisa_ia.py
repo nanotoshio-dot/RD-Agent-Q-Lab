@@ -330,13 +330,10 @@ class Judge:
         self.features = {**ALPHA20, **modelo.EXTRA}
         self.days = juiz.trading_days(ACTIVE)
         self.work = AI / "work"
-        self.base_frame = None
+        # the model in use is the one the ranking uses today: an approved candidate that fails is left out
         promoted = fia.approved(AI)
-        self.base_sources = {}
-        for candidate in promoted:
-            self.base_sources.update(fia.factor_sources(AI, candidate))
-        if self.base_sources:
-            self.base_frame = fia.compute(self.base_sources, ACTIVE, self.work / "dados")
+        self.base_count = sum(len(candidate["fatores"]) for candidate in promoted)
+        self.base_frame, _, self.base_notes = fia.in_use(promoted, AI, ACTIVE, self.work / "dados")
 
     def _parquets(self, frame):
         import pandas as pd  # noqa: PLC0415
@@ -354,8 +351,8 @@ class Judge:
     def rule_a(self, candidate: dict) -> dict:
         cut = date.fromisoformat(candidate["dados_da_ia_ate"])
         sources = fia.factor_sources(AI, candidate)
-        if len(self.base_sources) + len(sources) > juiz.MAX_AI_FACTORS:
-            return {"passou": False, "motivo": f"o robô já usa {len(self.base_sources)} fatores da IA (limite)"}
+        if self.base_count + len(sources) > juiz.MAX_AI_FACTORS:
+            return {"passou": False, "motivo": f"o robô já tem {self.base_count} fatores da IA aprovados (limite)"}
         frame = fia.compute(sources, ACTIVE, self.work / "dados")
         # the same data, stopped at the cut: a factor that reads later days gives other values before the cut
         cut_data = fia.truncate_daily_pv(self.work / "dados" / fia.INPUT, cut, self.work / "dados_cortados")
@@ -395,11 +392,16 @@ def judge_waiting(only: dict | None = None) -> list[str]:
     if not due:
         return []
     sentences = []
-    judge = Judge()
+    judge = None
     for candidate in due:
         rule = "A" if candidate["status"] == "congelado" else "B"
         try:
+            if judge is None:
+                judge = Judge()
+                sentences += [f"Aviso: {note}" for note in judge.base_notes]
             result = judge.rule_a(candidate) if rule == "A" else judge.rule_b(candidate)
+        except fia.FactorError as error:  # the candidate's own code: the same code fails the same way again
+            result = {"passou": False, "motivo": str(error)[:400]}
         except Exception as error:  # noqa: BLE001 - one failed verdict must not stop the others
             candidate["tentativas_do_juiz"] = candidate.get("tentativas_do_juiz", 0) + 1
             reason = f"{type(error).__name__}: {error}"[:400]
@@ -462,6 +464,14 @@ def tidy(root: Path) -> None:
     for old in runs[: -2 * KEEP_RUN_LOGS]:
         shutil.rmtree(old, ignore_errors=True)
     shutil.rmtree(AI / "dados", ignore_errors=True)  # cut again each week, at a new day
+
+
+def tidy_judge() -> None:
+    """The judge's copies of the factors' input and values: made again at each verdict."""
+    for name in ("dados", "dados_cortados"):
+        shutil.rmtree(AI / "work" / name, ignore_errors=True)
+    for name in ("base.parquet", "candidato.parquet"):
+        (AI / "work" / name).unlink(missing_ok=True)
 
 
 def write_summary(lines: list[str]) -> None:
@@ -592,6 +602,7 @@ def main(argv: list[str] | None = None) -> int:
             lines.append(f"Já há {observing} candidatos em observação: sem pesquisa nesta semana.")
         else:
             lines += research(args.ciclos, args.fornecedor)
+    tidy_judge()
     write_summary(lines or ["Nada a fazer hoje."])
     return 0
 

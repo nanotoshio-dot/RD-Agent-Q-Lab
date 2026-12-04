@@ -160,4 +160,5 @@ falha, mudado, sem valor no último dia), o ranking sai do modelo calibrado sozi
   teste com a NVIDIA, cada ciclo fez de 2 a 15 pedidos.
 - **O ano escondido não é perfeitamente cego.** Os preços ajustados (dividendos e desdobramentos) de antes do corte
   usam ajustes conhecidos depois dele. A regra B, em dias que ainda não existiam, não tem esse problema.
-- **Disco.** A cópia cortada dos dados e as pastas de trabalho do RD-Agent são apagadas no fim de cada semana.
+- **Disco.** A cópia cortada dos dados, as pastas de trabalho do RD-Agent e as cópias do juiz são apagadas no
+  fim de cada semana.

@@ -1,0 +1,81 @@
+{
+ "ciclo": 10,
+ "indice_no_rdagent": 9,
+ "hipotese": "Implement three non-monotonic factors that break rank-equivalence with momentum by capturing distinct sequence-structure properties: (1) Return_Autocorr_20D — 20-day rolling lag-1 autocorrelation of daily returns, measuring persistence/mean-reversion regime (non-monotonic in return sequence); (2) Volume_Price_Divergence_20D — Difference between 20-day volume-weighted return and equal-weighted return, capturing conviction-weighted momentum anomaly through non-linear volume-price interaction; (3) Close_Position_Volatility_Interaction_20D — Product of 20-day average close position within daily range ((close-low)/(high-low)) and 20-day return volatility, creating a non-monotonic intraday momentum-volatility signal using $high/$low. All use static 20-day lookbacks on OHLCV with groupby rolling operations.",
+ "razao_da_hipotese": "Nine trials confirm only raw momentum adds marginal value, but all models suffer from severe tied scores (best boosting round=1) because factors are monotonic transformations preserving rank order. Trial 1's two non-monotonic factors (Momentum_Volatility_Interaction_20D, Volume_Weighted_Momentum_20D) improved IC/return/drawdown consistently, validating the direction. The missing Return_Autocorr_20D completes that trio. Volume_Price_Divergence_20D adds a distinct conviction anomaly (volume-weighted vs simple return difference) that is non-monotonic in the volume sequence. Close_Position_Volatility_Interaction_20D taps the untapped $high/$low dimension with a non-monotonic interaction. All three are simple, static 20-day, groupby-rolling computable, and fundamentally break rank-equivalence with momentum — the core requirement for tree-model discrimination.",
+ "fatores_propostos": [
+  "Return_Autocorr_20D",
+  "Volume_Price_Divergence_20D",
+  "Close_Position_Volatility_Interaction_20D"
+ ],
+ "aceitos_pelo_codificador": [
+  true,
+  true,
+  true
+ ],
+ "fatores_que_passaram_pela_poda_e_foram_a_simulacao": [
+  "Volume_Price_Divergence_20D",
+  "Close_Position_Volatility_Interaction_20D"
+ ],
+ "poda": [
+  {
+   "task": "factor_name: Return_Autocorr_20D",
+   "column": "Return_Autocorr_20D",
+   "coverage": 0.9917138368163916,
+   "varying_days": 0.9907325684024714,
+   "rank_ic": 0.0002869549420493676,
+   "rank_ic_t": 0.127726558192506,
+   "most_similar": "Skewness_20D",
+   "abs_rank_corr": 0.034483771129135844,
+   "reason": "it has no measurable predictive power on the training and validation periods (rank IC +0.0003, t-statistic +0.1, at least 1.5 in absolute value is needed)"
+  },
+  {
+   "task": "factor_name: Volume_Price_Divergence_20D",
+   "column": "Volume_Price_Divergence_20D",
+   "coverage": 0.9921143944883264,
+   "varying_days": 0.9911738746690203,
+   "rank_ic": -0.003399203177035157,
+   "rank_ic_t": -1.5236603671414861,
+   "most_similar": "Volume_Return_Corr_20D",
+   "abs_rank_corr": 0.9625567721102574,
+   "reason": null
+  },
+  {
+   "task": "factor_name: Close_Position_Volatility_Interaction_20D",
+   "column": "Close_Position_Volatility_Interaction_20D",
+   "coverage": 0.9919505843359232,
+   "varying_days": 0.9911738746690203,
+   "rank_ic": -0.007934971268262168,
+   "rank_ic_t": -1.5691491896894565,
+   "most_similar": "Momentum_Volatility_Interaction_20D",
+   "abs_rank_corr": 0.20189157539936514,
+   "reason": null
+  }
+ ],
+ "simulacao_registrada_pelo_rdagent": {
+  "IC": -0.003900194672089,
+  "Rank IC": -0.0046591175917082,
+  "1day.excess_return_with_cost.annualized_return": -0.0749044516047082,
+  "1day.excess_return_with_cost.information_ratio": -1.30608969364163,
+  "1day.excess_return_with_cost.max_drawdown": -0.1913744015626551,
+  "1day.excess_return_without_cost.annualized_return": -0.0272657240427725,
+  "model.best_iteration": 1.0,
+  "signal.median_distinct_scores": 20.0,
+  "signal.topk_share_in_ties": 0.371195219123506
+ },
+ "melhor_antes_deste_ciclo": {
+  "IC": -0.0028562647977333,
+  "Rank IC": -0.0025895659952997,
+  "1day.excess_return_with_cost.annualized_return": -0.0451609506853271,
+  "1day.excess_return_with_cost.information_ratio": -0.8523538673646306,
+  "1day.excess_return_with_cost.max_drawdown": -0.1362588941113783,
+  "1day.excess_return_without_cost.annualized_return": 0.002613706981582,
+  "model.best_iteration": 1.0,
+  "signal.median_distinct_scores": 20.0,
+  "signal.topk_share_in_ties": 0.3068525896414342
+ },
+ "decisao_do_rdagent": false,
+ "observacoes_do_rdagent": "The experiment implemented two of three proposed non-monotonic factors (Volume_Price_Divergence_20D and Close_Position_Volatility_Interaction_20D) and combined them with the existing SOTA factor library. Results show clear deterioration across all key metrics: IC worsened from -0.002856 to -0.003900, annualized return declined from -4.52% to -7.49%, and max drawdown increased from -13.6% to -19.1%. Both runs exhibit the same warning: the LightGBM model barely ranks stocks (best boosting round = 1, ~20 distinct scores/day for 440 names, ties deciding 31-37% of top places), indicating the factor set provides very weak signal for the model to learn from. The added factors not only failed to improve performance but actively degraded it, suggesting they introduce noise rather than useful non-monotonic information.",
+ "avaliacao_do_rdagent": "The hypothesis that these specific non-monotonic factors would break rank-equivalence with momentum and improve predictive performance is refuted by the experimental evidence. While the theoretical motivation (capturing sequence-structure properties beyond simple momentum) is sound, the implemented factors (volume-price divergence and close-position/volatility interaction) with static 20-day lookbacks do not add value in this universe and modeling framework. The third factor (Return_Autocorr_20D) was not implemented, so its potential contribution remains unknown, but given the negative results from the two implemented factors, the overall direction appears unpromising in its current form.",
+ "aviso": "Números de 2018-2019, dados de desenvolvimento: servem só como sinal de que o ciclo funciona, não como resultado."
+}

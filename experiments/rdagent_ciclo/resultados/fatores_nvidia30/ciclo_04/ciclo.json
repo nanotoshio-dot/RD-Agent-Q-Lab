@@ -1,0 +1,93 @@
+{
+ "ciclo": 4,
+ "indice_no_rdagent": 3,
+ "hipotese": "Implement and test the three remaining untested factors from the original OHLCV expansion (IntradayReturn_1D, OvernightReturn_1D, VolumeRatio_5D_20D) plus one refined liquidity-risk factor (DollarVolume_Volatility_20D). These four factors capture intraday momentum, overnight information flow, volume trend, and liquidity variability respectively — all distinct from the close-price momentum/reversal/volatility factors already validated and the liquidity-level factor that failed. Each uses a single static lookback and basic arithmetic on adjusted OHLCV data, computable with groupby rolling operations.",
+ "razao_da_hipotese": "Previous trials established that: (1) close-price momentum (5D/20D) adds marginal value but suffers from weak ranking (ties, single boosting round); (2) mean reversion is perfectly correlated with momentum; (3) volatility and vol-adjusted momentum have no predictive power; (4) liquidity level (DollarVolume_20D) degrades performance. The three untested factors from the OHLCV expansion target theoretically distinct microstructure anomalies — intraday price pressure, overnight information flow, and unusual volume activity — while DollarVolume_Volatility_20D captures liquidity risk rather than level, which literature suggests may be more informative for cross-sectional returns. All four are simple, fast to compute, and use previously untapped data dimensions ($open, $high, $low, $volume), satisfying the directive to try easiest factors from new perspectives first.",
+ "fatores_propostos": [
+  "IntradayReturn_1D",
+  "OvernightReturn_1D",
+  "VolumeRatio_5D_20D",
+  "DollarVolume_Volatility_20D"
+ ],
+ "aceitos_pelo_codificador": [
+  true,
+  true,
+  true,
+  true
+ ],
+ "fatores_que_passaram_pela_poda_e_foram_a_simulacao": [
+  "DollarVolume_Volatility_20D"
+ ],
+ "poda": [
+  {
+   "task": "factor_name: IntradayReturn_1D",
+   "column": "IntradayReturn_1D",
+   "coverage": 1.0,
+   "varying_days": 1.0,
+   "rank_ic": -0.001672212293144829,
+   "rank_ic_t": -0.5225789097551908,
+   "most_similar": "Momentum_5D",
+   "abs_rank_corr": 0.36832119007404646,
+   "reason": "it has no measurable predictive power on the training and validation periods (rank IC -0.0017, t-statistic -0.5, at least 1.5 in absolute value is needed)"
+  },
+  {
+   "task": "factor_name: OvernightReturn_1D",
+   "column": "OvernightReturn_1D",
+   "coverage": 0.9996125949680391,
+   "varying_days": 0.999558693733451,
+   "rank_ic": -0.0013509142091358748,
+   "rank_ic_t": -0.3952817384090753,
+   "most_similar": "Momentum_5D",
+   "abs_rank_corr": 0.09453552148617887,
+   "reason": "it has no measurable predictive power on the training and validation periods (rank IC -0.0014, t-statistic -0.4, at least 1.5 in absolute value is needed)"
+  },
+  {
+   "task": "factor_name: VolumeRatio_5D_20D",
+   "column": "VolumeRatio_5D_20D",
+   "coverage": 0.9925149521602613,
+   "varying_days": 0.9916151809355693,
+   "rank_ic": 8.343410826790807e-06,
+   "rank_ic_t": 0.005038131681489915,
+   "most_similar": "Momentum_20D",
+   "abs_rank_corr": 0.03721117724750556,
+   "reason": "it has no measurable predictive power on the training and validation periods (rank IC +0.0000, t-statistic +0.0, at least 1.5 in absolute value is needed)"
+  },
+  {
+   "task": "factor_name: DollarVolume_Volatility_20D",
+   "column": "DollarVolume_Volatility_20D",
+   "coverage": 0.9925149521602613,
+   "varying_days": 0.9916151809355693,
+   "rank_ic": -0.008273147424920996,
+   "rank_ic_t": -4.254593972048389,
+   "most_similar": "Momentum_5D",
+   "abs_rank_corr": 0.010568619882184084,
+   "reason": null
+  }
+ ],
+ "simulacao_registrada_pelo_rdagent": {
+  "IC": -0.0031613986051838,
+  "Rank IC": -0.0029390244485658,
+  "1day.excess_return_with_cost.annualized_return": -0.0848558783867223,
+  "1day.excess_return_with_cost.information_ratio": -1.5967461331051565,
+  "1day.excess_return_with_cost.max_drawdown": -0.1918124756476849,
+  "1day.excess_return_without_cost.annualized_return": -0.0373086170452619,
+  "model.best_iteration": 1.0,
+  "signal.median_distinct_scores": 22.0,
+  "signal.topk_share_in_ties": 0.4175697211155378
+ },
+ "melhor_antes_deste_ciclo": {
+  "IC": -0.0006702314145054,
+  "Rank IC": 0.0009076936447433,
+  "1day.excess_return_with_cost.annualized_return": -0.0829915370548646,
+  "1day.excess_return_with_cost.information_ratio": -1.6124405205841223,
+  "1day.excess_return_with_cost.max_drawdown": -0.1736286658721733,
+  "1day.excess_return_without_cost.annualized_return": -0.0353641244344155,
+  "model.best_iteration": 1.0,
+  "signal.median_distinct_scores": 21.0,
+  "signal.topk_share_in_ties": 0.3403984063745019
+ },
+ "decisao_do_rdagent": false,
+ "observacoes_do_rdagent": "Only one of the four proposed factors (DollarVolume_Volatility_20D) was implemented and tested. The combined results show deterioration across all key metrics compared to the SOTA baseline: IC worsened from -0.000670 to -0.003161, annualized return declined from -0.082992 to -0.084856, and max drawdown increased from -0.173629 to -0.191812. Both runs exhibit severe model degradation warnings (best boosting round = 1, excessive ties), indicating the factor set provides minimal discriminatory power. The added liquidity-risk factor did not improve the portfolio and likely introduced noise.",
+ "avaliacao_do_rdagent": "The hypothesis that DollarVolume_Volatility_20D captures a distinct liquidity-variability signal additive to the existing close-price momentum/reversal/volatility factors is refuted by this experiment. The factor degraded performance, suggesting either (a) liquidity variability is already subsumed by existing factors, (b) the 20-day window is suboptimal, or (c) dollar-volume volatility is too noisy as a standalone signal. The other three factors (IntradayReturn_1D, OvernightReturn_1D, VolumeRatio_5D_20D) remain untested; their hypotheses cannot be evaluated.",
+ "aviso": "Números de 2018-2019, dados de desenvolvimento: servem só como sinal de que o ciclo funciona, não como resultado."
+}

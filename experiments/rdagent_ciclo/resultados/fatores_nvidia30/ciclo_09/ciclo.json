@@ -1,0 +1,81 @@
+{
+ "ciclo": 9,
+ "indice_no_rdagent": 8,
+ "hipotese": "Implement three machine-learning-inspired factors that create non-monotonic transformations and interaction effects to break the rank-equivalence problem plaguing all previous factors. (1) Momentum_Volatility_Interaction_20D: Product of 20-day momentum sign and 20-day volatility, creating a non-linear risk-adjusted signal that is not rank-equivalent to raw momentum; (2) Volume_Weighted_Momentum_20D: 20-day return weighted by daily volume rank within the window, capturing conviction-weighted momentum through a non-linear volume-price interaction; (3) Return_Autocorr_20D: 20-day rolling autocorrelation of daily returns (lag-1), measuring short-term persistence/mean-reversion regime — a non-monotonic function of the return sequence that tree models can exploit. All use static 20-day lookbacks on $close and $volume with groupby rolling operations.",
+ "razao_da_hipotese": "Nine trials confirm only raw momentum adds marginal value, but all models suffer from severe tied scores (best boosting round=1) because factors are monotonic transformations of price/volume. Cross-sectional z-scoring failed because it preserves rank order (Trial 1/9: CS_Momentum_20D rank correlation 1.0 with Momentum_20D). The feedback explicitly demands ML-based factors achieving high IC that are dissimilar to SOTA. The proposed factors introduce non-monotonicity (autocorrelation), non-linear interactions (momentum×volatility sign, volume-weighted returns), and regime information — all known to improve tree-model discrimination. They use only $close/$volume, static 20-day windows, and groupby rolling ops, satisfying simplicity while advancing toward ML-inspired complexity as directed.",
+ "fatores_propostos": [
+  "Momentum_Volatility_Interaction_20D",
+  "Volume_Weighted_Momentum_20D",
+  "Return_Autocorr_20D"
+ ],
+ "aceitos_pelo_codificador": [
+  true,
+  true,
+  true
+ ],
+ "fatores_que_passaram_pela_poda_e_foram_a_simulacao": [
+  "Momentum_Volatility_Interaction_20D",
+  "Volume_Weighted_Momentum_20D"
+ ],
+ "poda": [
+  {
+   "task": "factor_name: Momentum_Volatility_Interaction_20D",
+   "column": "Momentum_Volatility_Interaction_20D",
+   "coverage": 0.9921143944883264,
+   "varying_days": 0.9911738746690203,
+   "rank_ic": -0.006962690519584099,
+   "rank_ic_t": -1.7877002291847497,
+   "most_similar": "Momentum_20D",
+   "abs_rank_corr": 0.7326221276816122,
+   "reason": null
+  },
+  {
+   "task": "factor_name: Volume_Weighted_Momentum_20D",
+   "column": "Volume_Weighted_Momentum_20D",
+   "coverage": 0.9921143944883264,
+   "varying_days": 0.9911738746690203,
+   "rank_ic": -0.0061621211832634136,
+   "rank_ic_t": -1.8382762127182273,
+   "most_similar": "Momentum_20D",
+   "abs_rank_corr": 0.9085293390727932,
+   "reason": null
+  },
+  {
+   "task": "factor_name: Return_Autocorr_20D",
+   "column": "Return_Autocorr_20D",
+   "coverage": 0.9917138368163916,
+   "varying_days": 0.9907325684024714,
+   "rank_ic": 0.0002869549420493676,
+   "rank_ic_t": 0.127726558192506,
+   "most_similar": "Skewness_20D",
+   "abs_rank_corr": 0.034483771129135844,
+   "reason": "it has no measurable predictive power on the training and validation periods (rank IC +0.0003, t-statistic +0.1, at least 1.5 in absolute value is needed)"
+  }
+ ],
+ "simulacao_registrada_pelo_rdagent": {
+  "IC": -0.0028562647977333,
+  "Rank IC": -0.0025895659952997,
+  "1day.excess_return_with_cost.annualized_return": -0.0451609506853271,
+  "1day.excess_return_with_cost.information_ratio": -0.8523538673646306,
+  "1day.excess_return_with_cost.max_drawdown": -0.1362588941113783,
+  "1day.excess_return_without_cost.annualized_return": 0.002613706981582,
+  "model.best_iteration": 1.0,
+  "signal.median_distinct_scores": 20.0,
+  "signal.topk_share_in_ties": 0.3068525896414342
+ },
+ "melhor_antes_deste_ciclo": {
+  "IC": -0.0031095098921884,
+  "Rank IC": -0.0040794776783401,
+  "1day.excess_return_with_cost.annualized_return": -0.0821683457937229,
+  "1day.excess_return_with_cost.information_ratio": -1.5524571310663386,
+  "1day.excess_return_with_cost.max_drawdown": -0.1757123191954301,
+  "1day.excess_return_without_cost.annualized_return": -0.0345077590237439,
+  "model.best_iteration": 1.0,
+  "signal.median_distinct_scores": 19.0,
+  "signal.topk_share_in_ties": 0.3837450199203187
+ },
+ "decisao_do_rdagent": true,
+ "observacoes_do_rdagent": "The current experiment implemented two of the three proposed factors: Momentum_Volatility_Interaction_20D and Volume_Weighted_Momentum_20D. Both factors use 20-day lookbacks with non-monotonic transformations (sign * volatility, volume-rank weighting). Compared to the SOTA baseline, the current result shows consistent improvement across all reported metrics: IC improved from -0.003110 to -0.002856 (less negative), annualized return improved from -0.082168 to -0.045161 (less negative), and max drawdown improved from -0.175712 to -0.136259 (less negative). However, both runs exhibit warnings that the model barely ranks names (best boosting round = 1, many ties), indicating weak signal strength and that the absolute performance remains poor. The improvement, while consistent, should be interpreted cautiously given the model's limited discriminative power.",
+ "avaliacao_do_rdagent": "The hypothesis that non-monotonic transformations and interaction effects can break rank-equivalence and improve predictive power is partially supported by the two implemented factors. The consistent improvement across IC, return, and drawdown suggests these factors add incremental information not captured by the SOTA factor library. However, the third factor (Return_Autocorr_20D) was not implemented, so the full hypothesis remains untested. The weak model performance (round 1, many ties) indicates that even with these new factors, the signal-to-noise ratio is low, and tree models struggle to exploit them effectively.",
+ "aviso": "Números de 2018-2019, dados de desenvolvimento: servem só como sinal de que o ciclo funciona, não como resultado."
+}

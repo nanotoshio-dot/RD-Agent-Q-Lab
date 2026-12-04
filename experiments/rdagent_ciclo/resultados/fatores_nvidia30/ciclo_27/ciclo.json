@@ -1,0 +1,80 @@
+{
+ "ciclo": 27,
+ "indice_no_rdagent": 26,
+ "hipotese": "Implement three cross-sectionally ranked factors capturing risk, liquidity, and microstructure anomalies orthogonal to the SOTA momentum library: (1) CS_Rank_Volatility_20D — daily cross-sectional rank of 20-day return volatility; (2) CS_Rank_DollarVolume_20D — daily cross-sectional rank of 20-day average dollar volume; (3) CS_Rank_Intraday_Range_20D — daily cross-sectional rank of 20-day average normalized high-low range ((high-low)/close). All use static 20-day lookbacks with time-series rolling per instrument followed by cross-sectional ranking per date.",
+ "razao_da_hipotese": "Twenty-six trials confirm only momentum magnitude and two non-monotonic interactions (sign×volatility, volume-rank-weighted returns) add value, while the model suffers from severe tied scores (boosting round=1, ~20 distinct scores for 440 names). Cross-sectional ranking transforms any factor into a uniform [0,1] distribution with perfect cross-sectional differentiation, creating ideal tree-model split points that directly address the tied-score problem. Unlike CS_Momentum_20D (rank correlation 1.0 with raw momentum), these three factors rank fundamentally different stock properties — risk (volatility), liquidity (dollar volume), and microstructure (intraday range) — which are classic anomalies absent from the SOTA library. All are simple, static-window, computable via groupby rolling (time-series) + groupby datetime (cross-section) on OHLCV, and provide ML-native features orthogonal to existing signals.",
+ "fatores_propostos": [
+  "CS_Rank_Volatility_20D",
+  "CS_Rank_DollarVolume_20D",
+  "CS_Rank_Intraday_Range_20D"
+ ],
+ "aceitos_pelo_codificador": [
+  true,
+  true,
+  true
+ ],
+ "fatores_que_passaram_pela_poda_e_foram_a_simulacao": [
+  "CS_Rank_DollarVolume_20D"
+ ],
+ "poda": [
+  {
+   "task": "factor_name: CS_Rank_Volatility_20D",
+   "column": "CS_Rank_Volatility_20D",
+   "coverage": 0.9921143944883264,
+   "varying_days": 0.9911738746690203,
+   "rank_ic": -0.0070507596833097866,
+   "rank_ic_t": -1.326557285439095,
+   "most_similar": "Momentum_Volatility_Interaction_20D",
+   "abs_rank_corr": 0.1110302938202912,
+   "reason": "it has no measurable predictive power on the training and validation periods (rank IC -0.0071, t-statistic -1.3, at least 1.5 in absolute value is needed)"
+  },
+  {
+   "task": "factor_name: CS_Rank_DollarVolume_20D",
+   "column": "CS_Rank_DollarVolume_20D",
+   "coverage": 0.9925149521602613,
+   "varying_days": 0.9916151809355693,
+   "rank_ic": -0.006751751666967865,
+   "rank_ic_t": -3.456544604040666,
+   "most_similar": "Skewness_20D",
+   "abs_rank_corr": 0.03047627176642808,
+   "reason": null
+  },
+  {
+   "task": "factor_name: CS_Rank_Intraday_Range_20D",
+   "column": "CS_Rank_Intraday_Range_20D",
+   "coverage": 0.9925149521602613,
+   "varying_days": 0.9916151809355693,
+   "rank_ic": -0.008360412470935179,
+   "rank_ic_t": -1.4983956228634883,
+   "most_similar": "Momentum_Volatility_Interaction_20D",
+   "abs_rank_corr": 0.08897909026621627,
+   "reason": "it has no measurable predictive power on the training and validation periods (rank IC -0.0084, t-statistic -1.5, at least 1.5 in absolute value is needed)"
+  }
+ ],
+ "simulacao_registrada_pelo_rdagent": {
+  "IC": -0.0005513041083652,
+  "Rank IC": -0.0006920725455856,
+  "1day.excess_return_with_cost.annualized_return": -0.0614721919040175,
+  "1day.excess_return_with_cost.information_ratio": -1.152809285258931,
+  "1day.excess_return_with_cost.max_drawdown": -0.1477049462605052,
+  "1day.excess_return_without_cost.annualized_return": -0.0138043039796922,
+  "model.best_iteration": 1.0,
+  "signal.median_distinct_scores": 20.0,
+  "signal.topk_share_in_ties": 0.3404382470119521
+ },
+ "melhor_antes_deste_ciclo": {
+  "IC": -0.0028562647977333,
+  "Rank IC": -0.0025895659952997,
+  "1day.excess_return_with_cost.annualized_return": -0.0451609506853271,
+  "1day.excess_return_with_cost.information_ratio": -0.8523538673646306,
+  "1day.excess_return_with_cost.max_drawdown": -0.1362588941113783,
+  "1day.excess_return_without_cost.annualized_return": 0.002613706981582,
+  "model.best_iteration": 1.0,
+  "signal.median_distinct_scores": 20.0,
+  "signal.topk_share_in_ties": 0.3068525896414342
+ },
+ "decisao_do_rdagent": false,
+ "observacoes_do_rdagent": "Only one of the three proposed factors (CS_Rank_DollarVolume_20D) was implemented and tested. The combined model (SOTA library + this new factor) shows a slightly less negative IC (-0.000551 vs -0.002856), indicating marginally better rank correlation. However, the annualized return deteriorated from -4.52% to -6.15%, and max drawdown worsened from -13.6% to -14.8%. The model diagnostics warn that the booster barely ranks names (best round = 1, many ties), suggesting weak signal strength and that the performance difference is not robust evidence.",
+ "avaliacao_do_rdagent": "The hypothesis that cross-sectionally ranked risk, liquidity, and microstructure factors orthogonal to momentum would improve performance cannot be fully evaluated because only the liquidity factor was implemented. The implemented liquidity factor (CS_Rank_DollarVolume_20D) did not improve the primary metric (annualized return) and actually degraded it, while IC improved only marginally. This suggests that either (a) the cross-sectional rank of 20-day average dollar volume does not add orthogonal predictive power beyond the existing SOTA momentum library, or (b) the factor formulation (lookback, ranking method) needs refinement. The risk and microstructure factors remain untested.",
+ "aviso": "Números de 2018-2019, dados de desenvolvimento: servem só como sinal de que o ciclo funciona, não como resultado."
+}

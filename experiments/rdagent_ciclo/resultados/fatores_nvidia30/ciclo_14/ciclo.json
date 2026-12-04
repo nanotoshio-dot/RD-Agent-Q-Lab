@@ -1,0 +1,80 @@
+{
+ "ciclo": 14,
+ "indice_no_rdagent": 13,
+ "hipotese": "Implement three ML-inspired, non-monotonic factors that capture regime dynamics and interaction effects to break rank-equivalence with the SOTA library (momentum, momentum×volatility, volume-weighted momentum). (1) Volatility_Trend_20D — 20-day linear regression slope of 5-day rolling volatility, measuring volatility acceleration/deceleration as a non-monotonic regime feature; (2) Volume_Weighted_Volatility_20D — 20-day volatility weighted by daily volume rank within the window, extending Trial 5's successful volume-weighting concept from returns to risk; (3) Momentum_Consistency_20D — Fraction of 5-day sub-periods in the past 20 days where 5-day momentum sign matches 20-day momentum sign, capturing trend persistence as a discrete, tree-model-friendly feature. All use static lookbacks (5D/20D) on $close and $volume with groupby rolling operations.",
+ "razao_da_hipotese": "Only two factor types have shown consistent improvement: raw momentum and non-monotonic interactions (sign×volatility, volume-rank-weighted returns) from Trial 5. All other approaches (percentiles, cross-sectional z-scores, intraday/overnight, high-low range, liquidity, autocorrelation, skewness) failed. The successful factors share key properties: non-monotonic, bounded, interaction-based, and tree-model discriminative. The proposed factors extend this winning pattern into new dimensions: (1) Volatility_Trend_20D captures vol regime shifts via slope (non-monotonic in vol sequence); (2) Volume_Weighted_Volatility_20D applies the proven volume-weighting mechanism to volatility instead of returns; (3) Momentum_Consistency_20D measures trend coherence as a discrete fraction (0 to 1), creating natural split points for tree models. All three are distinct from SOTA factors, use only $close/$volume, and target the core weakness — tied scores and single boosting rounds — by providing non-linear, regime-aware features.",
+ "fatores_propostos": [
+  "Volatility_Trend_20D",
+  "Volume_Weighted_Volatility_20D",
+  "Momentum_Consistency_20D"
+ ],
+ "aceitos_pelo_codificador": [
+  true,
+  true,
+  true
+ ],
+ "fatores_que_passaram_pela_poda_e_foram_a_simulacao": [
+  "Momentum_Consistency_20D"
+ ],
+ "poda": [
+  {
+   "task": "factor_name: Volatility_Trend_20D",
+   "column": "Volatility_Trend_20D",
+   "coverage": 0.9905097724115006,
+   "varying_days": 0.9894086496028244,
+   "rank_ic": -0.002843673011701027,
+   "rank_ic_t": -1.1236206234791537,
+   "most_similar": "Momentum_20D",
+   "abs_rank_corr": 0.061148533983938096,
+   "reason": "it has no measurable predictive power on the training and validation periods (rank IC -0.0028, t-statistic -1.1, at least 1.5 in absolute value is needed)"
+  },
+  {
+   "task": "factor_name: Volume_Weighted_Volatility_20D",
+   "column": "Volume_Weighted_Volatility_20D",
+   "coverage": 0.9921143944883264,
+   "varying_days": 0.9911738746690203,
+   "rank_ic": -0.007154542872685381,
+   "rank_ic_t": -1.414408308102761,
+   "most_similar": "Momentum_Volatility_Interaction_20D",
+   "abs_rank_corr": 0.11128758410552413,
+   "reason": "it has no measurable predictive power on the training and validation periods (rank IC -0.0072, t-statistic -1.4, at least 1.5 in absolute value is needed)"
+  },
+  {
+   "task": "factor_name: Momentum_Consistency_20D",
+   "column": "Momentum_Consistency_20D",
+   "coverage": 0.9921143944883264,
+   "varying_days": 0.9911738746690203,
+   "rank_ic": -0.0034445948278528393,
+   "rank_ic_t": -1.904603398913607,
+   "most_similar": "Momentum_20D",
+   "abs_rank_corr": 0.1661659346838613,
+   "reason": null
+  }
+ ],
+ "simulacao_registrada_pelo_rdagent": {
+  "IC": -0.0016418686656872,
+  "Rank IC": -0.002105831722188,
+  "1day.excess_return_with_cost.annualized_return": -0.0492151707198637,
+  "1day.excess_return_with_cost.information_ratio": -0.8962158845654714,
+  "1day.excess_return_with_cost.max_drawdown": -0.1242263978487342,
+  "1day.excess_return_without_cost.annualized_return": -0.0015411677646171,
+  "model.best_iteration": 1.0,
+  "signal.median_distinct_scores": 20.0,
+  "signal.topk_share_in_ties": 0.3447410358565737
+ },
+ "melhor_antes_deste_ciclo": {
+  "IC": -0.0028562647977333,
+  "Rank IC": -0.0025895659952997,
+  "1day.excess_return_with_cost.annualized_return": -0.0451609506853271,
+  "1day.excess_return_with_cost.information_ratio": -0.8523538673646306,
+  "1day.excess_return_with_cost.max_drawdown": -0.1362588941113783,
+  "1day.excess_return_without_cost.annualized_return": 0.002613706981582,
+  "model.best_iteration": 1.0,
+  "signal.median_distinct_scores": 20.0,
+  "signal.topk_share_in_ties": 0.3068525896414342
+ },
+ "decisao_do_rdagent": false,
+ "observacoes_do_rdagent": "Only Momentum_Consistency_20D was implemented and tested. The combined model (SOTA library + this factor) shows improved IC (-0.001642 vs -0.002856) and reduced max drawdown (-0.124 vs -0.136), but worse annualized return (-4.92% vs -4.52%). Both runs exhibit weak model ranking (best boosting round=1, ~20 distinct scores for 440 names, ties deciding ~30% of top slots), indicating the signal is marginal and return differences are likely noisy. The factor adds some discriminative power (better IC) and risk reduction, but not enough to translate into higher returns in this configuration.",
+ "avaliacao_do_rdagent": "The hypothesis proposed three non-monotonic, regime-aware factors to break rank-equivalence with the SOTA library. Only one (Momentum_Consistency_20D) was tested. It provides a discrete, tree-friendly feature that improves IC and drawdown but fails to lift annualized return. This partially supports the idea that such features add information, but the magnitude is insufficient alone. The other two factors (Volatility_Trend_20D, Volume_Weighted_Volatility_20D) remain untested and are critical to the hypothesis.",
+ "aviso": "Números de 2018-2019, dados de desenvolvimento: servem só como sinal de que o ciclo funciona, não como resultado."
+}

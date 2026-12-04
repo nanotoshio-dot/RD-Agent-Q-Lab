@@ -1,0 +1,93 @@
+{
+ "ciclo": 3,
+ "indice_no_rdagent": 2,
+ "hipotese": "Propose four simple factors using $volume, $open, $high, $low to capture liquidity, intraday/overnight return patterns, and volume trends — distinct from the momentum/reversal/volatility factors already tested. The factors are: (1) DollarVolume_20D: 20-day average daily dollar volume ($close × $volume) as a liquidity/size proxy; (2) IntradayReturn_1D: (close − open) / open capturing intraday momentum; (3) OvernightReturn_1D: (open − prev_close) / prev_close capturing overnight return; (4) VolumeRatio_5D_20D: ratio of 5-day to 20-day average volume measuring volume trend. Each uses only one static lookback and basic arithmetic on adjusted OHLCV data.",
+ "razao_da_hipotese": "Previous trials showed simple close-price momentum adds marginal value but suffers from tied scores and weak ranking; mean reversion is perfectly correlated with momentum; volatility and vol-adjusted momentum have no predictive power. The feedback explicitly asks for factors built on a different idea. Using $volume, $open, $high, $low accesses untapped data dimensions (liquidity, intraday/overnight effects, volume trends) that are known anomalies in literature and can improve cross-sectional differentiation without adding complexity. All four factors are computable with groupby rolling operations and static windows.",
+ "fatores_propostos": [
+  "DollarVolume_20D",
+  "IntradayReturn_1D",
+  "OvernightReturn_1D",
+  "VolumeRatio_5D_20D"
+ ],
+ "aceitos_pelo_codificador": [
+  true,
+  true,
+  true,
+  true
+ ],
+ "fatores_que_passaram_pela_poda_e_foram_a_simulacao": [
+  "DollarVolume_20D"
+ ],
+ "poda": [
+  {
+   "task": "factor_name: DollarVolume_20D",
+   "column": "DollarVolume_20D",
+   "coverage": 0.9925149521602613,
+   "varying_days": 0.9916151809355693,
+   "rank_ic": -0.006751751666967865,
+   "rank_ic_t": -3.456544604040666,
+   "most_similar": "Momentum_5D",
+   "abs_rank_corr": 0.0062204573688054475,
+   "reason": null
+  },
+  {
+   "task": "factor_name: IntradayReturn_1D",
+   "column": "IntradayReturn_1D",
+   "coverage": 1.0,
+   "varying_days": 1.0,
+   "rank_ic": -0.001672212293144829,
+   "rank_ic_t": -0.5225789097551908,
+   "most_similar": "Momentum_5D",
+   "abs_rank_corr": 0.36832119007404646,
+   "reason": "it has no measurable predictive power on the training and validation periods (rank IC -0.0017, t-statistic -0.5, at least 1.5 in absolute value is needed)"
+  },
+  {
+   "task": "factor_name: OvernightReturn_1D",
+   "column": "OvernightReturn_1D",
+   "coverage": 0.9996125949680391,
+   "varying_days": 0.999558693733451,
+   "rank_ic": -0.0013509142091358748,
+   "rank_ic_t": -0.3952817384090753,
+   "most_similar": "Momentum_5D",
+   "abs_rank_corr": 0.09453552148617887,
+   "reason": "it has no measurable predictive power on the training and validation periods (rank IC -0.0014, t-statistic -0.4, at least 1.5 in absolute value is needed)"
+  },
+  {
+   "task": "factor_name: VolumeRatio_5D_20D",
+   "column": "VolumeRatio_5D_20D",
+   "coverage": 0.9925149521602613,
+   "varying_days": 0.9916151809355693,
+   "rank_ic": 8.343410826790807e-06,
+   "rank_ic_t": 0.005038131681489915,
+   "most_similar": "Momentum_20D",
+   "abs_rank_corr": 0.03721117724750556,
+   "reason": "it has no measurable predictive power on the training and validation periods (rank IC +0.0000, t-statistic +0.0, at least 1.5 in absolute value is needed)"
+  }
+ ],
+ "simulacao_registrada_pelo_rdagent": {
+  "IC": -0.0023497549249711,
+  "Rank IC": -0.0021574882954511,
+  "1day.excess_return_with_cost.annualized_return": -0.0844449728310787,
+  "1day.excess_return_with_cost.information_ratio": -1.4974230389111276,
+  "1day.excess_return_with_cost.max_drawdown": -0.1887624896970899,
+  "1day.excess_return_without_cost.annualized_return": -0.0369008697486686,
+  "model.best_iteration": 1.0,
+  "signal.median_distinct_scores": 22.0,
+  "signal.topk_share_in_ties": 0.4174900398406374
+ },
+ "melhor_antes_deste_ciclo": {
+  "IC": -0.0006702314145054,
+  "Rank IC": 0.0009076936447433,
+  "1day.excess_return_with_cost.annualized_return": -0.0829915370548646,
+  "1day.excess_return_with_cost.information_ratio": -1.6124405205841223,
+  "1day.excess_return_with_cost.max_drawdown": -0.1736286658721733,
+  "1day.excess_return_without_cost.annualized_return": -0.0353641244344155,
+  "model.best_iteration": 1.0,
+  "signal.median_distinct_scores": 21.0,
+  "signal.topk_share_in_ties": 0.3403984063745019
+ },
+ "decisao_do_rdagent": false,
+ "observacoes_do_rdagent": "Only one of the four proposed factors (DollarVolume_20D) was implemented and tested in this experiment. The other three factors (IntradayReturn_1D, OvernightReturn_1D, VolumeRatio_5D_20D) were not implemented, so their hypotheses cannot be verified. The implemented factor degraded performance across all metrics: IC worsened from -0.000670 to -0.002350, annualized return decreased from -0.082992 to -0.084445, and max drawdown increased from -0.173629 to -0.188762. Both runs show warnings about weak model ranking ability (best boosting round = 1, high tie rates), making the performance difference weak evidence but directionally negative. DollarVolume_20D appears to add noise or redundancy to the existing SOTA factor library rather than complementary signal. The SOTA library already contains factors that surpassed previous iterations; adding this liquidity proxy did not improve and actually hurt performance.",
+ "avaliacao_do_rdagent": "The hypothesis proposed four distinct factors capturing liquidity, intraday/overnight returns, and volume trends. However, only the liquidity factor (DollarVolume_20D) was tested, and it failed to improve upon SOTA. The hypothesis remains partially untested — the three unimplemented factors (intraday momentum, overnight return, volume trend) could still provide orthogonal signal. The negative result for DollarVolume_20D suggests that a simple 20-day average dollar volume may be too coarse a liquidity/size proxy or may correlate with existing factors in the SOTA library, providing no marginal information.",
+ "aviso": "Números de 2018-2019, dados de desenvolvimento: servem só como sinal de que o ciclo funciona, não como resultado."
+}

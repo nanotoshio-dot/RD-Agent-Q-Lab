@@ -1,0 +1,81 @@
+{
+ "ciclo": 7,
+ "indice_no_rdagent": 6,
+ "hipotese": "Implement and test three factors capturing volume-price interaction, illiquidity, and return distribution shape: (1) Volume_Return_Corr_20D: 20-day rolling correlation between daily volume and daily returns, measuring whether volume confirms price trends; (2) Amihud_20D: 20-day average of the Amihud illiquidity ratio (|return| / dollar volume), capturing price impact per unit of dollar volume; (3) Skewness_20D: 20-day rolling skewness of daily returns, capturing asymmetry in the return distribution. All use only $close and $volume with a static 20-day lookback, computable via groupby rolling operations.",
+ "razao_da_hipotese": "Previous trials have exhausted simple momentum, reversal, volatility, liquidity level/variability, intraday/overnight returns, volume trends, and high-low range factors. The only successful factors are close-price momentum (5D/20D). The proposed factors explore new dimensions: volume-price correlation (untested), a refined illiquidity measure (Amihud) distinct from dollar volume level/volatility, and higher-moment return distribution characteristics (skewness). These are theoretically motivated anomalies (volume confirmation, illiquidity premium, lottery demand) and are simple to compute with rolling windows, offering potential for higher IC without overlapping with the SOTA momentum factors.",
+ "fatores_propostos": [
+  "Volume_Return_Corr_20D",
+  "Amihud_20D",
+  "Skewness_20D"
+ ],
+ "aceitos_pelo_codificador": [
+  true,
+  true,
+  true
+ ],
+ "fatores_que_passaram_pela_poda_e_foram_a_simulacao": [
+  "Volume_Return_Corr_20D",
+  "Skewness_20D"
+ ],
+ "poda": [
+  {
+   "task": "factor_name: Volume_Return_Corr_20D",
+   "column": "Volume_Return_Corr_20D",
+   "coverage": 0.9921143944883264,
+   "varying_days": 0.9911738746690203,
+   "rank_ic": -0.003495733595177294,
+   "rank_ic_t": -1.7308294108843216,
+   "most_similar": "Momentum_20D",
+   "abs_rank_corr": 0.5723054436134444,
+   "reason": null
+  },
+  {
+   "task": "factor_name: Amihud_20D",
+   "column": "Amihud_20D",
+   "coverage": 0.9920247173975948,
+   "varying_days": 0.9911738746690203,
+   "rank_ic": 0.003783166400021866,
+   "rank_ic_t": 1.3039936131785106,
+   "most_similar": "Volume_Return_Corr_20D",
+   "abs_rank_corr": 0.013576090594067199,
+   "reason": "it has no measurable predictive power on the training and validation periods (rank IC +0.0038, t-statistic +1.3, at least 1.5 in absolute value is needed)"
+  },
+  {
+   "task": "factor_name: Skewness_20D",
+   "column": "Skewness_20D",
+   "coverage": 0.9921143944883264,
+   "varying_days": 0.9911738746690203,
+   "rank_ic": -0.0032331855799292747,
+   "rank_ic_t": -1.6140316356634645,
+   "most_similar": "Volume_Return_Corr_20D",
+   "abs_rank_corr": 0.589295559776107,
+   "reason": null
+  }
+ ],
+ "simulacao_registrada_pelo_rdagent": {
+  "IC": -0.0031095098921884,
+  "Rank IC": -0.0040794776783401,
+  "1day.excess_return_with_cost.annualized_return": -0.0821683457937229,
+  "1day.excess_return_with_cost.information_ratio": -1.5524571310663386,
+  "1day.excess_return_with_cost.max_drawdown": -0.1757123191954301,
+  "1day.excess_return_without_cost.annualized_return": -0.0345077590237439,
+  "model.best_iteration": 1.0,
+  "signal.median_distinct_scores": 19.0,
+  "signal.topk_share_in_ties": 0.3837450199203187
+ },
+ "melhor_antes_deste_ciclo": {
+  "IC": -0.0006702314145054,
+  "Rank IC": 0.0009076936447433,
+  "1day.excess_return_with_cost.annualized_return": -0.0829915370548646,
+  "1day.excess_return_with_cost.information_ratio": -1.6124405205841223,
+  "1day.excess_return_with_cost.max_drawdown": -0.1736286658721733,
+  "1day.excess_return_without_cost.annualized_return": -0.0353641244344155,
+  "model.best_iteration": 1.0,
+  "signal.median_distinct_scores": 21.0,
+  "signal.topk_share_in_ties": 0.3403984063745019
+ },
+ "decisao_do_rdagent": true,
+ "observacoes_do_rdagent": "The experiment implemented two of the three proposed factors: Volume_Return_Corr_20D and Skewness_20D. The combined result shows a marginal improvement in annualized return (-0.082168 vs -0.082992) but a deterioration in IC (-0.003110 vs -0.000670) and a slightly worse max drawdown (-0.175712 vs -0.173629). Both runs exhibit warnings that the model barely ranks names (best boosting round 1, many ties), indicating weak signal strength and low confidence in the observed differences. The Amihud_20D illiquidity factor was not implemented, so its contribution remains untested.",
+ "avaliacao_do_rdagent": "The hypothesis that volume-price interaction and return distribution shape factors add value is partially supported by the slight annualized return improvement, but the evidence is weak due to model ranking issues. The negative IC for both current and SOTA suggests the factors (including existing SOTA library) have limited predictive power for next-day returns. The unimplemented Amihud factor leaves a gap in testing the illiquidity premium hypothesis.",
+ "aviso": "Números de 2018-2019, dados de desenvolvimento: servem só como sinal de que o ciclo funciona, não como resultado."
+}

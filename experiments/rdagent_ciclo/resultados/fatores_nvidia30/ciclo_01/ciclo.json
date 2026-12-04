@@ -1,0 +1,94 @@
+{
+ "ciclo": 1,
+ "indice_no_rdagent": 0,
+ "hipotese": "Propose four simple, foundational factors covering momentum, mean reversion, and volatility: (1) Momentum_5D: 5-day simple return; (2) Momentum_20D: 20-day simple return; (3) MeanReversion_5D: negative 5-day return (short-term reversal); (4) Volatility_20D: 20-day standard deviation of daily returns. Each uses only $close prices with static lookback windows.",
+ "razao_da_hipotese": "These four factors are the simplest building blocks in quantitative investing, each capturing a distinct market anomaly—short/medium-term momentum, short-term mean reversion, and risk/volatility. They require only adjusted close prices, have no overlapping logic, and can be computed efficiently with groupby rolling operations. Testing them first establishes a baseline across major factor families before exploring more complex or combined signals.",
+ "fatores_propostos": [
+  "Momentum_5D",
+  "Momentum_20D",
+  "MeanReversion_5D",
+  "Volatility_20D"
+ ],
+ "aceitos_pelo_codificador": [
+  true,
+  true,
+  true,
+  true
+ ],
+ "fatores_que_passaram_pela_poda_e_foram_a_simulacao": [
+  "Momentum_5D",
+  "Momentum_20D"
+ ],
+ "poda": [
+  {
+   "task": "factor_name: Momentum_5D",
+   "column": "Momentum_5D",
+   "coverage": 0.9980605834511093,
+   "varying_days": 0.997793468667255,
+   "rank_ic": -0.007584276516144635,
+   "rank_ic_t": -2.166792723684395,
+   "most_similar": null,
+   "abs_rank_corr": null,
+   "reason": null
+  },
+  {
+   "task": "factor_name: Momentum_20D",
+   "column": "Momentum_20D",
+   "coverage": 0.9921143944883264,
+   "varying_days": 0.9911738746690203,
+   "rank_ic": -0.006074839061210167,
+   "rank_ic_t": -1.6450000857797304,
+   "most_similar": "Momentum_5D",
+   "abs_rank_corr": 0.4488333344929274,
+   "reason": null
+  },
+  {
+   "task": "factor_name: MeanReversion_5D",
+   "column": "MeanReversion_5D",
+   "coverage": 0.9980605834511093,
+   "varying_days": 0.997793468667255,
+   "rank_ic": null,
+   "rank_ic_t": null,
+   "most_similar": "Momentum_5D",
+   "abs_rank_corr": 1.0,
+   "reason": "it ranks stocks like the factor 'Momentum_5D' (absolute rank correlation 1.000)"
+  },
+  {
+   "task": "factor_name: Volatility_20D",
+   "column": "Volatility_20D",
+   "coverage": 0.9921143944883264,
+   "varying_days": 0.9911738746690203,
+   "rank_ic": -0.0070507596833097866,
+   "rank_ic_t": -1.326557285439095,
+   "most_similar": "Momentum_20D",
+   "abs_rank_corr": 0.03381634446187024,
+   "reason": "it has no measurable predictive power on the training and validation periods (rank IC -0.0071, t-statistic -1.3, at least 1.5 in absolute value is needed)"
+  }
+ ],
+ "simulacao_registrada_pelo_rdagent": {
+  "IC": -0.0006702314145054,
+  "Rank IC": 0.0009076936447433,
+  "1day.excess_return_with_cost.annualized_return": -0.0829915370548646,
+  "1day.excess_return_with_cost.information_ratio": -1.6124405205841223,
+  "1day.excess_return_with_cost.max_drawdown": -0.1736286658721733,
+  "1day.excess_return_without_cost.annualized_return": -0.0353641244344155,
+  "model.best_iteration": 1.0,
+  "signal.median_distinct_scores": 21.0,
+  "signal.topk_share_in_ties": 0.3403984063745019
+ },
+ "melhor_antes_deste_ciclo": {
+  "IC": -0.0012871088334613,
+  "Rank IC": -0.0006319704981122,
+  "1day.excess_return_with_cost.annualized_return": -0.1009242546254999,
+  "1day.excess_return_with_cost.information_ratio": -1.915377751052013,
+  "1day.excess_return_with_cost.max_drawdown": -0.208751405440018,
+  "1day.excess_return_without_cost.annualized_return": -0.0534884864948918,
+  "model.best_iteration": 1.0,
+  "signal.median_distinct_scores": 24.0,
+  "signal.topk_share_in_ties": 0.4352988047808764
+ },
+ "decisao_do_rdagent": true,
+ "observacoes_do_rdagent": "The current experiment implemented two momentum factors (Momentum_5D and Momentum_20D) and combined them with the SOTA factor library. The combined model shows improvement over the previous SOTA: IC improved from -0.001287 to -0.000670 (less negative), annualized return improved from -10.09% to -8.30%, and max drawdown improved from -20.88% to -17.36%. However, both runs exhibit warnings that the model barely ranks stocks (best boosting round = 1, many tied scores), indicating weak predictive power and that the return differences are weak evidence. Only the momentum factors were tested; the mean reversion and volatility factors were not implemented, so their contribution cannot be assessed.",
+ "avaliacao_do_rdagent": "The hypothesis proposed four foundational factors covering momentum, mean reversion, and volatility. The implemented momentum factors (5-day and 20-day simple returns) appear to add value when combined with the existing SOTA library, supporting the momentum component of the hypothesis. The mean reversion and volatility components remain unverified because they were not implemented. The weak model performance (ranking ties, single boosting round) suggests that these simple price-based factors alone are insufficient for strong predictive signals, but they do not degrade the SOTA and provide marginal improvement.",
+ "aviso": "Números de 2018-2019, dados de desenvolvimento: servem só como sinal de que o ciclo funciona, não como resultado."
+}

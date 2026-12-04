@@ -1,0 +1,4 @@
+Propose four simple, foundational factors covering momentum, mean reversion, and volatility: (1) Momentum_5D: 5-day simple return; (2) Momentum_20D: 20-day simple return; (3) MeanReversion_5D: negative 5-day return (short-term reversal); (4) Volatility_20D: 20-day standard deviation of daily returns. Each uses only $close prices with static lookback windows.
+
+Razão dada pelo modelo:
+These four factors are the simplest building blocks in quantitative investing, each capturing a distinct market anomaly—short/medium-term momentum, short-term mean reversion, and risk/volatility. They require only adjusted close prices, have no overlapping logic, and can be computed efficiently with groupby rolling operations. Testing them first establishes a baseline across major factor families before exploring more complex or combined signals.

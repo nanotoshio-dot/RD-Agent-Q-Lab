@@ -1,0 +1,82 @@
+{
+ "ciclo": 25,
+ "indice_no_rdagent": 24,
+ "hipotese": "Implement three factors that introduce machine-learning-based prediction and improved volatility estimation to break rank-equivalence with the SOTA library (momentum, momentum×volatility, volume-weighted momentum). (1) Rolling_OLS_Predicted_Return_1D — A rolling linear regression (OLS) model trained on the past 60 days using features: lagged 1-day return, lagged 5-day return, lagged 20-day volatility, and lagged volume (standardized) to predict the next day's return. The factor is the model's prediction for the next day, capturing non-linear interactions and regime dynamics. (2) Garman_Klass_Volatility_20D — A more efficient volatility estimator using open, high, low, close prices (Garman-Klass formula) over a 20-day window, providing a superior risk measure than close-to-close volatility. (3) Volume_Weighted_Garman_Klass_Volatility_20D — The Garman-Klass volatility weighted by daily volume rank within the 20-day window, extending the proven volume-weighting concept to a better volatility estimator. All factors use static lookbacks (20D/60D) and groupby rolling operations on OHLCV data.",
+ "razao_da_hipotese": "The SOTA library contains only magnitude-based momentum signals and two non-monotonic interactions (sign×volatility, volume-rank-weighted returns). Previous trials show that simple non-monotonic hand-crafted factors (efficiency ratios, entropy, regime spreads) fail to improve returns despite marginal IC gains, and the model suffers from severe tied scores (boosting round=1). A machine-learning-based factor (Rolling_OLS_Predicted_Return_1D) directly addresses the weak ranking by learning a non-linear mapping from multiple features to expected returns, creating a rich, continuous signal that tree models can exploit. The improved volatility estimators (Garman-Klass and its volume-weighted variant) tap the untapped $open/$high/$low dimensions and combine them with the successful volume-weighting mechanism, providing orthogonal risk measures that may enhance risk-adjusted momentum signals. All three factors are distinct from SOTA, use only OHLCV, and target the core weakness of tied scores and low discriminative power.",
+ "fatores_propostos": [
+  "Rolling_OLS_Predicted_Return_1D",
+  "Garman_Klass_Volatility_20D",
+  "Volume_Weighted_Garman_Klass_Volatility_20D"
+ ],
+ "aceitos_pelo_codificador": [
+  true,
+  true,
+  true
+ ],
+ "fatores_que_passaram_pela_poda_e_foram_a_simulacao": [
+  "Rolling_OLS_Predicted_Return_1D",
+  "Garman_Klass_Volatility_20D",
+  "Volume_Weighted_Garman_Klass_Volatility_20D"
+ ],
+ "poda": [
+  {
+   "task": "factor_name: Rolling_OLS_Predicted_Return_1D",
+   "column": "Rolling_OLS_Predicted_Return_1D",
+   "coverage": 0.967870491932649,
+   "varying_days": 0.9646954986760812,
+   "rank_ic": -0.003619422605176113,
+   "rank_ic_t": -1.588297426493829,
+   "most_similar": "Momentum_20D",
+   "abs_rank_corr": 0.18754630257477323,
+   "reason": null
+  },
+  {
+   "task": "factor_name: Garman_Klass_Volatility_20D",
+   "column": "Garman_Klass_Volatility_20D",
+   "coverage": 0.9925149521602613,
+   "varying_days": 0.9916151809355693,
+   "rank_ic": -0.008576213417766732,
+   "rank_ic_t": -1.570789621127733,
+   "most_similar": "Momentum_Volatility_Interaction_20D",
+   "abs_rank_corr": 0.0880974876678281,
+   "reason": null
+  },
+  {
+   "task": "factor_name: Volume_Weighted_Garman_Klass_Volatility_20D",
+   "column": "Volume_Weighted_Garman_Klass_Volatility_20D",
+   "coverage": 0.9925149521602613,
+   "varying_days": 0.9916151809355693,
+   "rank_ic": -0.00899426819064319,
+   "rank_ic_t": -1.706481199186638,
+   "most_similar": "Garman_Klass_Volatility_20D",
+   "abs_rank_corr": 0.9859837558722856,
+   "reason": null
+  }
+ ],
+ "simulacao_registrada_pelo_rdagent": {
+  "IC": -0.001637017939985,
+  "Rank IC": 0.0010193698239285,
+  "1day.excess_return_with_cost.annualized_return": -0.1041592646789402,
+  "1day.excess_return_with_cost.information_ratio": -1.6483235958131597,
+  "1day.excess_return_with_cost.max_drawdown": -0.2509255975308772,
+  "1day.excess_return_without_cost.annualized_return": -0.0564626986568086,
+  "model.best_iteration": 1.0,
+  "signal.median_distinct_scores": 18.0,
+  "signal.topk_share_in_ties": 0.4447410358565737
+ },
+ "melhor_antes_deste_ciclo": {
+  "IC": -0.0028562647977333,
+  "Rank IC": -0.0025895659952997,
+  "1day.excess_return_with_cost.annualized_return": -0.0451609506853271,
+  "1day.excess_return_with_cost.information_ratio": -0.8523538673646306,
+  "1day.excess_return_with_cost.max_drawdown": -0.1362588941113783,
+  "1day.excess_return_without_cost.annualized_return": 0.002613706981582,
+  "model.best_iteration": 1.0,
+  "signal.median_distinct_scores": 20.0,
+  "signal.topk_share_in_ties": 0.3068525896414342
+ },
+ "decisao_do_rdagent": false,
+ "observacoes_do_rdagent": "The experiment tested three new factors: a rolling OLS prediction factor and two Garman-Klass volatility variants. Results show mixed signals: IC improved from -0.002856 to -0.001637 (less negative, indicating better rank correlation), but annualized return deteriorated from -4.5% to -10.4% and max drawdown worsened from -13.6% to -25.1%. Critically, both runs triggered warnings that the model 'barely ranks these names' (best boosting round = 1, high tie rates of 44% vs 31%), indicating the factors lack discriminative power to break rank-equivalence. The improved IC did not translate to better portfolio performance, suggesting the factors may be noisy or the linear OLS specification is too restrictive to capture meaningful non-linear dynamics.",
+ "avaliacao_do_rdagent": "The hypothesis that ML-based prediction and improved volatility estimation would break rank-equivalence is partially refuted. While the Garman-Klass estimator is theoretically more efficient, and the OLS factor introduces regime dynamics, the implementation did not yield sufficient signal strength. The high tie rates and single boosting round indicate the factor set (SOTA + new) still produces highly rank-equivalent scores. The volume-weighted GK volatility did not improve over the base GK volatility in this context. The negative returns for both strategies suggest the overall factor library may need stronger alpha sources rather than volatility refinements.",
+ "aviso": "Números de 2018-2019, dados de desenvolvimento: servem só como sinal de que o ciclo funciona, não como resultado."
+}

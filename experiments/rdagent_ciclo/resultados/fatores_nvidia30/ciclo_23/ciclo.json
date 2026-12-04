@@ -1,0 +1,80 @@
+{
+ "ciclo": 23,
+ "indice_no_rdagent": 22,
+ "hipotese": "Implement three ML-inspired, non-monotonic factors that capture trend quality and regime-dependent returns to break rank-equivalence with the SOTA library (momentum, momentum×volatility, volume-weighted momentum). (1) Rolling_R2_20D — R-squared of 20-day linear regression of returns on time, measuring trend linearity as a bounded [0,1] model-fit statistic. (2) Volume_Regime_Return_Spread_20D — Difference between average returns on high-volume days (top 30%) and low-volume days (bottom 30%) within the 20-day window, a decision-stump-style informed trading proxy. (3) Volatility_Regime_Return_Spread_20D — Difference between average returns on high-volatility days (top 30% of 5-day rolling vol) and low-volatility days (bottom 30%), capturing volatility-regime-dependent momentum. All use static 20-day lookbacks on $close and $volume with groupby rolling operations.",
+ "razao_da_hipotese": "Only non-monotonic, bounded, interaction-based factors (Trial 14: sign×vol, volume-rank-weighted returns; Trial 16: volume-return correlation, skewness) have improved IC/return/drawdown by breaking rank-equivalence with raw momentum. The proposed factors extend this winning pattern into ML-native representations: Rolling_R2_20D quantifies trend quality (model fit) rather than magnitude; Volume_Regime_Return_Spread_20D and Volatility_Regime_Return_Spread_20D implement simple decision-stump regime splits (high vs low volume/vol) to capture conditional return patterns — tree-model primitives that create natural split points. All three are distinct from SOTA factors, use only OHLCV, are computable with static-window groupby rolling ops, and directly address the tied-score/weak-ranking problem (boosting round=1, ~20 distinct scores) by providing non-linear, regime-aware, bounded features.",
+ "fatores_propostos": [
+  "Rolling_R2_20D",
+  "Volume_Regime_Return_Spread_20D",
+  "Volatility_Regime_Return_Spread_20D"
+ ],
+ "aceitos_pelo_codificador": [
+  true,
+  true,
+  true
+ ],
+ "fatores_que_passaram_pela_poda_e_foram_a_simulacao": [
+  "Volume_Regime_Return_Spread_20D"
+ ],
+ "poda": [
+  {
+   "task": "factor_name: Rolling_R2_20D",
+   "column": "Rolling_R2_20D",
+   "coverage": 0.9921143944883264,
+   "varying_days": 0.9911738746690203,
+   "rank_ic": -0.0021856152246273915,
+   "rank_ic_t": -1.0909553264065956,
+   "most_similar": "Skewness_20D",
+   "abs_rank_corr": 0.010130323268887131,
+   "reason": "it has no measurable predictive power on the training and validation periods (rank IC -0.0022, t-statistic -1.1, at least 1.5 in absolute value is needed)"
+  },
+  {
+   "task": "factor_name: Volume_Regime_Return_Spread_20D",
+   "column": "Volume_Regime_Return_Spread_20D",
+   "coverage": 0.9921143944883264,
+   "varying_days": 0.9911738746690203,
+   "rank_ic": -0.0043630907814147905,
+   "rank_ic_t": -1.7889076325033615,
+   "most_similar": "Volume_Return_Corr_20D",
+   "abs_rank_corr": 0.823003463440543,
+   "reason": null
+  },
+  {
+   "task": "factor_name: Volatility_Regime_Return_Spread_20D",
+   "column": "Volatility_Regime_Return_Spread_20D",
+   "coverage": 0.9905097724115006,
+   "varying_days": 0.9894086496028244,
+   "rank_ic": -0.0030371402178362267,
+   "rank_ic_t": -1.3446409425304418,
+   "most_similar": "Skewness_20D",
+   "abs_rank_corr": 0.6068504055251458,
+   "reason": "it has no measurable predictive power on the training and validation periods (rank IC -0.0030, t-statistic -1.3, at least 1.5 in absolute value is needed)"
+  }
+ ],
+ "simulacao_registrada_pelo_rdagent": {
+  "IC": -0.002075325978738,
+  "Rank IC": -0.0023612252161445,
+  "1day.excess_return_with_cost.annualized_return": -0.0792523768318307,
+  "1day.excess_return_with_cost.information_ratio": -1.448435009461528,
+  "1day.excess_return_with_cost.max_drawdown": -0.1935048334969135,
+  "1day.excess_return_without_cost.annualized_return": -0.0316215049094792,
+  "model.best_iteration": 1.0,
+  "signal.median_distinct_scores": 20.0,
+  "signal.topk_share_in_ties": 0.3422310756972112
+ },
+ "melhor_antes_deste_ciclo": {
+  "IC": -0.0028562647977333,
+  "Rank IC": -0.0025895659952997,
+  "1day.excess_return_with_cost.annualized_return": -0.0451609506853271,
+  "1day.excess_return_with_cost.information_ratio": -0.8523538673646306,
+  "1day.excess_return_with_cost.max_drawdown": -0.1362588941113783,
+  "1day.excess_return_without_cost.annualized_return": 0.002613706981582,
+  "model.best_iteration": 1.0,
+  "signal.median_distinct_scores": 20.0,
+  "signal.topk_share_in_ties": 0.3068525896414342
+ },
+ "decisao_do_rdagent": false,
+ "observacoes_do_rdagent": "Only one of the three proposed factors (Volume_Regime_Return_Spread_20D) was implemented and tested. The combined model (SOTA library + this new factor) shows a slight improvement in IC (-0.002075 vs -0.002856) but a clear deterioration in annualized return (-7.93% vs -4.52%) and max drawdown (-19.35% vs -13.63%). Both runs exhibit the same warning: the model barely ranks stocks (best boosting round 1, ~20 distinct scores for 440 names, ties decide ~30% of top places), indicating weak signal and that differences in returns are weak evidence. The new factor did not improve the primary metric (annualized return) and actually worsened it.",
+ "avaliacao_do_rdagent": "The hypothesis proposed three ML-inspired, non-monotonic factors to break rank-equivalence with the SOTA library. Since only Volume_Regime_Return_Spread_20D was implemented, the hypothesis cannot be fully evaluated. The single implemented factor did not improve annualized return; it degraded performance. This suggests that this particular volume-regime spread factor, as defined (top/bottom 30% volume days within 20-day window), does not add meaningful predictive power beyond the existing SOTA factors (momentum, momentum×volatility, volume-weighted momentum). The weak model behavior (round 1, many ties) further indicates the factor may be noisy or redundant.",
+ "aviso": "Números de 2018-2019, dados de desenvolvimento: servem só como sinal de que o ciclo funciona, não como resultado."
+}

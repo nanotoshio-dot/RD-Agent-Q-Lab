@@ -1,9 +1,11 @@
 # Ciclo de fatores do RD-Agent no S&P 500
 
-**Estado em 2026-12-04:** a rodada principal de 30 ciclos com a NVIDIA está em andamento. Ainda não há resultado.
+**Estado em 2026-12-04:** a rodada principal de 30 ciclos com a NVIDIA terminou (30 de 30 ciclos). Ainda não há resultado: a auditoria e a conferência de 2020 em diante não foram feitas aqui, e nenhum dado de 2020 em diante foi aberto.
 
-- **Rodada principal (a que decide):** NVIDIA, plano grátis, com `nvidia/nemotron-3-ultra-550b-a55b` na conversa e `nvidia/nemotron-3.5-embed-1b` nos embeddings. O progresso, uma linha por ciclo, está em [`resultados/progresso_nvidia_30ciclos.csv`](resultados/progresso_nvidia_30ciclos.csv).
-- **Depois dela:** duas rodadas exploratórias com a NVIDIA, com `moonshotai/kimi-k3.1-pro` e com `mistralai/mistral-large-4-1t-a52b`. Elas não decidem nada.
+- **Rodada principal (a que decide):** NVIDIA, plano grátis, com `nvidia/nemotron-3-ultra-550b-a55b` na conversa e `nvidia/nemotron-3.5-embed-1b` nos embeddings. Começou às 12:30 UTC e terminou às 23:22 UTC. Foram 453 pedidos de conversa, todos atendidos, sem nenhuma espera por limite (HTTP 429); cerca de 2,9 milhões de tokens de entrada e 0,8 milhão de saída. O progresso, uma linha por ciclo, está em [`resultados/progresso_nvidia_30ciclos.csv`](resultados/progresso_nvidia_30ciclos.csv), e o registro da rodada em [`resultados/rodada_nvidia_30ciclos.json`](resultados/rodada_nvidia_30ciclos.json).
+- **Fatores salvos:** 26 códigos de fator, de 17 ciclos, passaram pela poda e chegaram à simulação. Estão em [`resultados/fatores_nvidia30/`](resultados/fatores_nvidia30/README.md), com a hipótese de cada ciclo e o resultado que o RD-Agent registrou. Os números são de 2018-2019, dados de desenvolvimento: sinal de que o ciclo funciona, não resultado.
+- **Uma queda, com retomada:** às 19:13 UTC, no ciclo 25, a NVIDIA recusou um texto de embeddings (HTTP 422, "input rejected by content safety screening"; o texto era o código de um fator). O RD-Agent tentou 10 vezes e encerrou. A rodada foi retomada às 19:16 do ponto salvo pelo RD-Agent, com o mesmo código (commit `740ac93`), e os ciclos 1 a 24 não foram refeitos.
+- **Rodadas exploratórias:** canceladas. Não houve rodada com outros modelos.
 - **Groq:** fica de reserva. No plano grátis os 30 ciclos não cabem (veja a Parada 1 do Groq, abaixo).
 
 **Nada no robô (`tools/mt5_multi`) nem na tarefa das 07:00 mudou.** A pesquisa roda na nuvem, e tudo o que é dela fica em `experiments/rdagent_ciclo/`.
@@ -271,6 +273,9 @@ Os dois ajustes de data já estavam no plano publicado.
 - **O avaliador do RD-Agent já aceitou código de fator errado** (nota de 2026-11-26). É por isso que o plano exige a auditoria depois dos 30 ciclos.
 
 ## Pendente
+
+- **Recusa de embeddings pelo filtro de conteúdo da NVIDIA (HTTP 422).** Hoje o repassador devolve erro, o RD-Agent tenta 10 vezes o mesmo texto e a rodada cai. Aconteceu uma vez nos 30 ciclos. Falta decidir o que fazer com um texto recusado (por exemplo, pular só esse texto) e registrar a decisão antes de outra rodada.
+- **Relatório depois de uma retomada.** `rdagent/app/market_report.py` só lê os registros do último processo; depois de uma retomada, o `report.md` do RD-Agent mostra só os ciclos da segunda parte. Os arquivos desta pasta foram feitos com uma vista que junta as duas partes. A correção seria em `rdagent/`, fora desta pasta.
 
 - **Pedidos que crescem.** O pedido de hipótese leva o histórico de todos os ciclos, sem corte (`rdagent/scenarios/qlib/prompts.yaml`, bloco `hypothesis_and_feedback`). O pedido de limpeza do registro da simulação só é encurtado acima de 60% da janela do modelo (`rdagent/utils/__init__.py`, `filter_redundant_text`). Limitar os dois exigiria mudar `rdagent/`. Não foi feito: está fora desta pasta e mudaria o que o modelo lê.
 - **`scripts/` é ignorado pelo `.gitignore` da raiz.** Arquivos novos desta pasta só entram com `git add -f`. Não mexi no `.gitignore`.

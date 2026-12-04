@@ -1,0 +1,81 @@
+{
+ "ciclo": 21,
+ "indice_no_rdagent": 20,
+ "hipotese": "Implement three non-monotonic, volume-weighted intraday/overnight momentum factors that capture conviction in intraday vs overnight price formation — dimensions completely absent from the SOTA library (which only uses close-to-close returns). (1) Volume_Weighted_Intraday_Momentum_20D: 20-day volume-rank-weighted average of intraday returns (close/open−1), extending the proven volume-weighting concept to intraday momentum. (2) Volume_Weighted_Overnight_Momentum_20D: 20-day volume-rank-weighted average of overnight returns (open/prev_close−1), capturing conviction in overnight moves. (3) Intraday_Overnight_Divergence_20D: Difference between the two volume-weighted momenta, measuring whether conviction differs between day and night sessions — a non-monotonic regime signal. All use static 20-day lookbacks on $open, $close, $volume with groupby rolling operations.",
+ "razao_da_hipotese": "The SOTA library contains only close-to-close momentum signals (raw, sign×volatility, volume-weighted). Intraday and overnight returns were tested alone (Trials 16, 17) and pruned for low IC, but their volume-weighted interactions have never been tried. Volume-weighting worked for close-to-close returns (Volume_Weighted_Momentum_20D in SOTA), so applying it to intraday/overnight components is a natural, orthogonal extension. The divergence factor creates a non-monotonic interaction that tree models can split on, directly addressing the tied-score/weak-ranking problem. All three are simple, static-window, use only OHLCV, and are fundamentally distinct from existing SOTA factors.",
+ "fatores_propostos": [
+  "Volume_Weighted_Intraday_Momentum_20D",
+  "Volume_Weighted_Overnight_Momentum_20D",
+  "Intraday_Overnight_Divergence_20D"
+ ],
+ "aceitos_pelo_codificador": [
+  true,
+  true,
+  true
+ ],
+ "fatores_que_passaram_pela_poda_e_foram_a_simulacao": [
+  "Volume_Weighted_Intraday_Momentum_20D",
+  "Intraday_Overnight_Divergence_20D"
+ ],
+ "poda": [
+  {
+   "task": "factor_name: Volume_Weighted_Intraday_Momentum_20D",
+   "column": "Volume_Weighted_Intraday_Momentum_20D",
+   "coverage": 0.9925149521602613,
+   "varying_days": 0.9916151809355693,
+   "rank_ic": -0.006228033584145159,
+   "rank_ic_t": -1.9005414698665557,
+   "most_similar": "Volume_Weighted_Momentum_20D",
+   "abs_rank_corr": 0.8225651753402191,
+   "reason": null
+  },
+  {
+   "task": "factor_name: Volume_Weighted_Overnight_Momentum_20D",
+   "column": "Volume_Weighted_Overnight_Momentum_20D",
+   "coverage": 0.9921143944883264,
+   "varying_days": 0.9911738746690203,
+   "rank_ic": -0.0017135794292104413,
+   "rank_ic_t": -0.7399190721496878,
+   "most_similar": "Volume_Return_Corr_20D",
+   "abs_rank_corr": 0.4628463498098858,
+   "reason": "it has no measurable predictive power on the training and validation periods (rank IC -0.0017, t-statistic -0.7, at least 1.5 in absolute value is needed)"
+  },
+  {
+   "task": "factor_name: Intraday_Overnight_Divergence_20D",
+   "column": "Intraday_Overnight_Divergence_20D",
+   "coverage": 0.9921143944883264,
+   "varying_days": 0.9911738746690203,
+   "rank_ic": -0.005506159873187638,
+   "rank_ic_t": -2.039746110159387,
+   "most_similar": "Volume_Weighted_Intraday_Momentum_20D",
+   "abs_rank_corr": 0.8243190182157932,
+   "reason": null
+  }
+ ],
+ "simulacao_registrada_pelo_rdagent": {
+  "IC": 0.0003303726944818,
+  "Rank IC": -4.2800786933028686e-05,
+  "1day.excess_return_with_cost.annualized_return": -0.065082420014941,
+  "1day.excess_return_with_cost.information_ratio": -1.0428430047704855,
+  "1day.excess_return_with_cost.max_drawdown": -0.2221534613412246,
+  "1day.excess_return_without_cost.annualized_return": -0.0173726794684733,
+  "model.best_iteration": 1.0,
+  "signal.median_distinct_scores": 20.0,
+  "signal.topk_share_in_ties": 0.2869721115537849
+ },
+ "melhor_antes_deste_ciclo": {
+  "IC": -0.0028562647977333,
+  "Rank IC": -0.0025895659952997,
+  "1day.excess_return_with_cost.annualized_return": -0.0451609506853271,
+  "1day.excess_return_with_cost.information_ratio": -0.8523538673646306,
+  "1day.excess_return_with_cost.max_drawdown": -0.1362588941113783,
+  "1day.excess_return_without_cost.annualized_return": 0.002613706981582,
+  "model.best_iteration": 1.0,
+  "signal.median_distinct_scores": 20.0,
+  "signal.topk_share_in_ties": 0.3068525896414342
+ },
+ "decisao_do_rdagent": false,
+ "observacoes_do_rdagent": "The experiment implemented two of three proposed factors: Volume_Weighted_Intraday_Momentum_20D and Intraday_Overnight_Divergence_20D. Compared to SOTA, IC improved from -0.002856 to 0.000330 (positive direction), but annualized return deteriorated from -4.5% to -6.5% and max drawdown worsened from -13.6% to -22.2%. Both runs show severe model warnings: best boosting round = 1, ~20 distinct scores/day for 440 names, ties deciding 29-31% of top places — indicating extremely weak signal discrimination. The volume-rank weighting (cross-sectional rank within 20-day window) may not effectively capture conviction, or the intraday/overnight split introduces noise that overwhelms any alpha.",
+ "avaliacao_do_rdagent": "The hypothesis that volume-weighted intraday/overnight momentum captures conviction dimensions absent from close-to-close SOTA factors is partially supported by IC improvement but refuted by worse returns and drawdowns. The non-monotonic divergence factor (IOD) did not translate IC gains into portfolio performance. The volume-rank weighting scheme (1-20 within window) may be too coarse or mis-specified — rank is cross-sectional per day, not time-series, which may not reflect conviction intensity. The overnight factor (VWOM) was not implemented, so the divergence factor uses only one side of the intended pair, potentially unbalancing the signal.",
+ "aviso": "Números de 2018-2019, dados de desenvolvimento: servem só como sinal de que o ciclo funciona, não como resultado."
+}

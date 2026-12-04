@@ -1,0 +1,80 @@
+{
+ "ciclo": 18,
+ "indice_no_rdagent": 17,
+ "hipotese": "Implement three ML-inspired, non-monotonic factors capturing tail risk, volatility regime uncertainty, and informed trading signals — dimensions completely absent from the SOTA library (momentum, momentum×volatility, volume-weighted momentum). (1) Return_Kurtosis_20D: 20-day kurtosis of daily returns, measuring tail extremity and lottery demand as a bounded, tree-model-friendly feature. (2) Vol_of_Vol_20D: 20-day volatility of 5-day rolling volatility, capturing volatility-of-volatility regime shifts non-monotonically. (3) Volume_Price_Rank_Corr_20D: 20-day Spearman rank correlation between daily volume and daily returns, detecting informed trading via volume-return rank alignment. All use static 5D/20D lookbacks on $close and $volume with groupby rolling operations.",
+ "razao_da_hipotese": "Only non-monotonic interactions (Trial 9: sign×volatility, volume-rank-weighted returns) have consistently improved IC/return/drawdown by breaking rank-equivalence with raw momentum. The SOTA library contains only magnitude-based momentum signals. Return_Kurtosis_20D introduces the untested 4th moment (kurtosis) capturing tail risk — a known anomaly (lottery demand) that is bounded and non-monotonic. Vol_of_Vol_20D captures volatility regime uncertainty (vol-of-vol), distinct from vol level (failed) and vol trend (failed), providing a non-monotonic vol-sequence feature. Volume_Price_Rank_Corr_20D extends Trial 9's successful volume-weighting concept to rank correlation (Spearman), measuring whether high-volume days align with high-return days — a robust, bounded [-1,1] informed-trading proxy. All three are simple, static-window, groupby-rolling computable, use only $close/$volume, and are fundamentally distinct from SOTA factors — directly addressing the tied-score/weak-ranking problem via non-linear, regime-aware, tree-model-discriminative features.",
+ "fatores_propostos": [
+  "Return_Kurtosis_20D",
+  "Vol_of_Vol_20D",
+  "Volume_Price_Rank_Corr_20D"
+ ],
+ "aceitos_pelo_codificador": [
+  true,
+  true,
+  true
+ ],
+ "fatores_que_passaram_pela_poda_e_foram_a_simulacao": [
+  "Volume_Price_Rank_Corr_20D"
+ ],
+ "poda": [
+  {
+   "task": "factor_name: Return_Kurtosis_20D",
+   "column": "Return_Kurtosis_20D",
+   "coverage": 0.9921143944883264,
+   "varying_days": 0.9911738746690203,
+   "rank_ic": -0.0013261090882816754,
+   "rank_ic_t": -0.7703742784207619,
+   "most_similar": "Skewness_20D",
+   "abs_rank_corr": 0.042864199836981746,
+   "reason": "it has no measurable predictive power on the training and validation periods (rank IC -0.0013, t-statistic -0.8, at least 1.5 in absolute value is needed)"
+  },
+  {
+   "task": "factor_name: Vol_of_Vol_20D",
+   "column": "Vol_of_Vol_20D",
+   "coverage": 0.9905097724115006,
+   "varying_days": 0.9894086496028244,
+   "rank_ic": -0.005789257028108962,
+   "rank_ic_t": -1.392101007454357,
+   "most_similar": "Momentum_Volatility_Interaction_20D",
+   "abs_rank_corr": 0.08593719811948934,
+   "reason": "it has no measurable predictive power on the training and validation periods (rank IC -0.0058, t-statistic -1.4, at least 1.5 in absolute value is needed)"
+  },
+  {
+   "task": "factor_name: Volume_Price_Rank_Corr_20D",
+   "column": "Volume_Price_Rank_Corr_20D",
+   "coverage": 0.9921143944883264,
+   "varying_days": 0.9911738746690203,
+   "rank_ic": -0.00373300290277531,
+   "rank_ic_t": -1.7617646591161047,
+   "most_similar": "Volume_Return_Corr_20D",
+   "abs_rank_corr": 0.7731417927499056,
+   "reason": null
+  }
+ ],
+ "simulacao_registrada_pelo_rdagent": {
+  "IC": -0.002075325978738,
+  "Rank IC": -0.0023612252161445,
+  "1day.excess_return_with_cost.annualized_return": -0.0792523768318307,
+  "1day.excess_return_with_cost.information_ratio": -1.4484350094615297,
+  "1day.excess_return_with_cost.max_drawdown": -0.1935048334969129,
+  "1day.excess_return_without_cost.annualized_return": -0.0316215049094792,
+  "model.best_iteration": 1.0,
+  "signal.median_distinct_scores": 20.0,
+  "signal.topk_share_in_ties": 0.3422310756972112
+ },
+ "melhor_antes_deste_ciclo": {
+  "IC": -0.0028562647977333,
+  "Rank IC": -0.0025895659952997,
+  "1day.excess_return_with_cost.annualized_return": -0.0451609506853271,
+  "1day.excess_return_with_cost.information_ratio": -0.8523538673646306,
+  "1day.excess_return_with_cost.max_drawdown": -0.1362588941113783,
+  "1day.excess_return_without_cost.annualized_return": 0.002613706981582,
+  "model.best_iteration": 1.0,
+  "signal.median_distinct_scores": 20.0,
+  "signal.topk_share_in_ties": 0.3068525896414342
+ },
+ "decisao_do_rdagent": false,
+ "observacoes_do_rdagent": "Only Volume_Price_Rank_Corr_20D (informed trading factor) was implemented and tested. The combined model (SOTA library + this factor) shows mixed results vs SOTA alone: IC improved slightly (-0.002856 to -0.002075), but annualized return deteriorated significantly (-0.045161 to -0.079252) and max drawdown worsened (-0.136259 to -0.193505). Both runs exhibit the same warning: the model barely ranks stocks (best boosting round 1, ~20 distinct scores/day for 440 names, ties decide 31-34% of top places), making the return difference weak evidence. The implemented factor did not improve the primary metric (annualized return).",
+ "avaliacao_do_rdagent": "The hypothesis proposed three non-monotonic factors (tail risk, volatility regime, informed trading) as missing dimensions. Only the informed trading factor was tested. Its addition degraded portfolio performance despite a marginal IC improvement, suggesting either (a) the factor adds noise rather than signal in this context, (b) the model cannot exploit its non-monotonic nature with only 1 boosting round, or (c) the factor is redundant with existing SOTA factors. The hypothesis remains partially unverified because Return_Kurtosis_20D and Vol_of_Vol_20D were not implemented.",
+ "aviso": "Números de 2018-2019, dados de desenvolvimento: servem só como sinal de que o ciclo funciona, não como resultado."
+}

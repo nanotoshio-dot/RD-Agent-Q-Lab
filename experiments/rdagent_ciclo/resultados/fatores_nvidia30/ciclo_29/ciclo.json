@@ -1,0 +1,80 @@
+{
+ "ciclo": 29,
+ "indice_no_rdagent": 28,
+ "hipotese": "Implement three rolling machine-learning-based factors that capture robust and non-linear relationships between a rich feature set and next-day returns, directly addressing the tied-score/weak-ranking problem by generating continuous, discriminative signals. (1) Rolling_Huber_Prediction_1D_60D: Rolling Huber regression (robust linear model with Huber loss) trained on a 60-day window using 8 features — momentum at 3 horizons (5D, 20D, 60D), volatility at 3 horizons (5D, 20D, 60D), and volume at 2 horizons (5D avg, 20D avg) — to predict the next-day return. (2) Rolling_Quantile_Prediction_1D_60D: Rolling quantile regression (median, tau=0.5) on the same 60-day window and feature set, predicting the conditional median of next-day return for robustness to outliers. (3) Rolling_PCA_Factor_60D: First principal component of the standardized 8-feature set over the 60-day window, extracting the dominant common variation as an unsupervised regime indicator. All factors use static 60-day lookbacks on $close and $volume with groupby rolling operations.",
+ "razao_da_hipotese": "The SOTA library contains only raw momentum and two hand-crafted non-monotonic interactions (sign×volatility, volume-rank-weighted momentum), while 28 trials confirm severe tied scores (boosting round=1) and failure of linear regularized regression (Ridge/Lasso/ElasticNet) due to sensitivity to outliers and linearity assumptions. Huber and quantile regression provide robust predictions that handle heavy-tailed return distributions, and PCA captures latent regime structure without overfitting. All three are computationally feasible via rolling groupby apply with sklearn, use only OHLCV with static windows, and are fundamentally distinct from SOTA factors, directly targeting the weak-ranking problem.",
+ "fatores_propostos": [
+  "Rolling_Huber_Prediction_1D_60D",
+  "Rolling_Quantile_Prediction_1D_60D",
+  "Rolling_PCA_Factor_60D"
+ ],
+ "aceitos_pelo_codificador": [
+  true,
+  true,
+  true
+ ],
+ "fatores_que_passaram_pela_poda_e_foram_a_simulacao": [
+  "Rolling_Quantile_Prediction_1D_60D"
+ ],
+ "poda": [
+  {
+   "task": "factor_name: Rolling_Huber_Prediction_1D_60D",
+   "column": "Rolling_Huber_Prediction_1D_60D",
+   "coverage": 0.9515755666994287,
+   "varying_days": 0.9470432480141218,
+   "rank_ic": 0.0015429538474894854,
+   "rank_ic_t": 0.8590289277476415,
+   "most_similar": "Momentum_20D",
+   "abs_rank_corr": 0.052093848136580516,
+   "reason": "it has no measurable predictive power on the training and validation periods (rank IC +0.0015, t-statistic +0.9, at least 1.5 in absolute value is needed)"
+  },
+  {
+   "task": "factor_name: Rolling_Quantile_Prediction_1D_60D",
+   "column": "Rolling_Quantile_Prediction_1D_60D",
+   "coverage": 0.9515755666994287,
+   "varying_days": 0.9470432480141218,
+   "rank_ic": 0.003102254686563906,
+   "rank_ic_t": 1.8610142481092635,
+   "most_similar": "Skewness_20D",
+   "abs_rank_corr": 0.0874535375211361,
+   "reason": null
+  },
+  {
+   "task": "factor_name: Rolling_PCA_Factor_60D",
+   "column": "Rolling_PCA_Factor_60D",
+   "coverage": 0.9515755666994287,
+   "varying_days": 0.9470432480141218,
+   "rank_ic": 0.002649415618693282,
+   "rank_ic_t": 1.3473188759159878,
+   "most_similar": "Momentum_20D",
+   "abs_rank_corr": 0.369564572447561,
+   "reason": "it has no measurable predictive power on the training and validation periods (rank IC +0.0026, t-statistic +1.3, at least 1.5 in absolute value is needed)"
+  }
+ ],
+ "simulacao_registrada_pelo_rdagent": {
+  "IC": -0.0016418686656872,
+  "Rank IC": -0.002105831722188,
+  "1day.excess_return_with_cost.annualized_return": -0.0492151707198635,
+  "1day.excess_return_with_cost.information_ratio": -0.8962158845654761,
+  "1day.excess_return_with_cost.max_drawdown": -0.1242263978487347,
+  "1day.excess_return_without_cost.annualized_return": -0.0015411677646169,
+  "model.best_iteration": 1.0,
+  "signal.median_distinct_scores": 20.0,
+  "signal.topk_share_in_ties": 0.3447410358565737
+ },
+ "melhor_antes_deste_ciclo": {
+  "IC": -0.0028562647977333,
+  "Rank IC": -0.0025895659952997,
+  "1day.excess_return_with_cost.annualized_return": -0.0451609506853271,
+  "1day.excess_return_with_cost.information_ratio": -0.8523538673646306,
+  "1day.excess_return_with_cost.max_drawdown": -0.1362588941113783,
+  "1day.excess_return_without_cost.annualized_return": 0.002613706981582,
+  "model.best_iteration": 1.0,
+  "signal.median_distinct_scores": 20.0,
+  "signal.topk_share_in_ties": 0.3068525896414342
+ },
+ "decisao_do_rdagent": false,
+ "observacoes_do_rdagent": "Only one of the three proposed factors (Rolling_Quantile_Prediction_1D_60D) was implemented and tested. The current result shows a slightly improved IC (-0.001642 vs -0.002856) and reduced max drawdown (-0.124 vs -0.136), but the annualized return deteriorated (-4.92% vs -4.52%). Critically, the tied-score/weak-ranking warning persists: the model still produces only ~20 distinct scores for 440 names, with ties deciding 34% of top places (vs 31% in SOTA). This indicates the quantile regression factor alone did not resolve the core ranking problem hypothesized.",
+ "avaliacao_do_rdagent": "The hypothesis proposed that three complementary ML-based factors (Huber regression, quantile regression, and PCA) would jointly address the tied-score problem by generating continuous, discriminative signals. Since only the quantile regression factor was implemented, the hypothesis cannot be fully verified. The single implemented factor shows mixed results: modest IC improvement but worse returns and persistent ranking degeneracy (low score diversity, high tie rate). This suggests that either (a) the quantile regression factor alone is insufficient to break rank equivalence, or (b) the feature set/window/regularization needs refinement. The hypothesis remains plausible but untested in its complete form.",
+ "aviso": "Números de 2018-2019, dados de desenvolvimento: servem só como sinal de que o ciclo funciona, não como resultado."
+}

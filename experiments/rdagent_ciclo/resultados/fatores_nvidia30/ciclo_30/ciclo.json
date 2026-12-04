@@ -1,0 +1,70 @@
+{
+ "ciclo": 30,
+ "indice_no_rdagent": 29,
+ "hipotese": "Implement three rolling machine-learning-based factors with enhanced feature set and longer window: (1) Rolling_Huber_Prediction_1D_120D: Rolling Huber regression on 120-day window using 12 features — momentum at 4 horizons (5D, 20D, 60D, 120D), volatility at 4 horizons (5D, 20D, 60D, 120D), volume at 2 horizons (5D avg, 20D avg), and two interaction features (momentum_20D * volatility_20D, volume_20D_avg * momentum_20D). (2) Rolling_Quantile_Prediction_1D_120D: Rolling quantile regression (tau=0.5) on same window and features. (3) Rolling_PCA_Factor_120D: First principal component of standardized 12-feature set over 120-day window. All use static 120-day lookbacks on $close and $volume with groupby rolling operations.",
+ "razao_da_hipotese": "The SOTA library contains only raw momentum and simple non-monotonic interactions. Previous ML factors (Trial 1, 2, 5) used limited features and 60-day windows, suffering from instability and insufficient signal diversity. Expanding to 120-day window and adding interaction features captures more regime information and non-linearities. Huber and quantile regression provide robust predictions for heavy-tailed returns, while PCA extracts unsupervised regime structure. Together they generate continuous, discriminative signals that can break the persistent tied-score problem (boosting round=1, ~20 distinct scores). This combination is fundamentally distinct from SOTA factors and directly targets weak ranking.",
+ "fatores_propostos": [
+  "Rolling_Huber_Prediction_1D_120D",
+  "Rolling_Quantile_Prediction_1D_120D",
+  "Rolling_PCA_Factor_120D"
+ ],
+ "aceitos_pelo_codificador": [
+  true,
+  true,
+  true
+ ],
+ "fatores_que_passaram_pela_poda_e_foram_a_simulacao": [
+  "Rolling_Quantile_Prediction_1D_120D",
+  "Rolling_PCA_Factor_120D"
+ ],
+ "poda": [
+  {
+   "task": "factor_name: Rolling_Huber_Prediction_1D_120D",
+   "column": "Rolling_Huber_Prediction_1D_120D",
+   "coverage": 0.9024313252839177,
+   "varying_days": 0.8940864960282436,
+   "rank_ic": 0.00019354076970314624,
+   "rank_ic_t": 0.10598449357097914,
+   "most_similar": "Momentum_20D",
+   "abs_rank_corr": 0.04872904489018125,
+   "reason": "it has no measurable predictive power on the training and validation periods (rank IC +0.0002, t-statistic +0.1, at least 1.5 in absolute value is needed)"
+  },
+  {
+   "task": "factor_name: Rolling_PCA_Factor_120D",
+   "column": "Rolling_PCA_Factor_120D",
+   "coverage": 0.9024313252839177,
+   "varying_days": 0.8940864960282436,
+   "rank_ic": 0.004483056456507054,
+   "rank_ic_t": 1.5361423130322986,
+   "most_similar": "Momentum_20D",
+   "abs_rank_corr": 0.5922972603810702,
+   "reason": null
+  }
+ ],
+ "simulacao_registrada_pelo_rdagent": {
+  "IC": -0.0008560106634803,
+  "Rank IC": -0.0004449863418308,
+  "1day.excess_return_with_cost.annualized_return": -0.0350333518902793,
+  "1day.excess_return_with_cost.information_ratio": -0.7250902600330097,
+  "1day.excess_return_with_cost.max_drawdown": -0.1274420195786944,
+  "1day.excess_return_without_cost.annualized_return": 0.0127246090500389,
+  "model.best_iteration": 1.0,
+  "signal.median_distinct_scores": 20.0,
+  "signal.topk_share_in_ties": 0.301593625498008
+ },
+ "melhor_antes_deste_ciclo": {
+  "IC": -0.0028562647977333,
+  "Rank IC": -0.0025895659952997,
+  "1day.excess_return_with_cost.annualized_return": -0.0451609506853271,
+  "1day.excess_return_with_cost.information_ratio": -0.8523538673646306,
+  "1day.excess_return_with_cost.max_drawdown": -0.1362588941113783,
+  "1day.excess_return_without_cost.annualized_return": 0.002613706981582,
+  "model.best_iteration": 1.0,
+  "signal.median_distinct_scores": 20.0,
+  "signal.topk_share_in_ties": 0.3068525896414342
+ },
+ "decisao_do_rdagent": true,
+ "observacoes_do_rdagent": "The current experiment implemented two of the three proposed factors: Rolling_Quantile_Prediction_1D_120D and Rolling_PCA_Factor_120D. The Rolling_Huber_Prediction_1D_120D was not implemented. Compared to the SOTA baseline, the current result shows improvement across all reported metrics: IC improved from -0.002856 to -0.000856 (less negative), annualized return improved from -0.045161 to -0.035033 (less negative), and max drawdown improved from -0.136259 to -0.127442 (less negative). However, both runs exhibit severe model warnings: the LightGBM model barely ranks stocks (best boosting round = 1, only ~20 distinct scores per day for 440 names, ties deciding 30-31% of top positions). This indicates the factor set provides very weak discriminative signal, and the performance difference, while directionally positive, is based on weak evidence. The absolute performance remains poor (negative returns, negative IC).",
+ "avaliacao_do_rdagent": "The hypothesis proposed three rolling ML-based factors with enhanced 12-feature set and 120-day window. Only two were implemented and tested. The partial implementation shows modest relative improvement over the previous SOTA, suggesting the quantile regression and PCA factors add some incremental information. However, the strong model warnings imply the feature set (momentum, volatility, volume, interactions) may not capture sufficient non-linear or regime-dependent dynamics, or the 120-day window with daily retraining introduces excessive noise. The unimplemented Huber factor remains untested. The hypothesis is partially supported but the overall predictive power is weak.",
+ "aviso": "Números de 2018-2019, dados de desenvolvimento: servem só como sinal de que o ciclo funciona, não como resultado."
+}

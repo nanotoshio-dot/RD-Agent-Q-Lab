@@ -1,11 +1,30 @@
 {
  "o_que_e": "registro de início da rodada dos 30 ciclos com a NVIDIA (a que decide; EMENDA_NVIDIA.md)",
- "comecou_utc": "2026-12-04T12:35",
+ "comecou_utc": "2026-12-04T12:30",
  "commit_do_codigo": "740ac93",
  "comando": "RDCICLO_CHAVE_NO_PROXY=sim scripts/rodar_ciclo.sh --ciclos 30 --env config/env.nvidia.exemplo --raiz ~/.rdagent/rdagent_ciclo_nvidia30",
  "modelo_de_conversa": "nvidia_nim/nvidia/nemotron-3-ultra-550b-a55b",
  "modelo_de_embeddings": "nvidia/nemotron-3.5-embed-1b",
  "pasta": "~/.rdagent/rdagent_ciclo_nvidia30 (começa vazia)",
  "progresso": "resultados/progresso_nvidia_30ciclos.csv",
- "estado": "em andamento"
+ "estado": "terminada: 30 de 30 ciclos",
+ "terminou_utc": "2026-12-04T23:22",
+ "queda_e_retomada": "caiu às 19:13 UTC no ciclo 25 (a NVIDIA recusou um texto de embeddings com HTTP 422, filtro de conteúdo, 10 vezes); retomada às 19:16 UTC do ponto salvo pelo RD-Agent, com o mesmo código; os ciclos 1 a 24 não foram refeitos",
+ "pedidos_de_conversa": {
+  "total": 453,
+  "atendidos": 453,
+  "esperas_429": 0,
+  "tokens_entrada": 2929382,
+  "tokens_saida": 810161
+ },
+ "pedidos_de_embeddings": {
+  "primeira_parte": 189,
+  "segunda_parte": 38,
+  "recusas_http_422": 30
+ },
+ "fatores_salvos": "resultados/fatores_nvidia30 (26 códigos de fator, de 17 ciclos)",
+ "registros": [
+  "~/.rdagent/rdagent_ciclo_nvidia30/execucoes/2026-12-04_12-30-02_30ciclos",
+  "~/.rdagent/rdagent_ciclo_nvidia30/execucoes/2026-12-04_19-15-46_30ciclos"
+ ]
 }

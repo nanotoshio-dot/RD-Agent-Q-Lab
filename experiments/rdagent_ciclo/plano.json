@@ -58,5 +58,57 @@
   "quem_define": "o usuário, no painel do provedor do modelo de linguagem",
   "trava_do_lancador": "para no número fixo de ciclos (2 ou 30)"
  },
- "nao_muda_depois_de_ver_resultados": ["número de ciclos", "períodos", "universo", "custos", "critérios", "paradas"]
+ "nao_muda_depois_de_ver_resultados": ["número de ciclos", "períodos", "universo", "custos", "critérios", "paradas"],
+ "emendas": [
+  {
+   "data": "2026-12-04",
+   "arquivo": "EMENDA_GROQ.md",
+   "quando": "antes de qualquer ciclo; nenhum ciclo tinha rodado e nenhum resultado tinha sido visto",
+   "provedor": "Groq (plano grátis do usuário)",
+   "modelo_de_conversa": "groq/openai/gpt-oss-120b",
+   "motivo": "o usuário pediu o teste com o plano grátis do Groq",
+   "alternativas_documentadas": [
+    "OpenAI",
+    "Ollama"
+   ],
+   "sem_troca_escondida": "sem a chave do Groq a rodada é recusada; não há troca para provedor pago",
+   "embeddings": {
+    "modelo": "litellm_proxy/rdciclo-hash-1024-v1",
+    "rota": "servidor local em 127.0.0.1, porta escolhida pelo sistema, só com a biblioteca padrão, ligado só durante a rodada",
+    "motivo": "a conta do Groq não lista modelo de embeddings",
+    "ressalva": "semelhança de escrita, não de sentido: contra um fator de momento de 20 dias, uma paráfrase teve 0,640 e um fator de volatilidade sem relação teve 0,630",
+    "o_que_piora": "só a escolha do único fator de exemplo dado ao programador de fatores; hipóteses, avaliação, poda, simulação e retorno não usam embeddings",
+    "difere_do_artigo": true
+   },
+   "limites_medidos": {
+    "modelo": "openai/gpt-oss-120b",
+    "pedidos_por_dia": 1000,
+    "tokens_por_minuto": 8000,
+    "tokens_por_dia": "não aparece nos cabeçalhos; ver a mensagem de recusa do Groq e a página Limits do painel",
+    "pedido_acima_do_limite_por_minuto": "recusado com HTTP 413; esperar não resolve"
+   },
+   "esperas_e_paradas": {
+    "http_429": {
+     "espera": "o tempo informado pelo Groq mais 2 s, no mínimo 5 s",
+     "esperas_por_pedido": 40,
+     "espera_maxima_s": 90000
+    },
+    "http_413": "a rodada para na hora, com o tamanho do pedido e o limite; nada é encurtado para caber",
+    "outras_falhas": {
+     "MAX_RETRY": 10,
+     "RETRY_WAIT_SECONDS": 20
+    },
+    "CHAT_STREAM": false,
+    "litellm_drop_params": true,
+    "CHAT_TOKEN_LIMIT": "não é posto",
+    "registro": "um CSV por rodada com hora, tipo de pedido, tokens de entrada, tokens de saída e situação"
+   },
+   "leitura_dos_resultados": [
+    "modelo aberto, e não o do artigo: um resultado negativo não decide se o método funciona com um modelo mais capaz",
+    "a rodada pode se estender por dias por causa dos limites; o tempo máximo de 48 horas por rodada continua",
+    "custo zero: o valor em dólares registrado é só uma conta pela tabela de preços; o limite de US$ 50 no provedor não é necessário no plano grátis"
+   ],
+   "nao_muda": "todo o resto do plano: 30 ciclos, períodos, universo, referência, custos, critérios, paradas e conferências"
+  }
+ ]
 }

@@ -1,0 +1,119 @@
+{
+ "o_que_e": "Parada 1 da NVIDIA: ensaio de 2 ciclos do ciclo de fatores (EMENDA_NVIDIA.md). Só mostra que a tubulação funciona; não é resultado de pesquisa.",
+ "data": "2026-12-04",
+ "comando": "scripts/rodar_ciclo.sh --ciclos 2 --env experiments/rdagent_ciclo/config/env.nvidia.exemplo",
+ "fornecedor": "NVIDIA, plano grátis",
+ "modelo_de_conversa": "nvidia_nim/nvidia/nemotron-3-ultra-550b-a55b",
+ "modelo_de_embeddings": "nvidia/nemotron-3.5-embed-1b (input_type=passage, truncate=END), pelo servidor local em modo de encaminhamento",
+ "por_que_estes_modelos": "são os primeiros da ordem fixada na emenda e passaram nos testes da sondagem; o openai/gpt-oss-120b saiu do catálogo da NVIDIA em 2026-09-03",
+ "ficha_do_modelo": {
+  "janela_tokens": 262144,
+  "reservado_para_saida_tokens": 16384
+ },
+ "terminou": "os 2 ciclos chegaram ao fim, código de saída 0",
+ "tempo": {
+  "total_min": 4,
+  "por_ciclo_min": {
+   "ciclo_1": 3.4,
+   "ciclo_2": 0.6
+  },
+  "nota": "o ciclo 2 foi curto: propôs dois fatores que o ciclo 1 já tinha programado e podado. Não houve pedido de programação ao modelo nesse ciclo (não investiguei o motivo; o RD-Agent guarda o que já programou), e os dois foram podados de novo antes da simulação"
+ },
+ "pedidos_de_conversa": {
+  "atendidos": 20,
+  "por_ciclo": {
+   "ciclo_1": 18,
+   "ciclo_2": 2
+  }
+ },
+ "por_etapa": {
+  "ciclo_1": {
+   "hipotese_e_fatores": {
+    "pedidos": 2,
+    "tokens_entrada": 5370,
+    "tokens_saida": 1454
+   },
+   "programacao": {
+    "pedidos": 15,
+    "tokens_entrada": 39212,
+    "tokens_saida": 8722
+   },
+   "retorno": {
+    "pedidos": 1,
+    "tokens_entrada": 3830,
+    "tokens_saida": 772
+   }
+  },
+  "ciclo_2": {
+   "hipotese_e_fatores": {
+    "pedidos": 2,
+    "tokens_entrada": 9456,
+    "tokens_saida": 2395
+   }
+  }
+ },
+ "tokens": {
+  "entrada": 57868,
+  "saida": 13343,
+  "por_ciclo": {
+   "ciclo_1": {
+    "pedidos": 18,
+    "tokens_entrada": 48412,
+    "tokens_saida": 10948
+   },
+   "ciclo_2": {
+    "pedidos": 2,
+    "tokens_entrada": 9456,
+    "tokens_saida": 2395
+   }
+  }
+ },
+ "maior_pedido_tokens": 5540,
+ "maior_pedido": "o pedido de hipótese do ciclo 2 (2.688 tokens no ciclo 1; cresce com o histórico). Cabe com folga na janela de 262.144 tokens.",
+ "etapa_de_simulacao_sem_pedidos": "com a janela maior, o RD-Agent não manda o registro da simulação ao modelo para limpar (só faz isso acima de 10% da janela); nos ensaios do Groq eram 3 pedidos de cerca de 7 mil tokens por ciclo",
+ "recusas_e_esperas": {
+  "http_429": 0,
+  "esperas_de_ritmo_s": 0,
+  "paradas": 0,
+  "erros": 0
+ },
+ "cabecalhos_de_limite": "a NVIDIA não devolveu nenhum",
+ "embeddings": {
+  "pedidos": 11,
+  "textos": 11,
+  "vindos_do_cache": 0,
+  "esperas_429": 0,
+  "erros": 0,
+  "dimensao": 2048,
+  "segundos_por_pedido": "0,2 a 0,3"
+ },
+ "fatores": {
+  "propostos": 7,
+  "programados": 7,
+  "aceitos_pelo_avaliador_do_codigo": 7,
+  "que_passaram_pela_poda": 3,
+  "simulados": 3,
+  "nota": "ciclo 1: 5 propostos, 3 passaram pela poda e foram simulados; ciclo 2: 2 propostos (repetidos do ciclo 1), nenhum passou pela poda"
+ },
+ "sinal_de_que_a_tubulacao_funciona": {
+  "aviso": "dados de desenvolvimento (teste em 2018-2019); não é resultado",
+  "ciclo_1": {
+   "ic": -0.0026,
+   "retorno_acima_da_spy_com_custo_ao_ano": -0.0722,
+   "desfecho": "trocou o melhor resultado (o de base tinha IC -0,0013 e -10,09% ao ano)"
+  },
+  "ciclo_2": {
+   "desfecho": "podado antes da simulação"
+  }
+ },
+ "projecao_para_30_ciclos": {
+  "cabe": "pelo que foi medido, sim: nenhum limite apareceu. Fica uma incerteza que só a rodada resolve: a NVIDIA não publica limite de tokens nem de crédito do plano grátis.",
+  "tempo_h": "de 1 a 3 horas (0,6 a 3,4 min por ciclo medidos; ciclos com mais rodadas do programador demoram mais)",
+  "pedidos": "cerca de 540 de conversa (18 no ciclo completo) e cerca de 330 de embeddings (11 no ciclo completo)",
+  "tokens": "de 2 a 4 milhões: cerca de 59 mil no ciclo completo, mais o histórico do pedido de hipótese, que cresceu 2.852 tokens do ciclo 1 para o 2",
+  "janela": "o pedido de hipótese chegaria a algo como 90 mil tokens no ciclo 30, dentro da janela de 262.144",
+  "se_o_credito_acabar": "a rodada para na hora, com mensagem clara (HTTP 401, 402 ou 403), e os ciclos feitos ficam gravados",
+  "incerteza": "projeção a partir de um ciclo completo e um curto"
+ },
+ "os_30_ciclos_nao_foram_iniciados": true
+}

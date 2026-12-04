@@ -1,14 +1,15 @@
-# Ciclo de fatores do RD-Agent no S&P 500: o ensaio de 2 ciclos rodou com o Groq
+# Ciclo de fatores do RD-Agent no S&P 500: ensaios de 2 ciclos com o Groq e com a NVIDIA
 
-**O Groq funciona com o ciclo.** O ensaio de 2 ciclos terminou em 10 minutos, sem erro e sem custo. **Os 30 ciclos não foram iniciados**, e pela projeção **não cabem no plano grátis**, por dois motivos: um pedido que cresce a cada ciclo passaria do limite de 8.000 tokens por minuto por volta do ciclo 6 ou 7, e o limite de 200.000 tokens por dia esticaria a rodada para 9 a 13 dias. A decisão é sua (veja "O que falta decidir").
+**Os 30 ciclos não foram iniciados.** Há dois fornecedores grátis ensaiados, e a escolha é sua:
+
+- **NVIDIA: o ensaio de 2 ciclos terminou em 4 minutos, sem recusa, espera ou erro.** Pelo que foi medido, os 30 ciclos cabem. A incerteza é o crédito do plano grátis, que a NVIDIA não publica. O modelo é o `nvidia/nemotron-3-ultra-550b-a55b`.
+- **Groq: funciona, mas os 30 ciclos não cabem no plano grátis.** Um pedido passaria do limite de 8.000 tokens por minuto por volta do ciclo 6 ou 7, e o limite de 200.000 tokens por dia esticaria a rodada para 9 a 13 dias. Os ensaios do Groq ficam como estudo de viabilidade.
 
 **Nada no robô, no ramo `main` nem na tarefa das 07:00 mudou.** Tudo o que existe aqui está na pasta `experiments/rdagent_ciclo/` do ramo `claude/rdagent-ciclo`.
 
-**NVIDIA: a sondagem não passou.** A NVIDIA retirou o modelo `openai/gpt-oss-120b` do catálogo em 2026-09-03. Nenhum ciclo rodou com ela; falta você escolher outro modelo (veja "NVIDIA").
-
 O plano da pesquisa está em [`PLANO.md`](PLANO.md), publicado antes de qualquer rodada. A troca para o Groq está em [`EMENDA_GROQ.md`](EMENDA_GROQ.md), publicada antes de qualquer ciclo. A tentativa com a NVIDIA está em [`EMENDA_NVIDIA.md`](EMENDA_NVIDIA.md), publicada antes de qualquer pedido a ela.
 
-## Parada 1: o ensaio de 2 ciclos (2026-12-04)
+## Groq: Parada 1, o ensaio de 2 ciclos (2026-12-04)
 
 Comando: `scripts/rodar_ciclo.sh --ciclos 2`, com `groq/openai/gpt-oss-120b` no plano grátis. Os números completos estão em [`resultados/ensaio_2ciclos.json`](resultados/ensaio_2ciclos.json), e cada pedido em [`resultados/ensaio_2ciclos_chamadas.csv`](resultados/ensaio_2ciclos_chamadas.csv).
 
@@ -54,22 +55,57 @@ Depois do primeiro ensaio, a pedido seu, entrou um ajuste de ritmo: o lançador 
 - **Os pedidos por dia não são problema:** de 450 a 720 no total, e o limite é de 1.000 por dia.
 - **Incerteza:** a projeção vem de 3 ciclos e meio, o custo por ciclo variou de 34 mil a mais de 88 mil tokens, e o crescimento por ciclo vem de um único bloco medido.
 
-## NVIDIA: sondagem de 2026-12-04
+## NVIDIA: Parada 1, o ensaio de 2 ciclos (2026-12-04)
 
-A ideia era repetir o ensaio com a chave grátis da NVIDIA, com o mesmo modelo de conversa do Groq e embeddings por sentido.
+Comando: `scripts/rodar_ciclo.sh --ciclos 2 --env experiments/rdagent_ciclo/config/env.nvidia.exemplo`. Os números completos estão em [`resultados/ensaio_2ciclos_nvidia.json`](resultados/ensaio_2ciclos_nvidia.json); cada pedido, em [`ensaio_2ciclos_nvidia_chamadas.csv`](resultados/ensaio_2ciclos_nvidia_chamadas.csv) e [`ensaio_2ciclos_nvidia_embeddings.csv`](resultados/ensaio_2ciclos_nvidia_embeddings.csv).
 
-- **O modelo não existe mais lá.** O pedido mínimo a `openai/gpt-oss-120b` voltou com HTTP 410: a NVIDIA diz que ele chegou ao fim da vida em 2026-09-03.
-- **Os dois modelos de embeddings previstos na emenda também não estão no catálogo** (`nvidia/llama-3.2-nv-embedqa-1b-v2` e `nvidia/nv-embedqa-e5-v5`).
-- **Não sei se a chave já está salva:** a recusa veio antes de a chave ser examinada, e a lista de modelos é pública.
-- **Não chamei nenhum outro modelo e não rodei ciclo nenhum com a NVIDIA.** Trocar de modelo é decisão sua e pede nova emenda antes do primeiro pedido.
-- **O catálogo que a conta enxerga tem 31 modelos**, listados em [`resultados/sondagem_nvidia.json`](resultados/sondagem_nvidia.json). Entre os de conversa estão `nvidia/nemotron-3-ultra-550b-a55b`, `mistralai/mistral-large-4-1t-a52b`, `moonshotai/kimi-k3.1-pro` e `z-ai/glm-5.3-flash`; entre os de embeddings, `nvidia/nemotron-3.5-embed-1b`, `nvidia/llama-3.2-nv-embedqa-1b-v1` e `nvidia/nv-embedqa-mistral-7b-v2`. Não testei nenhum deles e não sei quais são grátis.
-- **O código está pronto e testado sem rede:** fornecedor NVIDIA no lançador, ritmo de 20 pedidos de conversa e 15 de embeddings por minuto, espera no 429, parada limpa em chave recusada ou crédito esgotado, e o servidor local repassando os embeddings em lotes de 8, com cache em disco. A configuração está em `config/env.nvidia.exemplo`; a sondagem, em `scripts/sondar_nvidia.py`.
+### Os modelos e por quê
 
-Com um modelo novo escolhido, o caminho é: nova emenda, trocar os dois nomes em `config/env.nvidia.exemplo`, rodar a sondagem e então o ensaio de 2 ciclos com `--env experiments/rdagent_ciclo/config/env.nvidia.exemplo`.
+- **A primeira sondagem não passou:** a NVIDIA retirou o `openai/gpt-oss-120b` do catálogo em 2026-09-03 (HTTP 410). A comparação direta com os ensaios do Groq se perdeu.
+- **A troca seguiu uma ordem fixada na emenda antes de qualquer pedido**, decidida só por disponibilidade e formato. A ordem veio da sessão principal, dentro do seu pedido de fazer o possível para iniciar os testes.
+- **Conversa: `nvidia/nemotron-3-ultra-550b-a55b`**, o primeiro da ordem. Passou nos quatro testes: respondeu com a chave, devolveu JSON válido no modo JSON, devolveu Python que compila e levou 5,1 segundos no pedido de código. Os outros dois candidatos não foram testados.
+- **Embeddings: `nvidia/nemotron-3.5-embed-1b`**, o primeiro da ordem, com `input_type=passage` e `truncate=END`. A busca passa a ser por sentido, e não por escrita.
+- **Janela do modelo usada pelo RD-Agent:** 262.144 tokens, com 16.384 reservados para a saída. A documentação da NVIDIA fala em até 1 milhão; fiquei com os menores valores que achei documentados.
+
+### O que o ensaio mediu
+
+| Medida | Ciclo 1 | Ciclo 2 | Total |
+|---|---|---|---|
+| Tempo | 3,4 min | 0,6 min | 4 min |
+| Pedidos de conversa | 18 | 2 | 20 |
+| Tokens de entrada | 48.412 | 9.456 | 57.868 |
+| Tokens de saída | 10.948 | 2.395 | 13.343 |
+| Fatores propostos | 5 | 2 | 7 |
+| Fatores que passaram pela poda e foram simulados | 3 | 0 | 3 |
+
+Por etapa, no ciclo 1: hipótese e fatores, 2 pedidos (6.824 tokens); programação, 15 pedidos (47.934 tokens); simulação, nenhum pedido; retorno, 1 pedido (4.602 tokens). No ciclo 2: só hipótese e fatores, 2 pedidos (11.851 tokens).
+
+- **Recusas e esperas: nenhuma.** Nenhum 429, nenhuma espera de ritmo, nenhum erro. A NVIDIA não devolveu cabeçalhos de limite.
+- **Embeddings:** 11 pedidos, um texto por pedido, de 0,2 a 0,3 segundo cada. Nenhum veio do cache e nenhum falhou.
+- **Maior pedido: 5.540 tokens**, o pedido de hipótese do ciclo 2 (eram 2.688 no ciclo 1). Ele cresce com o histórico, mas cabe com folga na janela.
+- **A etapa de simulação não fez pedidos.** Com a janela maior, o RD-Agent não manda o registro da simulação ao modelo para limpar. No Groq eram 3 pedidos de cerca de 7 mil tokens por ciclo.
+- **O ciclo 2 foi curto:** propôs dois fatores que o ciclo 1 já tinha programado e podado. Não houve pedido de programação ao modelo, e os dois foram podados de novo.
+
+**Sinal de que a tubulação funciona, e nada mais.** No ciclo 1, três fatores foram simulados, com IC de -0,0026 e 7,2% ao ano abaixo da SPY, com custos, em 2018-2019. São dados de desenvolvimento: isto não é resultado.
+
+### Os 30 ciclos cabem no plano grátis da NVIDIA?
+
+**Pelo que foi medido, sim; o que não dá para saber antes é o crédito.**
+
+- **Tempo:** de 1 a 3 horas.
+- **Pedidos:** cerca de 540 de conversa e 330 de embeddings, bem abaixo do ritmo de 20 e 15 por minuto.
+- **Tokens:** de 2 a 4 milhões, contando o crescimento do pedido de hipótese, que chegaria a algo como 90 mil tokens no ciclo 30.
+- **Incerteza:** a NVIDIA não publica limite de tokens nem de crédito do plano grátis. Se o crédito acabar no meio, a rodada para na hora, com mensagem clara, e os ciclos feitos ficam gravados. A projeção vem de um ciclo completo e um curto.
 
 ## O que falta decidir
 
-Os 30 ciclos esperam a sua decisão. As saídas possíveis:
+Os 30 ciclos esperam a sua decisão. O caminho mais direto agora é a NVIDIA:
+
+```
+RDCICLO_CHAVE_NO_PROXY=sim experiments/rdagent_ciclo/scripts/rodar_ciclo.sh --ciclos 30 --env experiments/rdagent_ciclo/config/env.nvidia.exemplo
+```
+
+O plano exige um modelo só nos 30 ciclos; com a NVIDIA, seria o `nemotron-3-ultra`. Para o Groq, as saídas possíveis continuam sendo:
 
 1. **Um plano do Groq com limites maiores, por minuto e por dia.** Nada muda no código: troque a chave e rode a sonda de novo.
 2. **Outro provedor**, como a OpenAI do plano original. A configuração está comentada em `config/env.exemplo`.
@@ -241,6 +277,7 @@ O resultado fica em `~/.qlib/qlib_data/us_pit_2019`. O relatório da montagem fi
 | `scripts/sondar_groq.py` | a sonda dos limites do plano |
 | `EMENDA_NVIDIA.md`, `config/env.nvidia.exemplo` | a tentativa com a NVIDIA e a configuração dela |
 | `scripts/sondar_nvidia.py`, `resultados/sondagem_nvidia.json` | a sondagem da NVIDIA e o que ela achou |
+| `resultados/ensaio_2ciclos_nvidia.json` e os dois CSV | a Parada 1 da NVIDIA |
 | `scripts/ritmo.py` | o limitador de tokens e de pedidos por minuto |
 | `resultados/ensaio_2ciclos.json`, `ensaio_2ciclos_chamadas.csv`, `ensaio_2ciclos_com_ritmo_chamadas.csv` | a Parada 1 |
 | `scripts/test_*.py`, `falso.py` | os testes |

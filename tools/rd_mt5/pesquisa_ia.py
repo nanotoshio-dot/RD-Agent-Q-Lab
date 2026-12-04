@@ -1,0 +1,600 @@
+"""The bot's AI research: once a week the bot calls the AI by itself, and the judge decides what is used.
+
+    python -I pesquisa_ia.py              judge what is waiting, research, judge the new candidate
+    python -I pesquisa_ia.py --so-juiz    only the judge
+    python -I pesquisa_ia.py --simular    say what would run, without calling any provider
+
+1. The judge looks at the candidates waiting: rule B once six months of new data exist, rule A for one that was
+   frozen but not judged (juiz.py has the rules).
+2. With 3 candidates already in observation, there is no research this week (it would only wait in line).
+3. The provider: Groq first when its key is saved (chaves.py), otherwise NVIDIA. If Groq stops in the middle
+   (limit of the plan, credit, refused key, any failure), the loops left go to NVIDIA when its key is saved.
+4. The AI sees the data up to one year before the last day (corte.py), and RD-Agent runs its factor loop there,
+   with the research tools of experiments/rdagent_ciclo (pacing, waits on HTTP 429, clean stops, embeddings).
+5. The factors the loop accepted are frozen as a candidate and judged on the year the AI did not see.
+6. resumo.txt says what happened, in plain words. Without any key, nothing is called and nothing changes.
+Nothing here touches MetaTrader or the data in use: the ranking only changes through ia/aprovados.json.
+"""
+
+from __future__ import annotations
+
+import argparse
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+from datetime import date, datetime, timedelta
+from pathlib import Path
+
+PROJECT = Path(os.environ.get("RD_PROJETO") or Path(__file__).resolve().parents[2])
+HERE = Path(__file__).resolve().parent
+RESEARCH = PROJECT / "experiments/rdagent_ciclo/scripts"
+for _path in (RESEARCH, PROJECT, HERE):
+    sys.path.insert(0, str(_path))
+
+import chaves  # noqa: E402
+import fatores_ia as fia  # noqa: E402
+import juiz  # noqa: E402
+
+STATE = Path(os.environ.get("RD_ESTADO", Path.home() / ".rdagent/rd_mt5"))
+AI = STATE / "ia"
+DATA = Path(os.environ.get("RD_DADOS", Path.home() / ".qlib/qlib_data"))
+ACTIVE = DATA / "us_data_2026"
+LOOPS = int(os.environ.get("RD_IA_CICLOS", "30"))
+MAX_SECONDS = int(os.environ.get("RD_IA_TEMPO_MAXIMO_S", str(12 * 3600)))
+MAX_USD = float(os.environ.get("RD_IA_TETO_USD", "5"))
+MIN_PART_SECONDS = 1800  # with less time left, the next provider is not started
+KEEP_RUN_LOGS = 4
+JUDGE_ATTEMPTS = 3
+# Stops after which the loops left go to the next provider; time, cost and a hand stop end the research.
+NO_FALLBACK = ("tempo", "custo", "interrompida")
+
+
+def log(message: str) -> None:
+    print(f"{datetime.now():%Y-%m-%d %H:%M:%S} {message}", flush=True)
+
+
+# ---------- providers ----------
+
+
+def provider_values(
+    name: str, key: str, periods: dict, chat: str, embedding: str | None, refused: tuple[str, ...] = ()
+) -> dict:
+    """What the research tools of experiments/rdagent_ciclo read (the same names as their config files).
+
+    refused: the embedding parameters (input_type, truncate) the NVIDIA model did not accept in today's test;
+    they are left out of the requests, as EMENDA_NVIDIA.md says.
+    """
+    import embeddings_locais as emb  # noqa: PLC0415
+
+    values = {
+        "BACKEND": "backend_groq.BackendDoCiclo",
+        "RDCICLO_MERCADO": "us-sp500",
+        "RDCICLO_TREINO_INICIO": periods["treino"][0].isoformat(),
+        "RDCICLO_TREINO_FIM": periods["treino"][1].isoformat(),
+        "RDCICLO_VALIDACAO_INICIO": periods["validacao"][0].isoformat(),
+        "RDCICLO_VALIDACAO_FIM": periods["validacao"][1].isoformat(),
+        "RDCICLO_TESTE_INICIO": periods["teste"][0].isoformat(),
+        "RDCICLO_TESTE_FIM": periods["teste"][1].isoformat(),
+        "QLIB_QUANT_ACTION_SELECTION": "factor",
+        "RDCICLO_AMBIENTE": "local",
+        "MAX_RETRY": "10",
+        "RETRY_WAIT_SECONDS": "20",
+        "FACTOR_CoSTEER_FILE_BASED_EXECUTION_TIMEOUT": "3600",
+        "RDCICLO_ESPERAS_429": "40",
+        "RDCICLO_ESPERA_MAXIMA_S": "90000",
+        "CHAT_STREAM": "False",
+        "RDCICLO_TETO_TOKENS_MINUTO": "0",
+    }
+    if name == "groq":
+        values.update(
+            {
+                "CHAT_MODEL": f"groq/{chat}",
+                "EMBEDDING_MODEL": emb.MODELO,  # Groq has no embeddings: the launcher's local server
+                "GROQ_API_KEY": key,
+                "RDCICLO_ESPERA_MAXIMA_DIARIA_S": "1800",  # a long wait for the daily limit ends Groq's part
+                "RDCICLO_ESPERAR_LIMITE_DIARIO": "nao",
+            }
+        )
+    else:
+        window, output = ("262144", "16384") if "nemotron" in chat else ("131072", "8192")
+        values.update(
+            {
+                "CHAT_MODEL": f"nvidia_nim/{chat}",
+                "RDCICLO_JANELA_TOKENS": window,
+                "RDCICLO_SAIDA_TOKENS": output,
+                "NVIDIA_NIM_API_BASE": chaves.NVIDIA_BASE,
+                "EMBEDDING_MODEL": f"litellm_proxy/rdciclo-nvidia/{embedding}" if embedding else emb.MODELO,
+                "NVIDIA_NIM_API_KEY": key,
+                "RDCICLO_MODO_JSON": "sim",
+                "RDCICLO_TETO_PEDIDOS_MINUTO": "20",
+                "RDCICLO_TETO_EMBEDDINGS_MINUTO": "15",
+            }
+        )
+        for parameter in refused:
+            values[f"RDCICLO_EMB_{parameter.upper()}"] = "nenhum"
+    return values
+
+
+def choose_models(name: str, key: str) -> tuple[str | None, str | None, tuple[str, ...], str]:
+    """(chat model, embedding model, refused embedding parameters, sentence).
+
+    No chat model means the provider cannot be used now. No embedding model means the local embeddings.
+    """
+    ok, sentence = chaves.check(name, key)
+    if not ok:
+        return None, None, (), sentence
+    if name == "groq":
+        return chaves.GROQ_CHAT, None, (), sentence
+    import sondar_nvidia as sn  # noqa: PLC0415
+
+    base = chaves.NVIDIA_BASE
+    chat, _ = sn.primeiro_que_passa(sn.CONVERSA, lambda model: sn.testar_conversa(base, key, model))
+    if chat is None:
+        return None, None, (), "nenhum modelo de conversa da NVIDIA passou nos testes de hoje"
+    embedding, records = sn.primeiro_que_passa(sn.CANDIDATOS, lambda model: sn.testar_embeddings(base, key, model))
+    refused = tuple(records[-1].get("parametros_recusados", ())) if embedding else ()
+    note = f"; sem {', '.join(refused)}" if refused else ""
+    return chat, embedding, refused, f"{sentence}; conversa {chat}, embeddings {embedding or 'locais'}{note}"
+
+
+def next_step(result: dict, requested: int, done: int) -> str:
+    """After one provider's part: 'fim' when the research is over, 'proximo' to give the rest to the next."""
+    if done >= requested or result.get("tipo") in NO_FALLBACK:
+        return "fim"
+    return "proximo"
+
+
+class _Quiet:
+    def write(self, _text: str) -> None:
+        return None
+
+
+def run_part(
+    name: str, values: dict, loops: int, provider: Path, root: Path, folder: Path, seconds: float = MAX_SECONDS
+) -> dict:
+    """One provider's part of the research: RD-Agent's factor loop for up to `loops` loops and `seconds`."""
+    import ciclo  # noqa: PLC0415
+    import embeddings_locais as emb  # noqa: PLC0415
+
+    folder.mkdir(parents=True, exist_ok=True)
+    arguments = ciclo.argumentos_do_lancador(values, loops, provider, root)
+    if (provider / "features/spy").is_dir():  # SPY with dividends as the benchmark, as in the research
+        command = [sys.executable, str(RESEARCH / "lancador_spy.py"), *arguments]
+    else:
+        command = [sys.executable, "-m", "rdagent.app.market_launcher", *arguments]
+    stop = {"process": None}
+
+    def stop_for_key(code: int) -> None:
+        (folder / ciclo.ARQUIVO_AUTORIZACAO).write_text(f'{{"http": {int(code)}, "onde": "embeddings"}}\n')
+        if stop["process"] is not None:
+            try:
+                os.killpg(stop["process"].pid, 15)
+            except (ProcessLookupError, PermissionError):
+                pass
+
+    forwarder = ciclo.encaminhador_da_nvidia(values, root, folder, stop_for_key)
+    server = base = None
+    started = time.time()
+    if ciclo.usa_embeddings_locais(values) or forwarder is not None:
+        server, base = emb.iniciar(encaminhador=forwarder)
+        ok, sentence = (
+            emb.conferir(base)
+            if forwarder is None
+            else emb.conferir(base, limite_s=180, dim=None, nome=forwarder.modelo)
+        )
+        if not ok:
+            emb.parar(server)
+            return {"fornecedor": name, "tipo": "embeddings", "motivo": sentence, "ciclos": 0, "log": None}
+    record = folder / "saida.log"
+    try:
+        # the loop gets only the key read by chaves.py: no key that is in this computer's environment
+        env = ciclo.acrescimos_da_rodada(ciclo.ambiente_do_filho(values, chaves.without_keys(os.environ)), folder, base)
+        process = subprocess.Popen(
+            command,
+            cwd=folder,
+            env=env,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            errors="replace",
+            start_new_session=True,
+        )
+        stop["process"] = process
+        code, cost, reason = ciclo.acompanhar(process, record, MAX_USD, int(seconds), eco=_Quiet())
+    finally:
+        if server is not None:
+            emb.parar(server)
+    log_dir = _log_dir(record)
+    kind = _stop_kind(folder, code, reason)
+    return {
+        "fornecedor": name,
+        "modelo": values["CHAT_MODEL"],
+        "codigo": code,
+        "tipo": kind,
+        "motivo": reason or ("" if code == 0 else f"o RD-Agent terminou com código {code}"),
+        "custo_usd": round(cost, 2) if cost == cost else None,  # noqa: PLR0124
+        "minutos": round((time.time() - started) / 60),
+        "ciclos": finished_loops(log_dir),
+        "log": str(log_dir) if log_dir else None,
+        "pasta": str(folder),
+    }
+
+
+def _log_dir(record: Path) -> Path | None:
+    if not record.is_file():
+        return None
+    found = re.findall(r"^Log: (.+)$", record.read_text(errors="replace"), flags=re.M)
+    return Path(found[-1].strip()) if found else None
+
+
+def _stop_kind(folder: Path, code: int, reason: str | None) -> str:
+    if (folder / "parada_413.json").is_file():
+        return "413"
+    if (folder / "parada_autorizacao.json").is_file():
+        return "chave"
+    if (folder / "parada_diaria.json").is_file():
+        return "limite_diario"
+    if reason and "tempo máximo" in reason:
+        return "tempo"
+    if reason and "custo" in reason:
+        return "custo"
+    if reason and "interrompida" in reason:
+        return "interrompida"
+    return "ok" if code == 0 and not reason else "falha"
+
+
+def finished_loops(log_dir: Path | None) -> int:
+    if not log_dir or not Path(log_dir).is_dir():
+        return 0
+    from rdagent.app.market_report import read_run  # noqa: PLC0415
+
+    loops, _ = read_run(Path(log_dir))
+    return sum(1 for loop in loops if loop.decision is not None)
+
+
+def accepted_factors(log_dirs: list[Path]) -> list[dict]:
+    """The factors of the loops accepted as the new best, newest first, without repeated code."""
+    from rdagent.app.market_report import read_run  # noqa: PLC0415
+
+    found, seen = [], set()
+    for log_dir in reversed(log_dirs):
+        loops, _ = read_run(Path(log_dir))
+        for loop in reversed(loops):
+            if not loop.decision:
+                continue
+            for name, source in loop.code.items():
+                digest = fia.sha256(source)
+                if digest not in seen:
+                    seen.add(digest)
+                    found.append({"nome": name, "codigo": source, "ciclo": loop.loop, "hipotese": loop.hypothesis})
+    return found
+
+
+# ---------- candidates ----------
+
+
+def freeze(factors: list[dict], meta: dict) -> dict:
+    """Save a candidate: the code of its factors and what produced them."""
+    number = len(fia.candidates(AI)) + 1
+    identity = f"{date.today().isoformat()}_{number:03d}"
+    folder = AI / "candidatos" / identity
+    folder.mkdir(parents=True, exist_ok=True)
+    kept = factors[: juiz.MAX_FACTORS_PER_CANDIDATE]
+    entries = []
+    for factor in kept:
+        column = f"IA{number}_" + re.sub(r"[^A-Za-z0-9_]", "_", factor["nome"])[:32]
+        while any(entry["coluna"] == column for entry in entries):
+            column += "_"
+        (folder / f"{column}.py").write_text(factor["codigo"])
+        entries.append(
+            {
+                "nome": factor["nome"],
+                "coluna": column,
+                "arquivo": f"{column}.py",
+                "sha256": fia.sha256(factor["codigo"]),
+                "ciclo": factor["ciclo"],
+                "hipotese": factor["hipotese"][:400],
+            }
+        )
+    candidate = {
+        "id": identity,
+        "criado": datetime.now().isoformat(timespec="seconds"),
+        "status": "congelado",
+        "fatores": entries,
+        "fatores_deixados_de_fora": len(factors) - len(kept),
+        "tentativas_do_juiz": 0,
+        **meta,
+    }
+    fia.save_candidate(AI, candidate)
+    fia.history(AI, "congelado", identity, f"{len(entries)} fator(es): {', '.join(e['nome'] for e in entries)}")
+    return candidate
+
+
+class Judge:
+    """Everything the two rules need: Qlib on the data in use and the model in use (with the promoted factors)."""
+
+    qlib_ready = False
+
+    def __init__(self):
+        import modelo  # noqa: PLC0415
+        import qlib  # noqa: PLC0415
+
+        from rdagent.utils.qlib import ALPHA20  # noqa: PLC0415
+
+        if not Judge.qlib_ready:
+            qlib.init(provider_uri=str(ACTIVE), region="us", kernels=1)
+            Judge.qlib_ready = True
+        self.features = {**ALPHA20, **modelo.EXTRA}
+        self.days = juiz.trading_days(ACTIVE)
+        self.work = AI / "work"
+        self.base_frame = None
+        promoted = fia.approved(AI)
+        self.base_sources = {}
+        for candidate in promoted:
+            self.base_sources.update(fia.factor_sources(AI, candidate))
+        if self.base_sources:
+            self.base_frame = fia.compute(self.base_sources, ACTIVE, self.work / "dados")
+
+    def _parquets(self, frame):
+        import pandas as pd  # noqa: PLC0415
+
+        self.work.mkdir(parents=True, exist_ok=True)
+        base = new = None
+        if self.base_frame is not None:
+            base = self.work / "base.parquet"
+            self.base_frame.to_parquet(base, engine="pyarrow")
+        combined = frame if self.base_frame is None else pd.concat([self.base_frame, frame], axis=1)
+        new = self.work / "candidato.parquet"
+        combined.to_parquet(new, engine="pyarrow")
+        return base, new
+
+    def rule_a(self, candidate: dict) -> dict:
+        cut = date.fromisoformat(candidate["dados_da_ia_ate"])
+        sources = fia.factor_sources(AI, candidate)
+        if len(self.base_sources) + len(sources) > juiz.MAX_AI_FACTORS:
+            return {"passou": False, "motivo": f"o robô já usa {len(self.base_sources)} fatores da IA (limite)"}
+        frame = fia.compute(sources, ACTIVE, self.work / "dados")
+        # the same data, stopped at the cut: a factor that reads later days gives other values before the cut
+        cut_data = fia.truncate_daily_pv(self.work / "dados" / fia.INPUT, cut, self.work / "dados_cortados")
+        for column, source in sources.items():
+            values = fia.run_factor(source, cut_data, self.work)
+            same, share = juiz.same_before_cut(frame[("feature", column)], values, cut)
+            if not same:
+                return {"passou": False, "motivo": f"{column} lê dias depois do corte ({share:.1%} dos valores iguais)"}
+        base, new = self._parquets(frame)
+        window = juiz.holdout_window(self.days, cut)
+        return juiz.judge(PROJECT, ACTIVE, self.features, base, new, cut - timedelta(days=juiz.GAP_DAYS), window)
+
+    def rule_b(self, candidate: dict) -> dict | None:
+        frozen = date.fromisoformat(candidate["congelado_em_dados_ate"])
+        window = juiz.observation_window(self.days, frozen)
+        if window is None:
+            return None
+        sources = fia.factor_sources(AI, candidate)
+        frame = fia.compute(sources, ACTIVE, self.work / "dados")
+        base, new = self._parquets(frame)
+        return juiz.judge(PROJECT, ACTIVE, self.features, base, new, frozen - timedelta(days=juiz.GAP_DAYS), window)
+
+
+def judge_waiting(only: dict | None = None) -> list[str]:
+    """Rule A for frozen candidates, rule B for those in observation; return one sentence per verdict."""
+    waiting = [c for c in fia.candidates(AI) if c["status"] in ("congelado", "em_observacao")]
+    if only is not None:
+        waiting = [c for c in waiting if c["id"] == only["id"]]
+    if not waiting:
+        return []
+    days = juiz.trading_days(ACTIVE)
+    due = [
+        c
+        for c in waiting
+        if c["status"] == "congelado" or juiz.observation_window(days, date.fromisoformat(c["congelado_em_dados_ate"]))
+    ]
+    if not due:
+        return []
+    sentences = []
+    judge = Judge()
+    for candidate in due:
+        rule = "A" if candidate["status"] == "congelado" else "B"
+        try:
+            result = judge.rule_a(candidate) if rule == "A" else judge.rule_b(candidate)
+        except Exception as error:  # noqa: BLE001 - one failed verdict must not stop the others
+            candidate["tentativas_do_juiz"] = candidate.get("tentativas_do_juiz", 0) + 1
+            reason = f"{type(error).__name__}: {error}"[:400]
+            if candidate["tentativas_do_juiz"] >= JUDGE_ATTEMPTS:
+                candidate["status"], candidate["motivo"] = (
+                    "reprovado",
+                    f"o juiz falhou {JUDGE_ATTEMPTS} vezes: {reason}",
+                )
+                after = "reprovado"
+            else:
+                after = "tenta de novo na próxima"
+            fia.save_candidate(AI, candidate)
+            fia.history(AI, f"juiz_falhou_{rule}", candidate["id"], reason)
+            sentences.append(f"{candidate['id']}: o juiz falhou na regra {rule} ({reason}); {after}")
+            continue
+        if result is None:
+            continue
+        candidate[f"regra_{rule}"] = result
+        if not result["passou"]:
+            candidate["status"] = "reprovado"
+            candidate["motivo"] = result.get("motivo") or _failed_rules(result)
+        elif rule == "A":
+            candidate["status"] = "em_observacao"
+        else:
+            candidate["status"] = "aprovado"
+            fia.approve(AI, candidate["id"])
+        fia.save_candidate(AI, candidate)
+        fia.history(AI, f"regra_{rule}", candidate["id"], f"{candidate['status']}: {_figures(result)}")
+        sentences.append(f"{candidate['id']}: regra {rule} -> {candidate['status']} ({_figures(result)})")
+    return sentences
+
+
+def _failed_rules(result: dict) -> str:
+    names = [name for name, ok in result.get("regras", {}).items() if not ok]
+    return "não passou em " + ", ".join(names) if names else "não passou"
+
+
+def _figures(result: dict) -> str:
+    if "numeros" not in result:
+        return result.get("motivo", "")
+    n = result["numeros"]
+    return (
+        f"IC {n['ic_em_uso']} -> {n['ic_com_candidato']}, t {n['t_da_diferenca']} em {n['blocos']} blocos, "
+        f"top20 {n['top20_em_uso']} -> {n['top20_com_candidato']}"
+    )
+
+
+# ---------- housekeeping and summary ----------
+
+
+def tidy(root: Path) -> None:
+    """Free the disk: the loop's experiment folders and caches, old run logs and the cut data."""
+    market = root / "mercados" / "us-sp500"
+    for name in ("workspace", "cache"):
+        shutil.rmtree(market / name, ignore_errors=True)
+    logs = sorted((market / "log").glob("20*")) if (market / "log").is_dir() else []
+    for old in logs[:-KEEP_RUN_LOGS]:
+        shutil.rmtree(old, ignore_errors=True)
+    runs = sorted((root / "rodadas").glob("20*")) if (root / "rodadas").is_dir() else []
+    for old in runs[: -2 * KEEP_RUN_LOGS]:
+        shutil.rmtree(old, ignore_errors=True)
+    shutil.rmtree(AI / "dados", ignore_errors=True)  # cut again each week, at a new day
+
+
+def write_summary(lines: list[str]) -> None:
+    promoted = fia.approved(AI)
+    observing = [c for c in fia.candidates(AI) if c["status"] == "em_observacao"]
+    text = [f"Pesquisa da IA, {datetime.now():%Y-%m-%d %H:%M}", *lines, ""]
+    if promoted:
+        names = [f["coluna"] for c in promoted for f in c["fatores"]]
+        text.append(f"O ranking das 07:00 usa {len(names)} fator(es) da IA: {', '.join(names)}.")
+    else:
+        text.append("O ranking das 07:00 não usa nenhum fator da IA (nenhum foi aprovado ainda).")
+    for candidate in observing:
+        text.append(f"Em observação: {candidate['id']}, congelado com dados até {candidate['congelado_em_dados_ate']}.")
+    AI.mkdir(parents=True, exist_ok=True)
+    (AI / "resumo.txt").write_text("\n".join(text) + "\n")
+    print("\n".join(text), flush=True)
+
+
+def research(loops: int, choice: str) -> list[str]:
+    """Run the AI's factor loop with the providers in order and freeze what it accepted."""
+    import corte  # noqa: PLC0415
+
+    names = chaves.available() if choice == "auto" else [n for n in (choice,) if chaves.read(n)]
+    if not names:
+        return [f"Sem chave de IA gravada ({chaves.folder()}): nada foi pesquisado. Veja PESQUISA_IA.md."]
+    days = juiz.trading_days(ACTIVE)
+    cut = juiz.cut_day(days)
+    periods = juiz.research_periods(days, cut)
+    provider = AI / "dados" / f"ate_{cut.isoformat()}"
+    if not corte.is_current(provider, ACTIVE, cut):
+        log(f"cortando os dados em {cut} para a IA")
+        log(str(corte.cut_provider(ACTIVE, provider, cut)))
+    root = AI / "pesquisa"
+    lines, parts, done = [], [], 0
+    stamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+    started = time.time()
+    for name in names:
+        left = MAX_SECONDS - (time.time() - started)  # one time limit for the week, whatever the providers
+        if left < MIN_PART_SECONDS:
+            lines.append(f"{chaves.NAMES[name]} não foi usado: o tempo máximo da pesquisa acabou.")
+            break
+        key = chaves.read(name)
+        chat, embedding, refused, sentence = choose_models(name, key)
+        log(f"{chaves.NAMES[name]}: {sentence}")
+        if chat is None:
+            lines.append(f"{chaves.NAMES[name]} não foi usado: {sentence}.")
+            continue
+        values = provider_values(name, key, periods, chat, embedding, refused)
+        folder = root / "rodadas" / f"{stamp}_{name}"
+        log(f"{chaves.NAMES[name]}: {loops - done} ciclo(s) com {chat}; registro em {folder}")
+        part = run_part(name, values, loops - done, provider, root, folder, MAX_SECONDS - (time.time() - started))
+        parts.append(part)
+        done += part["ciclos"]
+        lines.append(
+            f"{chaves.NAMES[name]} ({chat}): {part['ciclos']} ciclo(s) em {part['minutos']} min"
+            + (f"; parou: {part['motivo']}" if part["motivo"] else "")
+        )
+        if next_step(part, loops, done) == "fim":
+            break
+    logs = [Path(p["log"]) for p in parts if p.get("log")]
+    factors = accepted_factors(logs) if logs else []
+    fia.history(AI, "pesquisa", "", f"{done} ciclo(s); {len(factors)} fator(es) aceito(s); " + " | ".join(lines))
+    tidy(root)
+    if not factors:
+        lines.append("Nenhum fator foi aceito pelo ciclo: nada para o juiz.")
+        return lines
+    candidate = freeze(
+        factors,
+        {
+            "fornecedores": [p["fornecedor"] for p in parts],
+            "modelos": [p["modelo"] for p in parts if p.get("modelo")],
+            "ciclos_pedidos": loops,
+            "ciclos_feitos": done,
+            "dados_da_ia_ate": cut.isoformat(),
+            "congelado_em_dados_ate": days[-1].isoformat(),
+            "periodos_da_pesquisa": {k: [v[0].isoformat(), v[1].isoformat()] for k, v in periods.items()},
+        },
+    )
+    lines.append(f"Candidato {candidate['id']}: {len(candidate['fatores'])} fator(es) congelado(s).")
+    lines += judge_waiting(only=candidate)
+    return lines
+
+
+def simulate(loops: int) -> int:
+    days = juiz.trading_days(ACTIVE)
+    cut = juiz.cut_day(days)
+    periods = juiz.research_periods(days, cut)
+    print("SIMULAÇÃO: nenhum fornecedor foi chamado.")
+    print(
+        f"Chaves gravadas: {', '.join(chaves.NAMES[n] for n in chaves.available()) or 'nenhuma'} (ordem: Groq, NVIDIA)"
+    )
+    print(f"Dados em uso: {ACTIVE} ({days[0]} a {days[-1]})")
+    print(
+        f"A IA veria até {cut}; o juiz testaria de {juiz.holdout_window(days, cut)[0]} a {juiz.holdout_window(days, cut)[1]}"
+    )
+    print("Períodos da pesquisa: " + ", ".join(f"{k} {v[0]} a {v[1]}" for k, v in periods.items()))
+    print(f"Ciclos: {loops}; tempo máximo {MAX_SECONDS // 3600} h; teto de custo US$ {MAX_USD:.2f}")
+    for candidate in fia.candidates(AI):
+        print(f"Candidato {candidate['id']}: {candidate['status']}")
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Pesquisa semanal da IA do bot.")
+    parser.add_argument("--ciclos", type=int, default=LOOPS)
+    parser.add_argument("--fornecedor", choices=("auto", "groq", "nvidia"), default="auto")
+    parser.add_argument("--so-juiz", action="store_true")
+    parser.add_argument("--simular", action="store_true")
+    args = parser.parse_args(argv)
+    if not (ACTIVE / "calendars/day.txt").is_file():
+        log(f"dados em uso não encontrados em {ACTIVE}")
+        return 1
+    (AI / "work").mkdir(parents=True, exist_ok=True)
+    # marks every process of the research: the 07:00 update does not wait for them (auto_atualizar.sh)
+    os.environ["RD_PESQUISA_IA"] = "1"
+    os.environ["MLFLOW_ALLOW_FILE_STORE"] = "true"
+    os.environ["WORKSPACE_PATH"] = str(AI / "work" / "rd_ws")
+    os.chdir(AI / "work")  # Qlib's recorder writes ./mlruns
+    if args.simular:
+        return simulate(args.ciclos)
+    lines = judge_waiting()
+    if not args.so_juiz:
+        observing = sum(c["status"] == "em_observacao" for c in fia.candidates(AI))
+        paused = (AI / "PAUSAR").exists()
+        if paused:
+            lines.append("Pesquisa pausada (arquivo PAUSAR): só o juiz rodou.")
+        elif observing >= juiz.MAX_IN_OBSERVATION:
+            lines.append(f"Já há {observing} candidatos em observação: sem pesquisa nesta semana.")
+        else:
+            lines += research(args.ciclos, args.fornecedor)
+    write_summary(lines or ["Nada a fazer hoje."])
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

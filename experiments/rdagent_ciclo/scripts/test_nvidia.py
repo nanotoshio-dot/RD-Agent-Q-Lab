@@ -18,7 +18,7 @@ from test_ciclo import rodar
 from test_groq import Relogio, SEM_PROXY, backend, linhas, postar  # noqa: F401 - `backend` é uma fixture
 
 ENV_NVIDIA = AQUI.parent / "config" / "env.nvidia.exemplo"
-MODELO = "nvidia/llama-3.2-nv-embedqa-1b-v2"
+MODELO = "nvidia/nemotron-3.5-embed-1b"
 
 
 class NvidiaDeMentira:
@@ -115,7 +115,7 @@ def test_servidor_local_repassa_e_responde_no_mesmo_formato(tmp_path):
 def test_configuracao_da_nvidia_bate_com_o_plano_e_pede_a_chave_certa(tmp_path):
     base = amb.ler_arquivo_env(ENV_NVIDIA)
     assert amb.variaveis_que_faltam(base) == [] and ciclo.fora_do_plano(base) == []
-    assert base["CHAT_MODEL"] == "nvidia_nim/openai/gpt-oss-120b" and base["EMBEDDING_MODEL"] == emb.PREFIXO_NVIDIA + MODELO
+    assert base["CHAT_MODEL"] == "nvidia_nim/nvidia/nemotron-3-ultra-550b-a55b" and base["EMBEDDING_MODEL"] == emb.PREFIXO_NVIDIA + MODELO
     assert amb.variaveis_da_chave(base) == ["NVIDIA_NIM_API_KEY"] and amb.parece_de_mentira(base["NVIDIA_NIM_API_KEY"])
     assert amb.estado_da_chave(base)[0] is False                                         # sem chave: recusa
     assert amb.estado_da_chave(dict(base, GROQ_API_KEY="gsk_abcdefghij0123456789", OPENAI_API_KEY="sk-proj-abcdefghij0123"))[0] is False
@@ -125,10 +125,11 @@ def test_configuracao_da_nvidia_bate_com_o_plano_e_pede_a_chave_certa(tmp_path):
     assert int(base["RDCICLO_TETO_PEDIDOS_MINUTO"]) + int(base["RDCICLO_TETO_EMBEDDINGS_MINUTO"]) < 40
     env = ciclo.acrescimos_da_rodada(ciclo.ambiente_do_filho(dict(base, NVIDIA_NIM_API_KEY="de-mentira"), base={}), tmp_path, "http://127.0.0.1:1/v1")
     assert env["NVIDIA_NIM_API_BASE"] == "https://integrate.api.nvidia.com/v1" and env["NVIDIA_NIM_API_KEY"] == "de-mentira"
+    assert (env["RDCICLO_JANELA_TOKENS"], env["RDCICLO_SAIDA_TOKENS"]) == ("262144", "16384")
     assert env["RDCICLO_TETO_PEDIDOS_MINUTO"] == "20" and env["RDCICLO_MODO_JSON"] == "sim" and env["LITELLM_PROXY_API_BASE"].startswith("http://127.0.0.1")
     e = ciclo.encaminhador_da_nvidia(base, tmp_path / "raiz", tmp_path)
     assert (e.modelo, e.input_type, e.truncate, e.lote, e.limitador.teto) == (MODELO, "passage", "END", 8, 15)
-    assert e.cache == tmp_path / "raiz" / "cache_embeddings" / "nvidia__llama-3.2-nv-embedqa-1b-v2.sqlite"
+    assert e.cache == tmp_path / "raiz" / "cache_embeddings" / "nvidia__nemotron-3.5-embed-1b.sqlite"
     assert ciclo.encaminhador_da_nvidia(amb.ler_arquivo_env(amb.ENV_EXEMPLO), tmp_path, tmp_path) is None
     pedidos = []
 
@@ -138,7 +139,7 @@ def test_configuracao_da_nvidia_bate_com_o_plano_e_pede_a_chave_certa(tmp_path):
 
     def abrir(pedido, timeout):
         pedidos.append(pedido.full_url)
-        return Resposta(json.dumps({"data": [{"id": "openai/gpt-oss-120b"}, {"id": MODELO}]}).encode())
+        return Resposta(json.dumps({"data": [{"id": "nvidia/nemotron-3-ultra-550b-a55b"}, {"id": MODELO}]}).encode())
     assert amb.lista_de_modelos_responde(dict(base, NVIDIA_NIM_API_KEY="k"), abrir)[0] is True
     assert pedidos == ["https://integrate.api.nvidia.com/v1/models"]
 
@@ -151,7 +152,7 @@ def test_simulacao_com_a_nvidia(tmp_path):
     env.write_text(texto.replace("RDCICLO_RAIZ=~/.rdagent/rdagent_ciclo", f"RDCICLO_RAIZ={tmp_path / 'raiz'}"))
     codigo, saida = rodar("--ciclos", 2, "--env", env, "--simular")
     assert codigo == 0, saida
-    for trecho in ("Provedor do modelo: NVIDIA", "Modelo: nvidia_nim/openai/gpt-oss-120b", "repassa à NVIDIA", "falta a chave"):
+    for trecho in ("Provedor do modelo: NVIDIA", "Modelo: nvidia_nim/nvidia/nemotron-3-ultra-550b-a55b", "repassa à NVIDIA", "falta a chave"):
         assert trecho in saida, (trecho, saida)
     codigo, saida = rodar("--ciclos", 2, "--env", env)                                    # de verdade, sem chave: recusa
     assert codigo == ciclo.SAIDA_CHAVE and "NVIDIA_NIM_API_KEY" in saida and not (tmp_path / "raiz").exists()
@@ -196,6 +197,9 @@ def test_ritmo_de_pedidos_de_conversa_e_ficha_do_modelo(backend, monkeypatch):
     import litellm
     modelo = "nvidia_nim/openai/gpt-oss-120b"
     assert backend.copiar_ficha_para_a_nvidia("groq/openai/gpt-oss-120b") is None
+    conservadora = backend.copiar_ficha_para_a_nvidia("nvidia_nim/nvidia/outro", janela=32768, saida=8192)
+    assert backend._lite.input_token_limit(litellm.get_model_info("nvidia_nim/nvidia/outro"), fallback=1) == 32768 - 8192
+    assert conservadora["supports_response_schema"] is True
     ficha = backend.copiar_ficha_para_a_nvidia(modelo, modo_json=True)
     assert (ficha["max_input_tokens"], ficha["max_output_tokens"]) == (131072, 65536) and ficha["input_cost_per_token"] == 0
     assert litellm.supports_response_schema(model=modelo) is True == litellm.supports_response_schema(model="groq/openai/gpt-oss-120b")
@@ -212,8 +216,14 @@ def test_leitura_da_sondagem():
     assert sonda.classificar(402)[1] == sonda.SEM_CREDITO == sonda.classificar(403, "Forbidden")[1]
     assert sonda.classificar(410, "end of life")[1] == sonda.SEM_MODELO == sonda.classificar(404)[1]
     assert sonda.classificar(429)[1] == sonda.LIMITE and sonda.classificar(500)[0] is False
-    a, b = sonda.CANDIDATOS
-    assert sonda.escolher_embeddings({a: True, b: True}) == a and sonda.escolher_embeddings({a: False, b: True}) == b
-    assert sonda.escolher_embeddings({a: False, b: False}) is None
+    # a regra da emenda: testa na ordem e para no primeiro que passa
+    assert sonda.CONVERSA[0] == "nvidia/nemotron-3-ultra-550b-a55b" and sonda.CANDIDATOS[0] == "nvidia/nemotron-3.5-embed-1b"
+    testados = []
+    escolhido, registros = sonda.primeiro_que_passa(("a", "b", "c"), lambda m: testados.append(m) or {"modelo": m, "passou": m == "b"})
+    assert escolhido == "b" and testados == ["a", "b"] and len(registros) == 2            # "c" nem é chamado
+    assert sonda.primeiro_que_passa(("a",), lambda m: {"passou": False})[0] is None
+    assert sonda.json_valido(' {"name": "x"} ') and not sonda.json_valido('Thinking... {"name": "x"}') and not sonda.json_valido("")
+    assert sonda.python_que_compila("Here:\n```python\ndef f(df):\n    return df\n```\nDone.")
+    assert not sonda.python_que_compila("```python\ndef f(df:\n    return\n```") and not sonda.python_que_compila("no code here")
     assert sonda.so_limites({"X-RateLimit-Limit": "40", "Retry-After": "3", "Set-Cookie": "segredo", "NVCF-ReqId": "id"}) == \
         {"x-ratelimit-limit": "40", "retry-after": "3"}

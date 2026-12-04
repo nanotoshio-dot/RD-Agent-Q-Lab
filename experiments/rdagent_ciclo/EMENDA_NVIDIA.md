@@ -101,3 +101,13 @@ Fica o primeiro que devolver vetores para 2 textos com `input_type=passage` e `t
 ### O que não muda
 
 Ritmo, paradas e todo o resto desta emenda e do plano.
+
+## Resultado da segunda sondagem (2026-12-04), registrado antes do ensaio
+
+- **A chave funciona nesta sessão.**
+- **Conversa: `nvidia/nemotron-3-ultra-550b-a55b`**, o primeiro da ordem. Passou nos quatro testes: respondeu; devolveu JSON válido no modo JSON, com o raciocínio num campo separado; devolveu Python que compila, com `finish_reason` igual a `stop`; e o pedido de código levou 5,1 segundos. Os outros dois candidatos não foram testados.
+- **Embeddings: `nvidia/nemotron-3.5-embed-1b`**, o primeiro da ordem. Devolveu vetores de 2.048 números para os 2 textos, aceitando `input_type=passage` e `truncate=END`. Os outros dois não foram testados.
+- **Limite de saída:** o padrão da NVIDIA não cortou a resposta de código, então nenhum limite de saída é pedido.
+- **Cabeçalhos de limite:** a NVIDIA não devolveu nenhum.
+- **Ficha do modelo no LiteLLM: janela de 262.144 tokens, com 16.384 reservados para a saída.** A documentação da NVIDIA fala em até 1 milhão de tokens de contexto, mas a ficha do modelo no catálogo mostra o serviço configurado com 262.144, e não achei número oficial para a saída (terceiros dizem 16.384 e 65.000). Fiquei com os menores valores documentados. Com isso o RD-Agent só encurta um registro de simulação acima de cerca de 147 mil tokens; nos ensaios do Groq esse corte ficava em cerca de 39 mil.
+- As medidas estão em `resultados/sondagem_nvidia.json`.

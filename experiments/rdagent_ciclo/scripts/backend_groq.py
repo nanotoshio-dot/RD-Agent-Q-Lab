@@ -65,11 +65,13 @@ LIMITADOR_PEDIDOS = Limitador(teto=pedidos_por_minuto())
 FICHA_DE_ORIGEM = "groq/openai/gpt-oss-120b"
 
 
-def copiar_ficha_para_a_nvidia(modelo=None, modo_json=None):
-    """Dá ao LiteLLM, para o modelo na NVIDIA, a mesma ficha que ele tem do modelo no Groq.
+def copiar_ficha_para_a_nvidia(modelo=None, modo_json=None, janela=None, saida=None):
+    """Dá ao LiteLLM a ficha do modelo de conversa na NVIDIA, que a tabela dele não conhece.
 
-    Sem isso o RD-Agent deixaria de pedir o modo JSON e usaria outra janela de entrada. Custos zerados:
-    o plano é grátis. Devolve a ficha registrada, ou None quando o modelo não é da NVIDIA.
+    Sem ficha o RD-Agent deixaria de pedir o modo JSON e usaria uma janela de entrada qualquer. A janela de
+    contexto e a parte reservada à saída vêm de RDCICLO_JANELA_TOKENS e RDCICLO_SAIDA_TOKENS (EMENDA_NVIDIA.md);
+    sem elas, valem as do gpt-oss-120b no Groq. Custos zerados: o plano é grátis. Devolve a ficha
+    registrada, ou None quando o modelo não é da NVIDIA.
     """
     modelo = modelo or _lite.LITELLM_SETTINGS.chat_model
     if not modelo.startswith("nvidia_nim/") or FICHA_DE_ORIGEM not in litellm.model_cost:
@@ -77,8 +79,10 @@ def copiar_ficha_para_a_nvidia(modelo=None, modo_json=None):
     if modo_json is None:
         modo_json = (os.environ.get("RDCICLO_MODO_JSON") or "sim").strip().lower() not in ("nao", "não", "n", "0", "false")
     origem = litellm.model_cost[FICHA_DE_ORIGEM]
-    ficha = {"max_tokens": origem.get("max_tokens") or origem["max_output_tokens"], "max_input_tokens": origem["max_input_tokens"],
-             "max_output_tokens": origem["max_output_tokens"], "input_cost_per_token": 0.0, "output_cost_per_token": 0.0,
+    janela = int(janela or os.environ.get("RDCICLO_JANELA_TOKENS") or origem["max_input_tokens"])
+    saida = int(saida or os.environ.get("RDCICLO_SAIDA_TOKENS") or origem["max_output_tokens"])
+    ficha = {"max_tokens": saida, "max_input_tokens": janela, "max_output_tokens": saida,
+             "input_cost_per_token": 0.0, "output_cost_per_token": 0.0,
              "litellm_provider": "nvidia_nim", "mode": "chat", "supports_response_schema": bool(modo_json)}
     litellm.register_model({modelo: ficha})
     return ficha

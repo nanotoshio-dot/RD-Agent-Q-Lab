@@ -76,6 +76,12 @@ def usa_embeddings_locais(valores):
     return valores.get("EMBEDDING_MODEL") == emb.MODELO
 
 
+def _parametro(valores, nome, padrao):
+    """Parâmetro de embeddings; 'nenhum' quer dizer que o modelo não o aceita e ele não é enviado."""
+    valor = (valores.get(nome) or padrao).strip()
+    return "" if valor.lower() == "nenhum" else valor
+
+
 def encaminhador_da_nvidia(valores, raiz, pasta, ao_parar=None):
     """O encaminhador de embeddings quando EMBEDDING_MODEL pede um modelo da NVIDIA; senão None.
 
@@ -86,6 +92,7 @@ def encaminhador_da_nvidia(valores, raiz, pasta, ao_parar=None):
         return None
     return emb.Encaminhador(
         modelo, valores.get("NVIDIA_NIM_API_KEY", ""), base=valores.get("NVIDIA_NIM_API_BASE") or emb.BASE_NVIDIA,
+        input_type=_parametro(valores, "RDCICLO_EMB_INPUT_TYPE", "passage"), truncate=_parametro(valores, "RDCICLO_EMB_TRUNCATE", "END"),
         cache=Path(raiz) / "cache_embeddings" / (modelo.replace("/", "__") + ".sqlite"), registro=Path(pasta) / "embeddings.csv",
         limitador=Limitador(int(valores.get("RDCICLO_TETO_EMBEDDINGS_MINUTO") or 15)), ao_parar=ao_parar)
 

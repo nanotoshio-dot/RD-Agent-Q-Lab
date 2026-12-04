@@ -140,8 +140,12 @@ class Encaminhador:
 
     def _pedir(self, lote):
         """Um pedido à NVIDIA, com as esperas do 429. Devolve os vetores na ordem do lote."""
-        corpo = json.dumps({"model": self.modelo, "input": [t if t.strip() else "(vazio)" for t in lote],
-                            "input_type": self.input_type, "truncate": self.truncate, "encoding_format": "float"}).encode()
+        campos = {"model": self.modelo, "input": [t if t.strip() else "(vazio)" for t in lote], "encoding_format": "float"}
+        if self.input_type:                                # vazio = o modelo não aceita o parâmetro (registrado na emenda)
+            campos["input_type"] = self.input_type
+        if self.truncate:
+            campos["truncate"] = self.truncate
+        corpo = json.dumps(campos).encode()
         esperas = 0
         while True:
             if self.limitador is not None:

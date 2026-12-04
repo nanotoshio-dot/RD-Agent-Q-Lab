@@ -148,7 +148,8 @@ def backend(tmp_path, monkeypatch):
     monkeypatch.setenv("LITELLM_LOCAL_MODEL_COST_MAP", "True")
     monkeypatch.chdir(tmp_path)
     import backend_groq
-    monkeypatch.setattr(backend_groq, "LIMITADOR", backend_groq.Limitador())      # cada teste começa com a janela vazia
+    monkeypatch.setattr(backend_groq, "LIMITADOR", backend_groq.Limitador(backend_groq.TETO_PADRAO))   # janela vazia
+    monkeypatch.setattr(backend_groq, "LIMITADOR_PEDIDOS", backend_groq.Limitador(0))
     return backend_groq
 
 

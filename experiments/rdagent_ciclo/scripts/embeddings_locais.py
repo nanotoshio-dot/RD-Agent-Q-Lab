@@ -4,16 +4,27 @@
 # (CoSTEER) precisa de um. O ciclo.py liga este servidor em 127.0.0.1, numa porta que o sistema escolhe,
 # logo antes de iniciar o ciclo, e o desliga no fim.
 #
-# RESSALVA: a semelhança é de escrita, não de sentido. O vetor vem de um embaralhamento (hash) das palavras,
+# Dois modos:
+#   - embaralhamento local (padrão): o vetor é calculado aqui mesmo, sem rede;
+#   - encaminhamento (EMENDA_NVIDIA.md): o servidor repassa os textos a um modelo de embeddings da NVIDIA,
+#     em lotes pequenos, com ritmo, cache em disco e contagem de pedidos. O RD-Agent não nota a diferença.
+#
+# RESSALVA do modo local: a semelhança é de escrita, não de sentido. O vetor vem de um embaralhamento (hash) das palavras,
 # dos pares de palavras e de pedaços de 3 a 5 letras. Veja EMENDA_GROQ.md.
 import base64
+import csv
 import hashlib
 import json
 import math
 import re
+import sqlite3
 import struct
 import threading
+import time
+import urllib.error
 import urllib.request
+from datetime import datetime
+from pathlib import Path
 from functools import lru_cache
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -21,6 +32,8 @@ DIM = 1024
 NOME = "rdciclo-hash-1024-v1"
 MODELO = "litellm_proxy/" + NOME          # o nome que vai em EMBEDDING_MODEL
 CHAVE_LOCAL = "sem-chave-local"           # o LiteLLM exige um valor; o servidor não confere
+PREFIXO_NVIDIA = "litellm_proxy/rdciclo-nvidia/"   # EMBEDDING_MODEL = este prefixo + o nome do modelo na NVIDIA
+BASE_NVIDIA = "https://integrate.api.nvidia.com/v1"
 MAX_CORPO = 64 * 1024 * 1024
 PALAVRA = re.compile(r"[a-z0-9_]+")
 
@@ -54,6 +67,138 @@ def vetor(texto: str) -> list[float]:
         v[_posicao("<vazio>")[0]] = 1.0
         norma = 1.0
     return [x / norma for x in v]
+
+
+class ParadaDeAutorizacao(Exception):
+    """A NVIDIA recusou a chave ou o crédito acabou (HTTP 401, 402 ou 403)."""
+
+    def __init__(self, codigo):
+        super().__init__(f"HTTP {codigo}")
+        self.codigo = codigo
+
+
+class Encaminhador:
+    """Repassa os textos a um modelo de embeddings da NVIDIA.
+
+    - `input_type` e `truncate` fixos, iguais para todos os textos;
+    - lotes de até `lote` textos por pedido;
+    - `limitador` segura os pedidos por minuto;
+    - cada vetor fica guardado em disco (`cache`, um arquivo SQLite): o mesmo texto não é pedido duas vezes;
+    - cada pedido vira uma linha em `registro` (CSV);
+    - HTTP 429: espera o Retry-After mais 2 s e repete; 401, 402 ou 403: chama `ao_parar` e desiste.
+    Nenhuma chave é escrita no cache nem no registro.
+    """
+    COLUNAS = ("hora", "textos", "do_cache", "pedidos", "situacao", "espera_s", "duracao_s")
+
+    def __init__(self, modelo, chave, base=BASE_NVIDIA, input_type="passage", truncate="END", lote=8, cache=None,
+                 registro=None, limitador=None, ao_parar=None, abrir=urllib.request.urlopen, dormir=time.sleep,
+                 esperas_maximas=40):
+        self.modelo, self.chave, self.base = modelo, chave, base.rstrip("/")
+        self.input_type, self.truncate, self.lote = input_type, truncate, lote
+        self.cache, self.registro, self.limitador = (Path(cache) if cache else None), registro, limitador
+        self.ao_parar, self.abrir, self.dormir, self.esperas_maximas = ao_parar, abrir, dormir, esperas_maximas
+        self.trava = threading.Lock()
+        self.contagem = {"pedidos": 0, "textos": 0, "do_cache": 0, "esperas_429": 0}
+        if self.cache is not None:
+            self.cache.parent.mkdir(parents=True, exist_ok=True)
+            with self._banco() as banco:
+                banco.execute("CREATE TABLE IF NOT EXISTS vetores (chave TEXT PRIMARY KEY, vetor TEXT NOT NULL)")
+
+    def _banco(self):
+        return sqlite3.connect(self.cache, timeout=30)
+
+    def _chave_do_texto(self, texto):
+        return hashlib.sha256("\x00".join((self.modelo, self.input_type, self.truncate, texto)).encode("utf-8")).hexdigest()
+
+    def _ler_cache(self, textos):
+        if self.cache is None:
+            return {}
+        achados = {}
+        with self._banco() as banco:
+            for texto in textos:
+                linha = banco.execute("SELECT vetor FROM vetores WHERE chave = ?", (self._chave_do_texto(texto),)).fetchone()
+                if linha:
+                    achados[texto] = json.loads(linha[0])
+        return achados
+
+    def _gravar_cache(self, vetores):
+        if self.cache is None:
+            return
+        with self._banco() as banco:
+            banco.executemany("INSERT OR REPLACE INTO vetores VALUES (?, ?)",
+                              [(self._chave_do_texto(t), json.dumps(v)) for t, v in vetores.items()])
+
+    def _anotar(self, **campos):
+        if self.registro is None:
+            return
+        novo = not Path(self.registro).exists()
+        with open(self.registro, "a", newline="") as f:
+            escritor = csv.DictWriter(f, fieldnames=self.COLUNAS)
+            if novo:
+                escritor.writeheader()
+            escritor.writerow(dict({"hora": datetime.now().isoformat(timespec="seconds")}, **campos))
+
+    def _pedir(self, lote):
+        """Um pedido à NVIDIA, com as esperas do 429. Devolve os vetores na ordem do lote."""
+        corpo = json.dumps({"model": self.modelo, "input": [t if t.strip() else "(vazio)" for t in lote],
+                            "input_type": self.input_type, "truncate": self.truncate, "encoding_format": "float"}).encode()
+        esperas = 0
+        while True:
+            if self.limitador is not None:
+                self.limitador.reservar(1)
+            inicio = time.time()
+            pedido = urllib.request.Request(f"{self.base}/embeddings", data=corpo, headers={
+                "Content-Type": "application/json", "Accept": "application/json", "User-Agent": "rdciclo/1.0",
+                "Authorization": f"Bearer {self.chave}"})
+            self.contagem["pedidos"] += 1
+            try:
+                with self.abrir(pedido, timeout=120) as resposta:
+                    dados = sorted(json.load(resposta)["data"], key=lambda d: d["index"])
+            except urllib.error.HTTPError as erro:
+                if erro.code in (401, 402, 403):
+                    self._anotar(textos=len(lote), pedidos=1, situacao=f"sem_autorizacao_{erro.code}", duracao_s=f"{time.time() - inicio:.1f}")
+                    if self.ao_parar is not None:
+                        self.ao_parar(erro.code)
+                    raise ParadaDeAutorizacao(erro.code) from None
+                if erro.code == 429 and esperas < self.esperas_maximas:
+                    try:
+                        espera = max(5.0, float(erro.headers.get("Retry-After", "")) + 2.0)
+                    except (TypeError, ValueError):
+                        espera = 62.0
+                    esperas += 1
+                    self.contagem["esperas_429"] += 1
+                    self._anotar(textos=len(lote), pedidos=1, situacao="espera_429", espera_s=f"{espera:.0f}", duracao_s=f"{time.time() - inicio:.1f}")
+                    self.dormir(espera)
+                    continue
+                self._anotar(textos=len(lote), pedidos=1, situacao=f"erro_http_{erro.code}", duracao_s=f"{time.time() - inicio:.1f}")
+                raise
+            if len(dados) != len(lote):
+                raise ValueError("a NVIDIA devolveu um número de vetores diferente do pedido")
+            self._anotar(textos=len(lote), pedidos=1, situacao="ok", duracao_s=f"{time.time() - inicio:.1f}")
+            return [d["embedding"] for d in dados]
+
+    def vetores(self, textos):
+        """Os vetores dos textos, na ordem. Só vai à NVIDIA pelo que não está no cache."""
+        with self.trava:                                   # um pedido de cada vez: o ritmo e o cache ficam simples
+            guardados = self._ler_cache(textos)
+            faltam = list(dict.fromkeys(t for t in textos if t not in guardados))
+            self.contagem["textos"] += len(textos)
+            self.contagem["do_cache"] += len(textos) - sum(1 for t in textos if t not in guardados)
+            if not faltam:
+                self._anotar(textos=len(textos), do_cache=len(textos), pedidos=0, situacao="so_cache", duracao_s="0.0")
+            for i in range(0, len(faltam), self.lote):
+                lote = faltam[i: i + self.lote]
+                novos = dict(zip(lote, self._pedir(lote)))
+                self._gravar_cache(novos)
+                guardados.update(novos)
+            return [guardados[t] for t in textos]
+
+
+def modelo_da_nvidia(nome_no_rdagent):
+    """'nvidia/...' quando EMBEDDING_MODEL pede o encaminhamento à NVIDIA; senão None."""
+    if str(nome_no_rdagent or "").startswith(PREFIXO_NVIDIA):
+        return nome_no_rdagent[len(PREFIXO_NVIDIA):] or None
+    return None
 
 
 class Pedido(BaseHTTPRequestHandler):
@@ -94,19 +239,29 @@ class Pedido(BaseHTTPRequestHandler):
         if not isinstance(textos, list) or not all(isinstance(t, str) for t in textos):
             return self._responder(400, {"error": {"message": "'input' must be a string or a list of strings"}})
         formato = pedido.get("encoding_format") or "float"
+        encaminhador = getattr(self.server, "encaminhador", None)
+        try:
+            vetores = encaminhador.vetores(textos) if encaminhador is not None else [vetor(t) for t in textos]
+        except ParadaDeAutorizacao as parada:
+            return self._responder(401, {"error": {"message": f"upstream refused authorization (HTTP {parada.codigo})"}})
+        except Exception as erro:  # noqa: BLE001 - falha da NVIDIA ou da rede: o RD-Agent tenta de novo
+            return self._responder(502, {"error": {"message": f"upstream embeddings failed ({type(erro).__name__})"}})
         dados = []
-        for i, texto in enumerate(textos):
-            v = vetor(texto)
-            emb = base64.b64encode(struct.pack(f"<{DIM}f", *v)).decode() if formato == "base64" else v
+        for i, v in enumerate(vetores):
+            emb = base64.b64encode(struct.pack(f"<{len(v)}f", *v)).decode() if formato == "base64" else v
             dados.append({"object": "embedding", "index": i, "embedding": emb})
         fichas = sum(len(t.split()) for t in textos)
         return self._responder(200, {"object": "list", "data": dados, "model": pedido.get("model") or NOME,
                                      "usage": {"prompt_tokens": fichas, "total_tokens": fichas}})
 
 
-def iniciar(porta: int = 0):
-    """Liga o servidor em 127.0.0.1 (porta 0 = o sistema escolhe). Devolve (servidor, endereço base)."""
+def iniciar(porta: int = 0, encaminhador=None):
+    """Liga o servidor em 127.0.0.1 (porta 0 = o sistema escolhe). Devolve (servidor, endereço base).
+
+    Com `encaminhador`, os textos vão a um modelo da NVIDIA; sem ele, o vetor é o embaralhamento local.
+    """
     servidor = ThreadingHTTPServer(("127.0.0.1", porta), Pedido)
+    servidor.encaminhador = encaminhador
     servidor.daemon_threads = True
     threading.Thread(target=servidor.serve_forever, daemon=True).start()
     return servidor, f"http://127.0.0.1:{servidor.server_address[1]}/v1"
@@ -117,7 +272,7 @@ def parar(servidor):
     servidor.server_close()
 
 
-def conferir(base: str, limite_s: float = 10.0):
+def conferir(base: str, limite_s: float = 10.0, dim=DIM, nome=NOME):
     """Um pedido de teste, sem passar por proxy nenhum. Devolve (ok, frase)."""
     abridor = urllib.request.build_opener(urllib.request.ProxyHandler({}))
     pedido = urllib.request.Request(f"{base}/embeddings", data=json.dumps({"model": NOME, "input": ["teste"]}).encode(),
@@ -127,6 +282,7 @@ def conferir(base: str, limite_s: float = 10.0):
             dados = json.load(resposta)["data"]
     except Exception as erro:  # noqa: BLE001 - qualquer falha aqui impede a rodada
         return False, f"o servidor local de embeddings não respondeu ({type(erro).__name__})"
-    if len(dados) != 1 or len(dados[0]["embedding"]) != DIM:
+    tamanho = len(dados[0]["embedding"]) if len(dados) == 1 else 0
+    if tamanho == 0 or (dim and tamanho != dim):
         return False, "o servidor local de embeddings respondeu com um vetor de tamanho errado"
-    return True, f"servidor local de embeddings respondeu em {base} ({NOME}, {DIM} números)"
+    return True, f"servidor local de embeddings respondeu em {base} ({nome}, {tamanho} números)"

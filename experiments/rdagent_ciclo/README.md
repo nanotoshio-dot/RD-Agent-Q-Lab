@@ -4,7 +4,9 @@
 
 **Nada no robô, no ramo `main` nem na tarefa das 07:00 mudou.** Tudo o que existe aqui está na pasta `experiments/rdagent_ciclo/` do ramo `claude/rdagent-ciclo`.
 
-O plano da pesquisa está em [`PLANO.md`](PLANO.md), publicado antes de qualquer rodada. A troca para o Groq está em [`EMENDA_GROQ.md`](EMENDA_GROQ.md), publicada antes de qualquer ciclo.
+**NVIDIA: a sondagem não passou.** A NVIDIA retirou o modelo `openai/gpt-oss-120b` do catálogo em 2026-09-03. Nenhum ciclo rodou com ela; falta você escolher outro modelo (veja "NVIDIA").
+
+O plano da pesquisa está em [`PLANO.md`](PLANO.md), publicado antes de qualquer rodada. A troca para o Groq está em [`EMENDA_GROQ.md`](EMENDA_GROQ.md), publicada antes de qualquer ciclo. A tentativa com a NVIDIA está em [`EMENDA_NVIDIA.md`](EMENDA_NVIDIA.md), publicada antes de qualquer pedido a ela.
 
 ## Parada 1: o ensaio de 2 ciclos (2026-12-04)
 
@@ -52,6 +54,19 @@ Depois do primeiro ensaio, a pedido seu, entrou um ajuste de ritmo: o lançador 
 - **Os pedidos por dia não são problema:** de 450 a 720 no total, e o limite é de 1.000 por dia.
 - **Incerteza:** a projeção vem de 3 ciclos e meio, o custo por ciclo variou de 34 mil a mais de 88 mil tokens, e o crescimento por ciclo vem de um único bloco medido.
 
+## NVIDIA: sondagem de 2026-12-04
+
+A ideia era repetir o ensaio com a chave grátis da NVIDIA, com o mesmo modelo de conversa do Groq e embeddings por sentido.
+
+- **O modelo não existe mais lá.** O pedido mínimo a `openai/gpt-oss-120b` voltou com HTTP 410: a NVIDIA diz que ele chegou ao fim da vida em 2026-09-03.
+- **Os dois modelos de embeddings previstos na emenda também não estão no catálogo** (`nvidia/llama-3.2-nv-embedqa-1b-v2` e `nvidia/nv-embedqa-e5-v5`).
+- **Não sei se a chave já está salva:** a recusa veio antes de a chave ser examinada, e a lista de modelos é pública.
+- **Não chamei nenhum outro modelo e não rodei ciclo nenhum com a NVIDIA.** Trocar de modelo é decisão sua e pede nova emenda antes do primeiro pedido.
+- **O catálogo que a conta enxerga tem 31 modelos**, listados em [`resultados/sondagem_nvidia.json`](resultados/sondagem_nvidia.json). Entre os de conversa estão `nvidia/nemotron-3-ultra-550b-a55b`, `mistralai/mistral-large-4-1t-a52b`, `moonshotai/kimi-k3.1-pro` e `z-ai/glm-5.3-flash`; entre os de embeddings, `nvidia/nemotron-3.5-embed-1b`, `nvidia/llama-3.2-nv-embedqa-1b-v1` e `nvidia/nv-embedqa-mistral-7b-v2`. Não testei nenhum deles e não sei quais são grátis.
+- **O código está pronto e testado sem rede:** fornecedor NVIDIA no lançador, ritmo de 20 pedidos de conversa e 15 de embeddings por minuto, espera no 429, parada limpa em chave recusada ou crédito esgotado, e o servidor local repassando os embeddings em lotes de 8, com cache em disco. A configuração está em `config/env.nvidia.exemplo`; a sondagem, em `scripts/sondar_nvidia.py`.
+
+Com um modelo novo escolhido, o caminho é: nova emenda, trocar os dois nomes em `config/env.nvidia.exemplo`, rodar a sondagem e então o ensaio de 2 ciclos com `--env experiments/rdagent_ciclo/config/env.nvidia.exemplo`.
+
 ## O que falta decidir
 
 Os 30 ciclos esperam a sua decisão. As saídas possíveis:
@@ -71,7 +86,7 @@ Os 30 ciclos esperam a sua decisão. As saídas possíveis:
 - **A checagem** (`scripts/checar.py`): confere tudo sem chamar modelo.
 - **O lançador** (`scripts/rodar_ciclo.sh`): roda 2 ciclos de ensaio ou os 30 do plano, e recusa o resto.
 - **O suporte ao Groq:** servidor local de embeddings, esperas nos limites do plano, parada no pedido grande demais, registro de cada pedido e a sonda.
-- **Os testes:** 45, todos passam (os 29 de antes e 16 novos). Quatro dos 29 tinham a OpenAI como configuração de fábrica; agora montam essa configuração eles mesmos e conferem o mesmo que antes.
+- **Os testes:** 54, todos passam (os 29 de antes e 25 novos). Quatro dos 29 tinham a OpenAI como configuração de fábrica; agora montam essa configuração eles mesmos e conferem o mesmo que antes.
 
 ## Resultado da checagem (2026-12-04, com o Groq)
 
@@ -224,6 +239,9 @@ O resultado fica em `~/.qlib/qlib_data/us_pit_2019`. O relatório da montagem fi
 | `scripts/backend_groq.py` | esperas do limite, parada do pedido grande demais e registro dos pedidos |
 | `scripts/embeddings_locais.py` | o servidor local de embeddings |
 | `scripts/sondar_groq.py` | a sonda dos limites do plano |
+| `EMENDA_NVIDIA.md`, `config/env.nvidia.exemplo` | a tentativa com a NVIDIA e a configuração dela |
+| `scripts/sondar_nvidia.py`, `resultados/sondagem_nvidia.json` | a sondagem da NVIDIA e o que ela achou |
+| `scripts/ritmo.py` | o limitador de tokens e de pedidos por minuto |
 | `resultados/ensaio_2ciclos.json`, `ensaio_2ciclos_chamadas.csv`, `ensaio_2ciclos_com_ritmo_chamadas.csv` | a Parada 1 |
 | `scripts/test_*.py`, `falso.py` | os testes |
 

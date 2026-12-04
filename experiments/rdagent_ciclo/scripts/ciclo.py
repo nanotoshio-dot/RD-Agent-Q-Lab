@@ -24,6 +24,7 @@ sys.path.insert(0, str(AQUI))
 import ambiente as amb  # noqa: E402
 import embeddings_locais as emb  # noqa: E402
 import provedor as pv  # noqa: E402
+from ritmo import Limitador  # noqa: E402
 
 SAIDA_NUMERO = 2      # número de ciclos recusado
 SAIDA_CHAVE = 3       # falta a chave
@@ -36,6 +37,9 @@ SAIDA_EMBEDDINGS = 9  # o servidor local de embeddings não respondeu
 MARCA_413 = "RDCICLO_PARADA_413"   # a mesma de backend_groq.py, que não é importado aqui (ele carrega o RD-Agent)
 SAIDA_TPD = 10        # o limite de tokens por dia foi atingido e a espera pedida é longa
 MARCA_TPD = "RDCICLO_PARADA_DIARIA"
+SAIDA_AUTORIZACAO = 11  # chave recusada ou crédito esgotado (HTTP 401, 402 ou 403)
+MARCA_AUTORIZACAO = "RDCICLO_PARADA_AUTORIZACAO"
+ARQUIVO_AUTORIZACAO = "parada_autorizacao.json"
 ARQUIVO_CSV = "chamadas.csv"
 # Variáveis que desviariam os embeddings ou a conversa do caminho descrito na emenda; não seguem para o ciclo.
 NAO_PASSAM = ("USE_LITELLM_PROXY", "LITELLM_EMBEDDING_MODEL", "USE_EMBEDDING_CACHE", "DUMP_EMBEDDING_CACHE")
@@ -70,6 +74,20 @@ def ambiente_do_filho(valores, base=None):
 
 def usa_embeddings_locais(valores):
     return valores.get("EMBEDDING_MODEL") == emb.MODELO
+
+
+def encaminhador_da_nvidia(valores, raiz, pasta, ao_parar=None):
+    """O encaminhador de embeddings quando EMBEDDING_MODEL pede um modelo da NVIDIA; senão None.
+
+    O cache fica na pasta das rodadas, um arquivo por modelo, e vale de uma rodada para a outra.
+    """
+    modelo = emb.modelo_da_nvidia(valores.get("EMBEDDING_MODEL"))
+    if modelo is None:
+        return None
+    return emb.Encaminhador(
+        modelo, valores.get("NVIDIA_NIM_API_KEY", ""), base=valores.get("NVIDIA_NIM_API_BASE") or emb.BASE_NVIDIA,
+        cache=Path(raiz) / "cache_embeddings" / (modelo.replace("/", "__") + ".sqlite"), registro=Path(pasta) / "embeddings.csv",
+        limitador=Limitador(int(valores.get("RDCICLO_TETO_EMBEDDINGS_MINUTO") or 15)), ao_parar=ao_parar)
 
 
 def acrescimos_da_rodada(env, pasta, base_dos_embeddings=None):
@@ -149,6 +167,8 @@ def acompanhar(processo, registro, teto_usd, tempo_maximo_s, eco=sys.stdout):
                 motivo = linha.split(MARCA_413 + ":", 1)[-1].strip() or "um pedido passou do limite de tokens por minuto"
             elif MARCA_TPD in linha:
                 motivo = linha.split(MARCA_TPD + ":", 1)[-1].strip() or "o limite de tokens por dia foi atingido"
+            elif MARCA_AUTORIZACAO in linha:
+                motivo = linha.split(MARCA_AUTORIZACAO + ":", 1)[-1].strip() or "o fornecedor recusou a chave"
             elif custo > teto_usd:
                 motivo = f"o custo acumulado (US$ {custo:.2f}) passou do teto de US$ {teto_usd:.2f}"
             elif time.time() - inicio > tempo_maximo_s:
@@ -234,9 +254,22 @@ def main(argv=None):
     registro = pasta / "saida.log"
     servidor, base_emb = (None, None)
     rota = amb.rota_dos_embeddings(valores)
-    if usa_embeddings_locais(valores):
-        servidor, base_emb = emb.iniciar()
-        ok, frase_emb = emb.conferir(base_emb)
+    parada = {"processo": None}
+
+    def parar_por_autorizacao(codigo):
+        """A NVIDIA recusou a chave num pedido de embeddings: anota e encerra o ciclo."""
+        (pasta / ARQUIVO_AUTORIZACAO).write_text(f'{{"http": {int(codigo)}, "onde": "um pedido de embeddings"}}\n')
+        if parada["processo"] is not None:
+            try:
+                os.killpg(parada["processo"].pid, signal.SIGTERM)
+            except (ProcessLookupError, PermissionError):
+                pass
+
+    encaminhador = encaminhador_da_nvidia(valores, raiz, pasta, parar_por_autorizacao)
+    if usa_embeddings_locais(valores) or encaminhador is not None:
+        servidor, base_emb = emb.iniciar(encaminhador=encaminhador)
+        ok, frase_emb = (emb.conferir(base_emb) if encaminhador is None else
+                         emb.conferir(base_emb, limite_s=180, dim=None, nome=encaminhador.modelo))
         if not ok:
             emb.parar(servidor)
             print(f"RECUSADO: {frase_emb}. Nada foi iniciado.")
@@ -252,6 +285,7 @@ def main(argv=None):
         processo = subprocess.Popen(cmd, cwd=pasta, env=acrescimos_da_rodada(ambiente_do_filho(valores), pasta, base_emb),
                                     stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace",
                                     start_new_session=True)
+        parada["processo"] = processo
         try:
             codigo, custo, motivo = acompanhar(processo, registro, teto, tempo)
         except KeyboardInterrupt:
@@ -262,6 +296,9 @@ def main(argv=None):
             emb.parar(servidor)
     minutos = (time.time() - inicio) / 60
     parou_413 = bool(motivo) and (pasta / "parada_413.json").is_file()
+    sem_autorizacao = (pasta / ARQUIVO_AUTORIZACAO).is_file()
+    if sem_autorizacao and not motivo:
+        motivo = "o fornecedor recusou a chave ou o crédito acabou (HTTP 401, 402 ou 403)"
     resumo = [f"Rodada encerrada: código {codigo}" + (f" ({motivo})" if motivo else ""),
               f"Provedor do modelo: {amb.provedor_da_conversa(valores)}; modelo: {valores['CHAT_MODEL']}",
               f"Embeddings: {rota}",
@@ -277,11 +314,17 @@ def main(argv=None):
                    f"{chamadas['segundos_de_ritmo'] / 60:.0f} min"
                    + (f"; limites que barraram: {', '.join(chamadas['limites_recusados'])}" if chamadas["limites_recusados"] else ""),
                    f"Registro de cada pedido: {pasta / ARQUIVO_CSV}"]
+    if encaminhador is not None:
+        c = encaminhador.contagem
+        resumo.append(f"Embeddings pela NVIDIA: {c['pedidos']} pedidos, {c['textos']} textos, {c['do_cache']} vindos do cache, "
+                      f"{c['esperas_429']} esperas por limite; registro: {pasta / 'embeddings.csv'}")
     resumo.append(f"Registros e relatório do RD-Agent: {raiz / 'mercados' / valores['RDCICLO_MERCADO']}")
     (pasta / "resumo.txt").write_text("\n".join(resumo) + "\n")
     print("\n".join(resumo))
     if parou_413:
         return SAIDA_413
+    if sem_autorizacao:
+        return SAIDA_AUTORIZACAO
     if motivo and (pasta / "parada_diaria.json").is_file():
         return SAIDA_TPD
     return SAIDA_TETO if motivo and "interrompida" not in motivo else codigo

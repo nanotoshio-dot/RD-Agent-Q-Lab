@@ -182,6 +182,9 @@ def main(argv=None):
         finally:
             emb.parar(servidor)
 
+    elif emb.modelo_da_nvidia(valores.get("EMBEDDING_MODEL")):
+        print("[--] 6b. embeddings pela NVIDIA: conferidos pelo lançador no começo da rodada, com um pedido de teste")
+
     # 7. chave
     tem_chave, frase = amb.estado_da_chave(valores)
     if tem_chave and a.testar_chave and valores.get("RDCICLO_PULAR_TESTE_DA_CHAVE", "").lower() != "sim":

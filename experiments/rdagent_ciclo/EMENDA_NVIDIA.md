@@ -50,3 +50,11 @@ O limite mais citado do plano grátis é de cerca de 40 pedidos por minuto. Esse
 ## O que não muda
 
 Os 30 ciclos, o corte dos dados em 2019-12-31, os períodos, o universo, a referência, os custos, os critérios, as paradas e as conferências.
+
+## Resultado da sondagem (2026-12-04): não passou
+
+- **A NVIDIA não oferece mais o modelo desta emenda.** O pedido mínimo a `openai/gpt-oss-120b` voltou com HTTP 410 e o aviso: "The model 'openai/gpt-oss-120b' has reached its end of life on 2026-09-03T08:00:00Z and is no longer available."
+- **Os dois modelos de embeddings candidatos também não estão no catálogo** que a conta enxerga (31 modelos, listados em `resultados/sondagem_nvidia.json`).
+- **A chave não foi conferida:** a recusa veio antes de a chave ser examinada, e a lista de modelos é pública.
+- **Nenhum outro modelo foi chamado e nenhum ciclo rodou com a NVIDIA.** Trocar o modelo de conversa ou o de embeddings muda o que esta emenda fixou, e é decisão do usuário. Uma nova emenda, escrita antes de qualquer pedido ao modelo novo, deve dizer qual modelo e por quê.
+- O código da NVIDIA (ritmo, paradas, encaminhamento de embeddings, sondagem) está pronto e testado sem rede, e serve a qualquer modelo do catálogo.

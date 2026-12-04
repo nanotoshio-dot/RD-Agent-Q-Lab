@@ -5,6 +5,9 @@
 #   2. HTTP 429 (limite do plano): espera o tempo que o provedor informa e repete o mesmo pedido.
 #   3. HTTP 413 (um pedido maior que o limite por minuto): para a rodada com uma mensagem clara.
 #   4. Cada pedido de conversa vira uma linha em chamadas.csv, na pasta da rodada.
+#   6. Chave recusada ou crédito esgotado (HTTP 401, 402 ou 403): para a rodada com uma mensagem clara.
+#   7. NVIDIA: a ficha do modelo é copiada da do Groq, para os pedidos saírem iguais (EMENDA_NVIDIA.md), e
+#      os pedidos de conversa ficam em até RDCICLO_TETO_PEDIDOS_MINUTO por minuto.
 #   5. Ritmo: antes de cada envio, espera o que for preciso para a soma dos tokens dos últimos 60 segundos
 #      ficar em até 7.777 (RDCICLO_TETO_TOKENS_MINUTO), abaixo do limite de 8.000 por minuto do plano.
 #
@@ -24,6 +27,8 @@ import rdagent.oai.backend.litellm as _lite
 from rdagent.log import rdagent_logger as _registro
 from rdagent.oai.backend.litellm import LiteLLMAPIBackend
 
+from ritmo import JANELA_S, Limitador  # noqa: F401 - o mesmo limitador do servidor de embeddings
+
 litellm.drop_params = True
 
 MARCA_413 = "RDCICLO_PARADA_413"          # o ciclo.py procura esta marca na saída e encerra a rodada
@@ -36,7 +41,6 @@ ARQUIVO_413 = "parada_413.json"
 COLUNAS = ("hora", "tipo", "tokens_entrada", "tokens_saida", "situacao", "espera_s", "duracao_s",
            "limite_tokens_minuto", "limite_pedidos_dia", "limite_recusado", "ritmo_s")
 TETO_PADRAO = 7777
-JANELA_S = 60.0
 FOLGA_S = 2.0
 ESPERA_MINIMA_S = 5.0
 _TRAVA = threading.Lock()
@@ -47,51 +51,69 @@ _TIPO_DE_LIMITE = re.compile(r"\((TPM|TPD|RPM|RPD)\)\s*:\s*Limit\s+(\d+)", re.I)
 _TENTE_EM = re.compile(r"try again in\s+(?:(\d+)h)?(?:(\d+)m(?!s))?(?:([\d.]+)s)?(?:([\d.]+)ms)?", re.I)
 
 
-class Limitador:
-    """Mantém a soma dos tokens dos últimos 60 segundos em até `teto`, esperando antes de cada envio.
-
-    Cada pedido reserva os tokens de entrada estimados mais o limite de saída pedido (se houver). Quando a
-    resposta chega, a reserva é corrigida para o que o provedor contou (entrada mais saída). Um pedido que
-    sozinho passa do teto não é segurado: ele segue, e o provedor responde com o HTTP 413 que para a rodada.
-    """
-
-    def __init__(self, teto=TETO_PADRAO, janela_s=JANELA_S, relogio=time.monotonic, dormir=time.sleep):
-        self.teto, self.janela_s, self.relogio, self.dormir = teto, janela_s, relogio, dormir
-        self.reservas = []                 # listas [instante, tokens]
-        self.trava = threading.Lock()
-
-    def soma(self):
-        agora = self.relogio()
-        self.reservas = [r for r in self.reservas if agora - r[0] < self.janela_s]
-        return sum(r[1] for r in self.reservas)
-
-    def reservar(self, tokens):
-        """Espera até caber e devolve (reserva, segundos esperados)."""
-        esperado = 0.0
-        with self.trava:
-            while self.teto and self.soma() + tokens > self.teto and self.reservas:
-                espera = max(0.05, self.janela_s - (self.relogio() - self.reservas[0][0]))
-                self.dormir(espera)
-                esperado += espera
-            reserva = [self.relogio(), tokens]
-            self.reservas.append(reserva)
-        return reserva, esperado
-
-    def corrigir(self, reserva, tokens):
-        reserva[1] = tokens
-
-    def soltar(self, reserva):
-        """O pedido foi recusado: os tokens dele não contam."""
-        with self.trava:
-            self.reservas = [r for r in self.reservas if r is not reserva]
-
-
 def teto_por_minuto():
     valor = os.environ.get("RDCICLO_TETO_TOKENS_MINUTO")
     return int(valor) if valor not in (None, "") else TETO_PADRAO
 
 
+def pedidos_por_minuto():
+    return int(os.environ.get("RDCICLO_TETO_PEDIDOS_MINUTO") or 0)        # 0 = sem limite de pedidos
+
+
 LIMITADOR = Limitador(teto=teto_por_minuto())
+LIMITADOR_PEDIDOS = Limitador(teto=pedidos_por_minuto())
+FICHA_DE_ORIGEM = "groq/openai/gpt-oss-120b"
+
+
+def copiar_ficha_para_a_nvidia(modelo=None, modo_json=None):
+    """Dá ao LiteLLM, para o modelo na NVIDIA, a mesma ficha que ele tem do modelo no Groq.
+
+    Sem isso o RD-Agent deixaria de pedir o modo JSON e usaria outra janela de entrada. Custos zerados:
+    o plano é grátis. Devolve a ficha registrada, ou None quando o modelo não é da NVIDIA.
+    """
+    modelo = modelo or _lite.LITELLM_SETTINGS.chat_model
+    if not modelo.startswith("nvidia_nim/") or FICHA_DE_ORIGEM not in litellm.model_cost:
+        return None
+    if modo_json is None:
+        modo_json = (os.environ.get("RDCICLO_MODO_JSON") or "sim").strip().lower() not in ("nao", "não", "n", "0", "false")
+    origem = litellm.model_cost[FICHA_DE_ORIGEM]
+    ficha = {"max_tokens": origem.get("max_tokens") or origem["max_output_tokens"], "max_input_tokens": origem["max_input_tokens"],
+             "max_output_tokens": origem["max_output_tokens"], "input_cost_per_token": 0.0, "output_cost_per_token": 0.0,
+             "litellm_provider": "nvidia_nim", "mode": "chat", "supports_response_schema": bool(modo_json)}
+    litellm.register_model({modelo: ficha})
+    return ficha
+
+
+copiar_ficha_para_a_nvidia()
+MARCA_AUTORIZACAO = "RDCICLO_PARADA_AUTORIZACAO"
+SAIDA_AUTORIZACAO = 11
+ARQUIVO_AUTORIZACAO = "parada_autorizacao.json"
+_CREDITO = re.compile(r"credits?\s+(?:have\s+)?(?:expired|exhausted|ran out)|out of credits|insufficient credits?|payment required", re.I)
+
+
+class SemAutorizacao(SystemExit):
+    """O fornecedor recusou a chave ou o crédito acabou. Encerra a rodada de forma limpa."""
+
+
+def falta_autorizacao(erro):
+    """O código HTTP (401, 402 ou 403) quando o erro é de chave recusada ou de crédito esgotado; senão None."""
+    codigo = getattr(erro, "status_code", None)
+    if codigo in (401, 402, 403):
+        return codigo
+    if isinstance(erro, (litellm.AuthenticationError, litellm.PermissionDeniedError)):
+        return codigo or 401
+    return 402 if _CREDITO.search(_texto_do_erro(erro)) else None
+
+
+def parar_sem_autorizacao(codigo, onde):
+    pasta = pasta_da_rodada()
+    if pasta is not None:
+        (pasta / ARQUIVO_AUTORIZACAO).write_text(json.dumps(
+            {"http": codigo, "onde": onde, "hora": datetime.now().isoformat(timespec="seconds")}, indent=1) + "\n")
+    print(f"{MARCA_AUTORIZACAO}: PARADA. O fornecedor do modelo respondeu HTTP {codigo} em {onde}: a chave foi recusada "
+          "ou o crédito do plano acabou. A rodada foi encerrada sem novas tentativas. Confira a chave e o saldo no "
+          "painel do fornecedor.", flush=True)
+    raise SemAutorizacao(SAIDA_AUTORIZACAO)
 
 
 class PedidoGrandeDemais(SystemExit):
@@ -212,6 +234,8 @@ def completar(*args, _dormir=time.sleep, **kwargs):
     saida_pedida = int(kwargs.get("max_tokens") or kwargs.get("max_completion_tokens") or 0)
     while True:
         reserva, ritmo = LIMITADOR.reservar(estimativa + saida_pedida)
+        reserva_de_pedido, ritmo_de_pedido = LIMITADOR_PEDIDOS.reservar(1)
+        ritmo += ritmo_de_pedido
         if ritmo:
             print(f"Ritmo: esperei {ritmo:.0f} s para ficar abaixo de {LIMITADOR.teto} tokens por minuto.", flush=True)
         inicio = time.time()
@@ -258,6 +282,10 @@ def completar(*args, _dormir=time.sleep, **kwargs):
             continue
         except Exception as erro:
             LIMITADOR.soltar(reserva)
+            codigo = falta_autorizacao(erro)
+            if codigo:
+                anotar(_linha(inicio, tokens_entrada=estimativa or "", situacao=f"sem_autorizacao_{codigo}"))
+                parar_sem_autorizacao(codigo, "um pedido de conversa")
             anotar(_linha(inicio, tokens_entrada=estimativa or "", situacao=f"erro:{type(erro).__name__}"))
             raise
         uso = getattr(resposta, "usage", None)

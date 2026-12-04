@@ -13,6 +13,8 @@ ENV_LOCAL = EXP / "config" / ".env"
 PLANO = EXP / "plano.json"
 # O modelo de embeddings servido pelo próprio lançador (scripts/embeddings_locais.py): não pede chave.
 EMBEDDINGS_LOCAIS = "litellm_proxy/rdciclo-hash-1024-v1"
+# Com este prefixo, o servidor do lançador repassa os textos a um modelo de embeddings da NVIDIA (EMENDA_NVIDIA.md).
+EMBEDDINGS_NVIDIA = "litellm_proxy/rdciclo-nvidia/"
 
 OBRIGATORIAS = (
     "BACKEND", "CHAT_MODEL", "EMBEDDING_MODEL", "RDCICLO_PROVEDOR", "RDCICLO_MERCADO",
@@ -24,14 +26,16 @@ OBRIGATORIAS = (
 # Outras variáveis da configuração que seguem para o RD-Agent quando definidas.
 OPCIONAIS = ("OPENAI_API_KEY", "OPENAI_API_BASE", "GROQ_API_BASE", "OLLAMA_API_BASE", "CHAT_TOKEN_LIMIT", "CHAT_STREAM",
              "RDCICLO_ESPERAS_429", "RDCICLO_ESPERA_MAXIMA_S", "RDCICLO_TETO_TOKENS_MINUTO",
-             "RDCICLO_ESPERA_MAXIMA_DIARIA_S")
+             "RDCICLO_ESPERA_MAXIMA_DIARIA_S", "NVIDIA_NIM_API_BASE", "RDCICLO_TETO_PEDIDOS_MINUTO",
+             "RDCICLO_TETO_EMBEDDINGS_MINUTO", "RDCICLO_MODO_JSON", "CHAT_MAX_TOKENS")
 # Prefixo do modelo no LiteLLM -> variável da chave. Sem prefixo conhecido: OpenAI.
-CHAVE_POR_PREFIXO = {"groq": "GROQ_API_KEY", "anthropic": "ANTHROPIC_API_KEY", "gemini": "GEMINI_API_KEY", "deepseek": "DEEPSEEK_API_KEY",
+CHAVE_POR_PREFIXO = {"groq": "GROQ_API_KEY", "nvidia_nim": "NVIDIA_NIM_API_KEY", "anthropic": "ANTHROPIC_API_KEY", "gemini": "GEMINI_API_KEY", "deepseek": "DEEPSEEK_API_KEY",
                      "azure": "AZURE_API_KEY", "openrouter": "OPENROUTER_API_KEY", "litellm_proxy": "LITELLM_PROXY_API_KEY"}
 # Provedores cuja chave se confere com a consulta gratuita à lista de modelos:
 # variável da chave -> (nome, variável do endereço, endereço padrão, prefixo que o LiteLLM põe no nome do modelo).
 LISTA_DE_MODELOS = {"OPENAI_API_KEY": ("OpenAI", "OPENAI_API_BASE", "https://api.openai.com/v1", ""),
-                    "GROQ_API_KEY": ("Groq", "GROQ_API_BASE", "https://api.groq.com/openai/v1", "groq/")}
+                    "GROQ_API_KEY": ("Groq", "GROQ_API_BASE", "https://api.groq.com/openai/v1", "groq/"),
+                    "NVIDIA_NIM_API_KEY": ("NVIDIA", "NVIDIA_NIM_API_BASE", "https://integrate.api.nvidia.com/v1", "nvidia_nim/")}
 # Modelos servidos no próprio computador (Ollama): não pedem chave.
 SEM_CHAVE = ("ollama", "ollama_chat")
 DE_MENTIRA = ("coloque", "dummy", "sk-your", "sk-chat-key", "exemplo", "changeme")
@@ -84,7 +88,7 @@ def variaveis_da_chave(valores):
         prefixo = modelo.split("/", 1)[0] if "/" in modelo else ""
         if prefixo in SEM_CHAVE or modelo == EMBEDDINGS_LOCAIS:
             continue
-        nome = CHAVE_POR_PREFIXO.get(prefixo, "OPENAI_API_KEY")
+        nome = "NVIDIA_NIM_API_KEY" if modelo.startswith(EMBEDDINGS_NVIDIA) else CHAVE_POR_PREFIXO.get(prefixo, "OPENAI_API_KEY")
         if nome not in nomes:
             nomes.append(nome)
     return nomes
@@ -127,6 +131,9 @@ def rota_dos_embeddings(valores):
     modelo = valores.get("EMBEDDING_MODEL", "")
     if modelo == EMBEDDINGS_LOCAIS:
         return f"{modelo}: servidor local em 127.0.0.1, ligado pelo lançador (semelhança de escrita, não de sentido)"
+    if modelo.startswith(EMBEDDINGS_NVIDIA):
+        return (f"{modelo}: servidor local em 127.0.0.1, ligado pelo lançador, que repassa à NVIDIA "
+                f"({modelo[len(EMBEDDINGS_NVIDIA):]}, input_type=passage, truncate=END, com cache em disco)")
     return f"{modelo}: pelo provedor do próprio modelo"
 
 
@@ -152,6 +159,7 @@ def lista_de_modelos_responde(valores, abrir=urllib.request.urlopen):
     except Exception as erro:  # noqa: BLE001 - rede fechada, proxy, tempo esgotado
         return False, f"não consegui falar com o provedor do modelo ({type(erro).__name__})"
     pedidos = [m for m in (valores.get("CHAT_MODEL"), valores.get("EMBEDDING_MODEL")) if m and m != EMBEDDINGS_LOCAIS]
+    pedidos = [m[len(EMBEDDINGS_NVIDIA):] if m.startswith(EMBEDDINGS_NVIDIA) else m for m in pedidos]
     falta = [m for m in pedidos if nomes and (m[len(prefixo):] if prefixo and m.startswith(prefixo) else m) not in nomes]
     if falta:
         return False, f"a chave funciona, mas a conta não tem o(s) modelo(s): {', '.join(falta)}"

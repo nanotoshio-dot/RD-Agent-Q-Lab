@@ -179,7 +179,8 @@
      "RETRY_WAIT_SECONDS": 20
     }
    },
-   "nao_muda": "30 ciclos, corte dos dados em 2019-12-31, períodos, universo, referência, custos, critérios, paradas e conferências"
+   "nao_muda": "30 ciclos, corte dos dados em 2019-12-31, períodos, universo, referência, custos, critérios, paradas e conferências",
+   "resultado_da_sondagem": {"data": "2026-12-04", "passou": false, "motivo": "HTTP 410: a NVIDIA retirou o modelo openai/gpt-oss-120b em 2026-09-03; os dois candidatos de embeddings também não estão no catálogo", "consequencia": "nenhum ciclo rodou com a NVIDIA; trocar de modelo é decisão do usuário e pede nova emenda"}
   }
  ]
 }

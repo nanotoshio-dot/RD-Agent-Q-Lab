@@ -37,7 +37,7 @@ Depois do primeiro ensaio, a pedido seu, entrou um ajuste de ritmo: o lançador 
 
 - **O ritmo funciona:** 49 pedidos atendidos e nenhuma recusa pelo limite por minuto. No primeiro ensaio, 28 dos 54 envios tinham sido recusados antes de passar.
 - **Fica mais lento:** o ciclo 1 levou 13,1 minutos (24 pedidos, 87.210 tokens, duas rodadas do programador de fatores). O limitador espera a janela inteira de 60 segundos; o Groq liberava antes.
-- **O limite diário apareceu: 200.000 tokens por dia.** No ciclo 2, o Groq recusou um pedido por esse limite e pediu 545 segundos de espera.
+- **O limite diário apareceu: 200.000 tokens por dia**, o mesmo número que você leu no painel do Groq (junto com 30 pedidos por minuto, 1.000 por dia e 8.000 tokens por minuto). No ciclo 2, o Groq recusou um pedido por esse limite e pediu 545 segundos de espera.
 - **Interrompi o ensaio ali**, no meio do ciclo 2. Os pedidos seguintes também esperariam, terminar levaria horas e nada mais seria medido sobre o ritmo. Este segundo ensaio, portanto, não terminou.
 - **A cota do dia ficou quase toda gasta** com os dois ensaios.
 - O pedido de hipótese do ciclo 2 teve 5.000 tokens desta vez, e o maior pedido foi de 7.181 tokens.
@@ -71,7 +71,7 @@ Os 30 ciclos esperam a sua decisão. As saídas possíveis:
 - **A checagem** (`scripts/checar.py`): confere tudo sem chamar modelo.
 - **O lançador** (`scripts/rodar_ciclo.sh`): roda 2 ciclos de ensaio ou os 30 do plano, e recusa o resto.
 - **O suporte ao Groq:** servidor local de embeddings, esperas nos limites do plano, parada no pedido grande demais, registro de cada pedido e a sonda.
-- **Os testes:** 44, todos passam (os 29 de antes e 15 novos). Quatro dos 29 tinham a OpenAI como configuração de fábrica; agora montam essa configuração eles mesmos e conferem o mesmo que antes.
+- **Os testes:** 45, todos passam (os 29 de antes e 16 novos). Quatro dos 29 tinham a OpenAI como configuração de fábrica; agora montam essa configuração eles mesmos e conferem o mesmo que antes.
 
 ## Resultado da checagem (2026-12-04, com o Groq)
 
@@ -96,6 +96,7 @@ O modelo de base (os 20 fatores de fábrica) não prevê nada em 2018-2019: IC p
 - **Sem a chave do Groq a rodada é recusada.** Ter a chave de outro provedor no ambiente não muda isso: não há troca escondida para um provedor pago.
 - **Ritmo:** antes de cada pedido, o lançador espera o que for preciso para a soma dos tokens dos últimos 60 segundos ficar em até 7.777 (`RDCICLO_TETO_TOKENS_MINUTO`). O RD-Agent não pede limite de saída, então nenhum teto de saída foi posto.
 - **Limite do plano (HTTP 429):** o lançador espera o tempo que o Groq informa, mais 2 segundos, e repete o pedido. Até 40 esperas por pedido, cada uma de até 25 horas.
+- **Limite diário:** se o Groq recusar pelo limite de 200.000 tokens por dia e pedir mais de 30 minutos de espera, a rodada é encerrada de forma limpa, sem gastar tentativas. No segundo ensaio a espera pedida foi de 545 segundos; por essa regra a rodada teria esperado, e eu a interrompi à mão antes de a regra existir.
 - **Pedido grande demais (HTTP 413):** a rodada para na hora e diz o tamanho do pedido e o limite. Nada é encurtado para caber.
 - **Registro:** cada pedido vira uma linha em `chamadas.csv`, na pasta da rodada: hora, etapa do ciclo, tokens de entrada e de saída, situação e espera.
 - **Parâmetros:** pedidos mínimos mostraram que o Groq aceita todos os que o RD-Agent manda para este modelo (temperatura, modo JSON, semente, limite de saída). Por garantia, `litellm.drop_params` fica ligado no processo do ciclo.

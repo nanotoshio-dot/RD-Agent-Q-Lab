@@ -23,7 +23,8 @@ OBRIGATORIAS = (
 )
 # Outras variáveis da configuração que seguem para o RD-Agent quando definidas.
 OPCIONAIS = ("OPENAI_API_KEY", "OPENAI_API_BASE", "GROQ_API_BASE", "OLLAMA_API_BASE", "CHAT_TOKEN_LIMIT", "CHAT_STREAM",
-             "RDCICLO_ESPERAS_429", "RDCICLO_ESPERA_MAXIMA_S", "RDCICLO_TETO_TOKENS_MINUTO")
+             "RDCICLO_ESPERAS_429", "RDCICLO_ESPERA_MAXIMA_S", "RDCICLO_TETO_TOKENS_MINUTO",
+             "RDCICLO_ESPERA_MAXIMA_DIARIA_S")
 # Prefixo do modelo no LiteLLM -> variável da chave. Sem prefixo conhecido: OpenAI.
 CHAVE_POR_PREFIXO = {"groq": "GROQ_API_KEY", "anthropic": "ANTHROPIC_API_KEY", "gemini": "GEMINI_API_KEY", "deepseek": "DEEPSEEK_API_KEY",
                      "azure": "AZURE_API_KEY", "openrouter": "OPENROUTER_API_KEY", "litellm_proxy": "LITELLM_PROXY_API_KEY"}

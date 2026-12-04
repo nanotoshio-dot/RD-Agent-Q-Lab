@@ -62,3 +62,13 @@ Escrito **depois do primeiro ensaio de 2 ciclos** e antes de qualquer ciclo dos 
 - **O que não resolve:** um pedido que sozinho passa do limite. A parada do HTTP 413 continua igual.
 - **As esperas do HTTP 429 continuam**, como reserva: a estimativa de tokens pode errar um pouco.
 - **Por que agora:** no primeiro ensaio, sem este ajuste, 28 dos 54 envios foram recusados com 429 antes de passar. Com o ritmo, o lançador espera antes de enviar em vez de bater no limite.
+
+## Acréscimo de 2026-12-04: os limites do painel e a parada pelo limite diário
+
+Escrito depois dos dois ensaios de 2 ciclos e antes de qualquer ciclo dos 30. Não muda nenhuma regra do plano.
+
+- **Limites da conta, lidos pelo usuário no painel do Groq**, para `openai/gpt-oss-120b`: 30 pedidos por minuto, 1.000 pedidos por dia, 8.000 tokens por minuto e **200.000 tokens por dia**. O segundo ensaio viu o mesmo número numa recusa do Groq (TPD: Limit 200000).
+- **Parada pelo limite diário:** quando o Groq recusa um pedido pelo limite de tokens por dia e pede uma espera maior que **30 minutos** (`RDCICLO_ESPERA_MAXIMA_DIARIA_S=1800`), a rodada é encerrada de forma limpa, sem gastar tentativas. Com espera de até 30 minutos, o lançador espera e segue.
+- **Isto substitui**, só para o limite diário, a espera de até 25 horas fixada acima. Para os outros limites nada muda.
+- **Nota honesta:** no segundo ensaio a espera pedida foi de 545 segundos, abaixo dos 30 minutos. Por esta regra a rodada teria esperado; eu a interrompi à mão, antes de a regra existir.
+- Não há troca de modelo nem de provedor para contornar o limite.

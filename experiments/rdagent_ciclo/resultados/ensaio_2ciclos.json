@@ -127,6 +127,89 @@
   "recusas_pelo_limite_por_minuto": 0,
   "recusas_pelo_limite_diario": 1,
   "esperas_de_ritmo_min": 24,
-  "leitura": "o ritmo funciona: 49 pedidos atendidos e nenhuma recusa pelo limite por minuto (no primeiro ensaio, 28 de 54 envios foram recusados). Fica mais lento: o limitador espera a janela inteira de 60 s, e o Groq liberava antes."
+  "leitura": "o ritmo funciona: 49 pedidos atendidos e nenhuma recusa pelo limite por minuto (no primeiro ensaio, 28 de 54 envios foram recusados). Fica mais lento: o limitador espera a janela inteira de 60 s, e o Groq liberava antes.",
+  "por_etapa": {
+   "ciclo_1": {
+    "hipotese_e_fatores": {
+     "pedidos": 2,
+     "tokens_entrada": 5121,
+     "tokens_saida": 1168
+    },
+    "programacao": {
+     "pedidos": 18,
+     "tokens_entrada": 47760,
+     "tokens_saida": 5068
+    },
+    "simulacao": {
+     "pedidos": 3,
+     "tokens_entrada": 20999,
+     "tokens_saida": 2708
+    },
+    "retorno": {
+     "pedidos": 1,
+     "tokens_entrada": 3579,
+     "tokens_saida": 807
+    }
+   },
+   "ciclo_2": {
+    "hipotese_e_fatores": {
+     "pedidos": 2,
+     "tokens_entrada": 8592,
+     "tokens_saida": 1625
+    },
+    "programacao": {
+     "pedidos": 23,
+     "tokens_entrada": 64436,
+     "tokens_saida": 13465
+    }
+   }
+  },
+  "ate_onde_foi": {
+   "ciclo_1": "completo (hipótese, programação, simulação e retorno)",
+   "ciclo_2": "hipótese feita; programação na 4ª rodada; simulação e retorno não feitos"
+  }
+ },
+ "por_etapa_primeiro_ensaio": {
+  "ciclo_1": {
+   "hipotese_e_fatores": {
+    "pedidos": 2,
+    "tokens_entrada": 5113,
+    "tokens_saida": 930
+   },
+   "programacao": {
+    "pedidos": 9,
+    "tokens_entrada": 22347,
+    "tokens_saida": 2333
+   },
+   "simulacao": {
+    "pedidos": 3,
+    "tokens_entrada": 21133,
+    "tokens_saida": 3967
+   },
+   "retorno": {
+    "pedidos": 1,
+    "tokens_entrada": 3278,
+    "tokens_saida": 554
+   }
+  },
+  "ciclo_2": {
+   "hipotese_e_fatores": {
+    "pedidos": 2,
+    "tokens_entrada": 7586,
+    "tokens_saida": 1191
+   },
+   "programacao": {
+    "pedidos": 9,
+    "tokens_entrada": 23328,
+    "tokens_saida": 2076
+   }
+  }
+ },
+ "limites_do_painel": {
+  "fonte": "lidos pelo usuário no painel do Groq",
+  "pedidos_por_minuto": 30,
+  "pedidos_por_dia": 1000,
+  "tokens_por_minuto": 8000,
+  "tokens_por_dia": 200000
  }
 }

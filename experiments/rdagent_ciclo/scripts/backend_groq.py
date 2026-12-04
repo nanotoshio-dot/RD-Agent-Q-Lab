@@ -28,6 +28,9 @@ litellm.drop_params = True
 
 MARCA_413 = "RDCICLO_PARADA_413"          # o ciclo.py procura esta marca na saída e encerra a rodada
 SAIDA_413 = 8
+MARCA_TPD = "RDCICLO_PARADA_DIARIA"       # o limite de tokens por dia foi atingido e a espera pedida é longa
+SAIDA_TPD = 10
+ARQUIVO_TPD = "parada_diaria.json"
 ARQUIVO_CSV = "chamadas.csv"
 ARQUIVO_413 = "parada_413.json"
 COLUNAS = ("hora", "tipo", "tokens_entrada", "tokens_saida", "situacao", "espera_s", "duracao_s",
@@ -101,6 +104,15 @@ def esperas_maximas():
 
 def espera_maxima_s():
     return float(os.environ.get("RDCICLO_ESPERA_MAXIMA_S") or 90000)
+
+
+def espera_maxima_diaria_s():
+    """Acima disto, uma recusa pelo limite de tokens por dia encerra a rodada em vez de esperar (30 minutos)."""
+    return float(os.environ.get("RDCICLO_ESPERA_MAXIMA_DIARIA_S") or 1800)
+
+
+class LimiteDiario(SystemExit):
+    """O limite de tokens por dia foi atingido e a espera pedida é longa. Encerra a rodada de forma limpa."""
 
 
 def pasta_da_rodada():
@@ -221,6 +233,19 @@ def completar(*args, _dormir=time.sleep, **kwargs):
                 print(mensagem_413(limite, pedido), flush=True)
                 raise PedidoGrandeDemais(SAIDA_413) from None
             espera = segundos_de_espera(erro)
+            barrou = limite_recusado(erro)
+            if barrou.startswith("TPD") and espera > espera_maxima_diaria_s():
+                anotar(_linha(inicio, tokens_entrada=entrada, situacao="parada_limite_diario", espera_s=f"{espera:.0f}",
+                              limite_recusado=barrou))
+                pasta = pasta_da_rodada()
+                if pasta is not None:
+                    (pasta / ARQUIVO_TPD).write_text(json.dumps(
+                        {"limite": barrou, "espera_pedida_s": round(espera), "tipo": _registro._tag,
+                         "hora": datetime.now().isoformat(timespec="seconds")}, indent=1) + "\n")
+                print(f"{MARCA_TPD}: PARADA. O limite de tokens por dia do provedor ({barrou}) foi atingido e a espera "
+                      f"pedida é de {espera / 60:.0f} min, acima de {espera_maxima_diaria_s() / 60:.0f} min. A rodada foi "
+                      "encerrada sem gastar tentativas. Os ciclos já feitos ficam gravados.", flush=True)
+                raise LimiteDiario(SAIDA_TPD) from None
             esperas += 1
             desiste = esperas > esperas_maximas() or espera > espera_maxima_s()
             anotar(_linha(inicio, tokens_entrada=entrada, situacao="desistiu_429" if desiste else "espera_429",

@@ -34,6 +34,8 @@ SAIDA_TETO = 7        # custo ou tempo acima do teto
 SAIDA_413 = 8         # um pedido maior que o limite de tokens por minuto do provedor
 SAIDA_EMBEDDINGS = 9  # o servidor local de embeddings não respondeu
 MARCA_413 = "RDCICLO_PARADA_413"   # a mesma de backend_groq.py, que não é importado aqui (ele carrega o RD-Agent)
+SAIDA_TPD = 10        # o limite de tokens por dia foi atingido e a espera pedida é longa
+MARCA_TPD = "RDCICLO_PARADA_DIARIA"
 ARQUIVO_CSV = "chamadas.csv"
 # Variáveis que desviariam os embeddings ou a conversa do caminho descrito na emenda; não seguem para o ciclo.
 NAO_PASSAM = ("USE_LITELLM_PROXY", "LITELLM_EMBEDDING_MODEL", "USE_EMBEDDING_CACHE", "DUMP_EMBEDDING_CACHE")
@@ -145,6 +147,8 @@ def acompanhar(processo, registro, teto_usd, tempo_maximo_s, eco=sys.stdout):
                 custo = float(achado.group(1))
             if MARCA_413 in linha:
                 motivo = linha.split(MARCA_413 + ":", 1)[-1].strip() or "um pedido passou do limite de tokens por minuto"
+            elif MARCA_TPD in linha:
+                motivo = linha.split(MARCA_TPD + ":", 1)[-1].strip() or "o limite de tokens por dia foi atingido"
             elif custo > teto_usd:
                 motivo = f"o custo acumulado (US$ {custo:.2f}) passou do teto de US$ {teto_usd:.2f}"
             elif time.time() - inicio > tempo_maximo_s:
@@ -278,6 +282,8 @@ def main(argv=None):
     print("\n".join(resumo))
     if parou_413:
         return SAIDA_413
+    if motivo and (pasta / "parada_diaria.json").is_file():
+        return SAIDA_TPD
     return SAIDA_TETO if motivo and "interrompida" not in motivo else codigo
 
 

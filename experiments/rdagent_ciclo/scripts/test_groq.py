@@ -212,6 +212,7 @@ def test_limite_do_plano_espera_e_repete(backend, tmp_path, monkeypatch):
         backend.completar(model="gpt-4o", messages=[], _dormir=dormidas.append)
     assert fila == [] and linhas(tmp_path)[-1]["situacao"] == "desistiu_429"
     monkeypatch.setenv("RDCICLO_ESPERA_MAXIMA_S", "60")
+    monkeypatch.setenv("RDCICLO_ESPERA_MAXIMA_DIARIA_S", "99999")              # aqui o teste é o da espera máxima geral
     fila[:] = [limite(MSG_429, {"retry-after": "3600"})]
     with pytest.raises(Exception, match="Rate limit"):
         backend.completar(model="gpt-4o", messages=[], _dormir=dormidas.append)
@@ -272,6 +273,30 @@ def test_o_ritmo_entra_antes_de_cada_envio(backend, tmp_path, monkeypatch):
     assert [l["ritmo_s"] for l in linhas(tmp_path)] == ["", "", "60"]
     backend.completar(model="x", messages=[], max_tokens=4000)                   # o limite de saída pedido entra na reserva
     assert relogio.dormidas[-1] > 0 and len(relogio.dormidas) == 2
+
+
+def test_limite_diario_com_espera_longa_encerra_a_rodada(backend, tmp_path, monkeypatch, capsys):
+    fila = [limite(MSG_429, {"retry-after": "7200"})]                           # duas horas: para
+    monkeypatch.setattr(backend, "_ORIGINAL", lambda *a, **k: (_ for _ in ()).throw(fila.pop(0)))
+    dormidas = []
+    with pytest.raises(SystemExit) as parada:
+        backend.completar(model="gpt-4o", messages=[], _dormir=dormidas.append)
+    saida = capsys.readouterr().out
+    assert parada.value.code == backend.SAIDA_TPD == ciclo.SAIDA_TPD and dormidas == []
+    assert saida.startswith(backend.MARCA_TPD) and backend.MARCA_TPD == ciclo.MARCA_TPD and "TPD=200000" in saida
+    assert "org_inventada" not in saida and linhas(tmp_path)[-1]["situacao"] == "parada_limite_diario"
+    assert json.loads((tmp_path / "parada_diaria.json").read_text())["limite"] == "TPD=200000"
+    # espera curta pelo limite diário (menos de 30 minutos): espera e segue
+    resposta = SimpleNamespace(usage=SimpleNamespace(prompt_tokens=10, completion_tokens=5), _hidden_params={})
+    fila[:] = [limite(MSG_429, {"retry-after": "545"}), resposta]
+
+    def original(*a, **k):
+        item = fila.pop(0)
+        if isinstance(item, Exception):
+            raise item
+        return item
+    monkeypatch.setattr(backend, "_ORIGINAL", original)
+    assert backend.completar(model="gpt-4o", messages=[], _dormir=dormidas.append) is resposta and dormidas == [547.0]
 
 
 def test_leitura_das_mensagens_do_groq(backend):

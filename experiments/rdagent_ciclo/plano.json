@@ -123,6 +123,23 @@
    "teto_de_saida": "nenhum: o RD-Agent não pede limite de saída (CHAT_MAX_TOKENS não é definido)",
    "http_413": "continua parando a rodada",
    "http_429": "as esperas continuam, como reserva"
+  },
+  {
+   "data": "2026-12-04",
+   "arquivo": "EMENDA_GROQ.md, seção 'Acréscimo de 2026-12-04: os limites do painel e a parada pelo limite diário'",
+   "quando": "depois dos dois ensaios de 2 ciclos e antes de qualquer ciclo dos 30",
+   "limites_do_painel": {
+    "modelo": "openai/gpt-oss-120b",
+    "pedidos_por_minuto": 30,
+    "pedidos_por_dia": 1000,
+    "tokens_por_minuto": 8000,
+    "tokens_por_dia": 200000
+   },
+   "parada_pelo_limite_diario": {
+    "RDCICLO_ESPERA_MAXIMA_DIARIA_S": 1800,
+    "regra": "recusa pelo limite de tokens por dia com espera pedida acima de 30 minutos encerra a rodada de forma limpa; substitui, só para esse limite, a espera de até 25 horas"
+   },
+   "sem_troca": "não há troca de modelo nem de provedor para contornar o limite"
   }
  ]
 }

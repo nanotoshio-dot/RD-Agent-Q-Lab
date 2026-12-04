@@ -1,8 +1,8 @@
 name: Release
+# Not run on each push: release-please may not create pull requests in this repository, so every run since
+# 2026-12-02 failed. It can still be started by hand from the Actions tab once that permission is granted.
 on:
-  push:
-    branches:
-      - main
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:

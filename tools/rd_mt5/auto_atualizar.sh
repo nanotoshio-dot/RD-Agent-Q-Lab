@@ -21,8 +21,17 @@ aviso() {  # no registro e na janela
     echo "RD: $*" >&3 || true
 }
 
-ocupado() {  # algo que le ou constroi os dados esta rodando
-    pgrep -f "[r]dagent\.app\.(market_launcher|qlib_rd_loop)|[r]dagent fin_|[b]in/qrun|[u]s_market_data (build|audit)|[p]ython[^ ]* (.*[ /])?(gerar_sinais|run_baseline|run_model_baseline|run_template|select_lgb|holdout_compare)\.py" > /dev/null
+ocupado() {  # algo que le ou constroi os dados esta rodando. A pesquisa semanal da IA (RD_PESQUISA_IA=1) nao
+    local pid  # conta: os sinais saem mesmo com ela rodando, e so a troca dos dados espera por ela (pesquisa_da_ia)
+    for pid in $(pgrep -f "[r]dagent\.app\.(market_launcher|qlib_rd_loop)|[r]dagent fin_|[b]in/qrun|[u]s_market_data (build|audit)|[p]ython[^ ]* (.*[ /])?(gerar_sinais|run_baseline|run_model_baseline|run_template|select_lgb|holdout_compare)\.py"); do
+        [ -r "/proc/$pid/environ" ] || continue
+        grep -qzx 'RD_PESQUISA_IA=1' "/proc/$pid/environ" 2> /dev/null || return 0
+    done
+    return 1
+}
+
+pesquisa_da_ia() {  # a pesquisa semanal da IA le os dados em uso durante horas: a troca espera ela terminar
+    pgrep -f "[p]ython[^ ]* (.*[ /])?pesquisa_ia\.py" > /dev/null
 }
 
 retomavel() {  # a construcao parou antes de mexer nos precos: pode continuar com o que ja baixou
@@ -87,7 +96,7 @@ atualizar_dados() {
     local novo=$Q/us_data_2026_auto_$FIM pronta pasta livre modelo parecer
     # uma versao aprovada que ficou esperando (havia pesquisa rodando) entra primeiro
     pronta=$(pronta_mais_nova)
-    if [ -n "$pronta" ] && ! ocupado; then
+    if [ -n "$pronta" ] && ! ocupado && ! pesquisa_da_ia; then
         trocar "$pronta"
         if [[ ! "$(ultimo_dia "$ATIVO")" < "$FIM" ]]; then
             descartar_tentativas todas ""
@@ -145,7 +154,7 @@ atualizar_dados() {
         touch "$novo/$MARCA"
     fi
     descartar_tentativas todas "$novo"
-    if ocupado; then
+    if ocupado || pesquisa_da_ia; then
         aviso "ha pesquisa rodando: a troca dos dados fica para a proxima execucao"
         return 0
     fi

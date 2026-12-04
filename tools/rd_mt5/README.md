@@ -20,6 +20,14 @@
 | `mql5/Experts/RD/RD_Sombra.mq5` | Records what it would buy; it has no order code |
 | `mql5/Experts/RD/RD_Demo.mq5` | Sends orders on a demo hedging account in USD (on by default; it refuses other accounts) |
 | `tests/teste_auto.sh` | Tests the daily job with a fake builder in a temporary folder (about 1 minute) |
+| `pesquisa_ia.sh`, `pesquisa_ia.py` | Weekly job: the bot calls the AI (Groq first, then NVIDIA) and judges what it finds ([PESQUISA_IA.md](PESQUISA_IA.md)) |
+| `juiz.py` | The judge's fixed rules: an AI factor joins the ranking only after passing twice on days the AI never saw |
+| `fatores_ia.py` | Checks and runs the AI's factor code apart from everything else; feeds the approved factors to the ranking |
+| `corte.py` | Copies the data in use up to a day: what the AI may see |
+| `modelo.py` | The calibrated model, shared by the ranking and the judge |
+| `chaves.py`, `gravar_chave.sh` | Keys of the AI providers, kept only on this computer |
+| `atualizar_bot.sh` | Brings this computer to the version on GitHub and checks it (refuses local changes) |
+| `tests/test_pesquisa_ia.py`, `tests/teste_atualizar_bot.sh` | Tests of the AI research and of the update, without calling any provider |
 
 Runs in WSL2 with MetaTrader 5 on Windows. Messages are in Portuguese.
 
@@ -80,6 +88,15 @@ starts some minutes after it is available again; after logging off, start it by 
 `Start-ScheduledTask -TaskName "RD sinais"`. The last result is in `Get-ScheduledTaskInfo -TaskName "RD sinais"`
 and in `~/.rdagent/rd_mt5/auto_atualizar.log`. Remove it with
 `Unregister-ScheduledTask -TaskName "RD sinais" -Confirm:$false`.
+
+## Weekly AI research
+
+Once a week the bot calls the AI by itself: RD-Agent proposes and codes new factors on data that stops a year
+before the last trading day, and a judge with fixed rules decides whether they may join the ranking. A factor must
+pass on that hidden year and again on the six months after it was frozen. With nothing approved, the ranking stays
+the calibrated model alone. Set up (update, save a key, schedule), rules, kill switches and limits:
+[PESQUISA_IA.md](PESQUISA_IA.md) (in Portuguese). The daily update publishes the ranking even while the research
+runs; only the swap of the data in use waits for it.
 
 **Known limit:** the data builder stops when more than a few current index members (1% of those it needs, at least
 2) get no data from Yahoo. Three members already get none (KVUE, PSKY, WBD on 2026-11-26), so a few more would

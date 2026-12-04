@@ -6,6 +6,8 @@ Alpha20 plus nine price and volume features, a 10-day label, and a small LightGB
 on all data up to the label horizon. In that test it beat the old baseline by a wide margin but did not pass the
 pre-registered bar (daily excess over SPY t = 1.59, max drawdown -66%). It is for demo accounts only and is not a
 recommendation. Set RD_MODELO=baseline to go back to the Alpha20 baseline of the Qlib factor template.
+AI factors that the judge approved (PESQUISA_IA.md) join the calibrated model as extra features; with none, or
+when computing them fails, the ranking is the one above. RD_IA=nao leaves them out.
 Data folder: RD_DADOS (default ~/.qlib/qlib_data). Work folder: RD_ESTADO (default ~/.rdagent/rd_mt5).
 """
 
@@ -17,6 +19,7 @@ from pathlib import Path
 
 PROJECT = Path(os.environ.get("RD_PROJETO") or Path(__file__).resolve().parents[2])
 sys.path.insert(0, str(PROJECT))
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # modelo.py and fatores_ia.py; -I leaves this folder out
 os.environ["MLFLOW_ALLOW_FILE_STORE"] = "true"
 
 state = Path(os.environ.get("RD_ESTADO", Path.home() / ".rdagent/rd_mt5"))
@@ -30,60 +33,25 @@ work.mkdir(parents=True, exist_ok=True)
 os.environ["WORKSPACE_PATH"] = str(work / "rd_ws")
 os.chdir(work)  # Qlib's recorder writes ./mlruns
 
-import jinja2  # noqa: E402
-import jinja2.meta  # noqa: E402
+import fatores_ia  # noqa: E402
+import modelo  # noqa: E402
 import pandas as pd  # noqa: E402
 import qlib  # noqa: E402
-import yaml  # noqa: E402
 from qlib.utils import init_instance_by_config  # noqa: E402
 from qlib.workflow import R  # noqa: E402
 
-from rdagent.app.market_launcher import (  # noqa: E402
-    build_child_environment,
-    build_market_context,
-)
 from rdagent.utils.qlib import ALPHA20  # noqa: E402
 
 # The calibrated model (docs/research/calibration-2026-11-29.md); RD_MODELO=baseline keeps the old one.
 CALIBRATED = os.environ.get("RD_MODELO", "calibrado") != "baseline"
-EXTRA = {
-    "RET5": "$close/Ref($close, 5) - 1",
-    "RET10": "$close/Ref($close, 10) - 1",
-    "RET20": "$close/Ref($close, 20) - 1",
-    "RET60": "$close/Ref($close, 60) - 1",
-    "RET120": "$close/Ref($close, 120) - 1",
-    "VOL20": "Std($close/Ref($close, 1) - 1, 20)",
-    "VOL60": "Std($close/Ref($close, 1) - 1, 60)",
-    "MAX252": "$close/Max($high, 252) - 1",
-    "VZ20": "($volume - Mean($volume, 20))/(Std($volume, 20) + 1e-12)",
-}
-FEATURES = {**ALPHA20, **EXTRA} if CALIBRATED else ALPHA20
-LABEL = "Ref($close, -11)/Ref($close, -1) - 1"  # 10 trading days from the close of t+1
-TREES = 26
-# LightGBM trained directly, with no validation set: with one, early stopping would cut the model at the
-# "best" tree of a short window, and the model would no longer be the one that was tested
-PARAMS = {
-    "objective": "regression",
-    "learning_rate": 0.05,
-    "num_leaves": 31,
-    "min_data_in_leaf": 2000,
-    "lambda_l2": 10.0,
-    "feature_fraction": 0.8,
-    "bagging_fraction": 0.8,
-    "bagging_freq": 1,
-    "seed": 42,
-    "deterministic": True,
-    "force_row_wise": True,
-    "num_threads": os.cpu_count() or 1,
-    "verbosity": -1,
-}
+FEATURES = {**ALPHA20, **modelo.EXTRA} if CALIBRATED else ALPHA20
 
 last_day = date.fromisoformat((provider / "calendars/day.txt").read_text().split()[-1])
 if CALIBRATED:
     # the periods must not overlap: training up to a month before the last day, then a short validation
     # window (it only reports, the tree count is fixed) whose 10-day labels are already known, then the test
     periods = [
-        date(2010, 1, 1),
+        modelo.TRAIN_START,
         last_day - timedelta(days=31),
         last_day - timedelta(days=30),
         last_day - timedelta(days=20),
@@ -99,31 +67,22 @@ else:
         last_day - timedelta(days=15),
         last_day,
     ]
-env = build_child_environment(build_market_context(market, provider, *periods), base_env={})
-names = ("train_start", "train_end", "valid_start", "valid_end", "test_start", "test_end")
-env.update({name: value.isoformat() for name, value in zip(names, periods)})
-env.update(feature_names=str(list(FEATURES)), feature_expressions=str(list(FEATURES.values())))
-text = (PROJECT / "rdagent/scenarios/qlib/experiment/factor_template/conf_baseline.yaml").read_text()
-template = jinja2.Template(text)
-variables = jinja2.meta.find_undeclared_variables(template.environment.parse(text))
-config = yaml.safe_load(template.render({name: env[name] for name in variables if name in env}))
-if CALIBRATED:
-    loader = config["task"]["dataset"]["kwargs"]["handler"]["kwargs"]["data_loader"]["kwargs"]["dataloader_l"][0]
-    loader["kwargs"]["config"]["label"] = [[LABEL], ["LABEL0"]]
+# AI factors approved by the judge; any problem with them leaves the model as it was
+factors, ai_note = (None, "")
+if CALIBRATED and market == "us-sp500":
+    factors, ai_note = fatores_ia.para_o_ranking(state / "ia", provider, work / "fatores_ia")
+    if ai_note:
+        print(ai_note)
+env, config = modelo.qlib_config(
+    PROJECT, market, provider, periods, FEATURES, label=modelo.LABEL if CALIBRATED else None, factors=factors
+)
 
 qlib.init(provider_uri=str(provider), region=env["RD_MARKET_REGION"], kernels=1)
 dataset = init_instance_by_config(config["task"]["dataset"])
 with R.start(experiment_name="sinais_rd"):
     if CALIBRATED:
-        import lightgbm as lgb  # noqa: PLC0415
-        from qlib.data.dataset.handler import DataHandlerLP  # noqa: PLC0415
-
-        train = dataset.prepare("train", col_set=["feature", "label"], data_key=DataHandlerLP.DK_L)
-        booster = lgb.train(
-            PARAMS, lgb.Dataset(train["feature"].values, label=train["label"].values.ravel()), num_boost_round=TREES
-        )
-        test = dataset.prepare("test", col_set="feature", data_key=DataHandlerLP.DK_I)
-        prediction = pd.Series(booster.predict(test.values), index=test.index)
+        booster = modelo.train(dataset)
+        prediction = modelo.predict(booster, dataset)
         trees = booster.num_trees()
     else:
         model = init_instance_by_config(config["task"]["model"])
@@ -158,4 +117,5 @@ print(f"{len(rows)} sinais de {day.date()} em {output}")
 print(
     f"modelo: {'calibrado' if CALIBRATED else 'baseline'}, {trees} arvore(s), "
     f"{scores.nunique()} notas distintas para {len(scores)} acoes"
+    + (f", com {fatores_ia.colunas(factors)} fator(es) da IA" if factors is not None else "")
 )

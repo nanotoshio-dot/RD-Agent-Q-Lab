@@ -60,7 +60,8 @@ FIM_PYTHON
 # so enxerga os processos do proprio teste: pesquisas reais em andamento nao atrapalham
 cat > "$S/bin/pgrep" <<'FIM_PGREP'
 #!/usr/bin/env bash
-/usr/bin/pgrep -a -f "$2" | grep -F -- "$FAKE_RAIZ"
+set -o pipefail
+/usr/bin/pgrep -a -f "$2" | grep -F -- "$FAKE_RAIZ" | cut -d' ' -f1
 FIM_PGREP
 chmod +x "$S/bin/python" "$S/bin/curl" "$S/bin/df" "$S/bin/pgrep" "$S/rd/auto_atualizar.sh" "$S/rd/atualizar_sinais.sh"
 
@@ -209,6 +210,18 @@ wait
 (exec -a "nano $S/gerar_sinais.py" sleep 5) & sleep 0.5; rodar 2026-12-18 ok
 ver "editor aberto nao adia" grep -q "sinais ja sao" "$S/janela"
 wait
+(export RD_PESQUISA_IA=1; exec -a "$S/p/bin/qrun conf.yaml" sleep 5) & sleep 0.5; rodar 2026-12-21 ok
+ver "ciclo da pesquisa da IA nao impede a atualizacao" tem us_data_2026 2026-12-21
+ver "sinais de 21" sinal 2026-12-21
+wait
+(export RD_PESQUISA_IA=1; exec -a "python3 -I $S/rd/pesquisa_ia.py" sleep 8) & sleep 0.5; rodar 2026-12-22 ok
+ver "pesquisa da IA rodando: a troca espera" grep -q "troca dos dados fica para a proxima" "$S/janela"
+ver "ativo ainda ate 21" tem us_data_2026 2026-12-21
+ver "os sinais saem mesmo assim" grep -q "sinais ja sao de 2026-12-21" "$S/janela"
+wait
+rodar 2026-12-22 ok
+ver "pesquisa da IA terminou: a troca entra" tem us_data_2026 2026-12-22
+ver "sinais de 22" sinal 2026-12-22
 
 echo "21. sobras de exclusao interrompida"
 mkdir -p "$S/q/us_data_2026_anterior.apagar" "$S/q/us_data_2026_auto_2026-01-02.apagar"

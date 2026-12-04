@@ -26,7 +26,7 @@
 | `corte.py` | Copies the data in use up to a day: what the AI may see |
 | `modelo.py` | The calibrated model, shared by the ranking and the judge |
 | `chaves.py`, `gravar_chave.sh` | Keys of the AI providers, kept only on this computer |
-| `atualizar_bot.sh` | Brings this computer to the version on GitHub and checks it (refuses local changes) |
+| `atualizar_bot.sh` | Brings this computer to the version on GitHub and checks it; local changes go to a branch first |
 | `tests/test_pesquisa_ia.py`, `tests/teste_atualizar_bot.sh` | Tests of the AI research and of the update, without calling any provider |
 
 Runs in WSL2 with MetaTrader 5 on Windows. Messages are in Portuguese.

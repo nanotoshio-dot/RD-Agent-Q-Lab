@@ -72,8 +72,17 @@ No terminal do Ubuntu (WSL), na pasta do projeto:
 git fetch origin main && git show origin/main:tools/rd_mt5/atualizar_bot.sh | bash
 ```
 
-O script se recusa a mexer se houver arquivos do projeto alterados neste computador ou se o ramo não for `main`.
-Ele traz a versão nova e confere o Python. Depois mostra o que a pesquisa faria, sem chamar nenhuma IA.
+O script traz a versão nova e confere o Python. Depois mostra o que a pesquisa faria, sem chamar nenhuma IA.
+
+Se o projeto estiver em outro ramo, ou com arquivos do projeto alterados neste computador, ele guarda isso antes
+de passar para o `main`:
+
+- as mudanças locais vão para um ramo novo, `guardado-<data>`;
+- os arquivos daqui que estiverem no caminho do `main` vão para `~/.rdagent/rd_mt5/guardado/`;
+- o ramo de antes continua como estava;
+- um `main` daqui com commits que o GitHub não tem vira o ramo `guardado-<data>-main`.
+
+Nada é apagado nem enviado ao GitHub. Se alguma parte do bot estiver rodando, o script para sem mudar nada.
 
 **2. Gravar a chave** (de um fornecedor ou dos dois)
 

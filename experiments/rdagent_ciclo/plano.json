@@ -181,6 +181,45 @@
    },
    "nao_muda": "30 ciclos, corte dos dados em 2019-12-31, períodos, universo, referência, custos, critérios, paradas e conferências",
    "resultado_da_sondagem": {"data": "2026-12-04", "passou": false, "motivo": "HTTP 410: a NVIDIA retirou o modelo openai/gpt-oss-120b em 2026-09-03; os dois candidatos de embeddings também não estão no catálogo", "consequencia": "nenhum ciclo rodou com a NVIDIA; trocar de modelo é decisão do usuário e pede nova emenda"}
+  },
+  {
+   "data": "2026-12-04",
+   "arquivo": "EMENDA_NVIDIA.md, seção 'Acréscimo de 2026-12-04: troca dos modelos por regra fixa'",
+   "quando": "antes de qualquer pedido a um modelo novo",
+   "quem_decidiu": "a sessão principal, dentro do pedido do usuário de fazer o possível para iniciar os testes; o usuário é avisado por ela",
+   "motivo": "openai/gpt-oss-120b saiu do catálogo da NVIDIA (HTTP 410, fim da vida em 2026-09-03); os ensaios do Groq ficam como estudo de viabilidade, fora dos 30 ciclos; continua valendo um modelo só nos 30 ciclos",
+   "conversa": {
+    "ordem": [
+     "nvidia/nemotron-3-ultra-550b-a55b",
+     "moonshotai/kimi-k3.1-pro",
+     "mistralai/mistral-large-4-1t-a52b"
+    ],
+    "regra": "fica o primeiro que passar nos quatro testes; os seguintes não são testados; se nenhum passar, para",
+    "testes": [
+     "responde com a chave",
+     "no modo JSON o conteúdo é JSON válido, sem raciocínio misturado",
+     "um pedido curto de código volta com Python que compila e finish_reason stop",
+     "esse pedido responde em até 120 s"
+    ],
+    "criterio": "só disponibilidade e formato; nenhum resultado de ciclo"
+   },
+   "embeddings": {
+    "ordem": [
+     "nvidia/nemotron-3.5-embed-1b",
+     "nvidia/llama-3.2-nv-embedqa-1b-v1",
+     "nvidia/nv-embedqa-mistral-7b-v2"
+    ],
+    "regra": "fica o primeiro que devolver vetores para 2 textos com input_type=passage e truncate=END; parâmetro recusado é registrado e retirado"
+   },
+   "geracao": {
+    "temperatura": 0.5,
+    "esforco_de_raciocinio": "não definido",
+    "CHAT_STREAM": false,
+    "limite_de_saida": "não pedido",
+    "modo_json": "ligado",
+    "ficha_do_modelo": "janela de contexto documentada do modelo escolhido; sem documentação, 32768 tokens de janela com 8192 reservados para a saída"
+   },
+   "nao_muda": "ritmo, paradas e todo o resto da emenda e do plano"
   }
  ]
 }

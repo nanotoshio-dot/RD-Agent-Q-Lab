@@ -58,3 +58,46 @@ Os 30 ciclos, o corte dos dados em 2019-12-31, os períodos, o universo, a refer
 - **A chave não foi conferida:** a recusa veio antes de a chave ser examinada, e a lista de modelos é pública.
 - **Nenhum outro modelo foi chamado e nenhum ciclo rodou com a NVIDIA.** Trocar o modelo de conversa ou o de embeddings muda o que esta emenda fixou, e é decisão do usuário. Uma nova emenda, escrita antes de qualquer pedido ao modelo novo, deve dizer qual modelo e por quê.
 - O código da NVIDIA (ritmo, paradas, encaminhamento de embeddings, sondagem) está pronto e testado sem rede, e serve a qualquer modelo do catálogo.
+
+## Acréscimo de 2026-12-04: troca dos modelos por regra fixa
+
+Escrito **antes de qualquer pedido a um modelo novo**. A decisão de seguir com a NVIDIA e a ordem dos candidatos vieram da sessão principal, dentro do pedido do usuário de fazer o possível para iniciar os testes; o usuário é avisado por ela.
+
+### Por que
+
+O `openai/gpt-oss-120b` saiu do catálogo da NVIDIA (HTTP 410, fim da vida em 2026-09-03). Com isso:
+
+- **A comparação direta com os ensaios do Groq se perde.** Eles ficam registrados como estudo de viabilidade, fora dos 30 ciclos.
+- **O que o plano exige continua valendo:** um modelo só nos 30 ciclos.
+
+### Modelo de conversa: ordem fixa
+
+A escolha é só por disponibilidade e formato. Nenhum resultado de ciclo entra nela.
+
+1. `nvidia/nemotron-3-ultra-550b-a55b` (da própria NVIDIA, com menos risco de sair do catálogo no meio da rodada)
+2. `moonshotai/kimi-k3.1-pro`
+3. `mistralai/mistral-large-4-1t-a52b`
+
+Fica o primeiro que passar nos quatro testes. Assim que um passa, os seguintes não são testados. Se nenhum passar, o trabalho para e isso é relatado.
+
+- **(a)** responde com a chave;
+- **(b)** no modo JSON, o conteúdo é JSON válido, sem texto de raciocínio misturado (raciocínio num campo separado é aceito);
+- **(c)** um pedido curto de código (uma função pandas de um fator simples) volta com Python que compila e termina com `finish_reason` igual a `stop`;
+- **(d)** esse pedido de código responde em até 120 segundos.
+
+### Modelo de embeddings: ordem fixa
+
+1. `nvidia/nemotron-3.5-embed-1b`
+2. `nvidia/llama-3.2-nv-embedqa-1b-v1`
+3. `nvidia/nv-embedqa-mistral-7b-v2`
+
+Fica o primeiro que devolver vetores para 2 textos com `input_type=passage` e `truncate=END`. Se o modelo não aceitar um desses dois parâmetros, isso é registrado e ele é usado sem o parâmetro recusado.
+
+### Geração
+
+- Os mesmos parâmetros do Groq quando o modelo aceitar: temperatura 0,5, nenhum esforço de raciocínio definido, resposta inteira, nenhum limite de saída pedido, modo JSON ligado.
+- **Ficha do modelo no LiteLLM:** a janela de contexto documentada do modelo escolhido, e não a do gpt-oss. Se eu não achar a documentação, vale um valor conservador: 32.768 tokens de janela, dos quais 8.192 reservados para a saída. O valor usado fica registrado abaixo, antes do ensaio.
+
+### O que não muda
+
+Ritmo, paradas e todo o resto desta emenda e do plano.

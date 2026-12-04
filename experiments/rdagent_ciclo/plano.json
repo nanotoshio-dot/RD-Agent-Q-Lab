@@ -140,6 +140,46 @@
     "regra": "recusa pelo limite de tokens por dia com espera pedida acima de 30 minutos encerra a rodada de forma limpa; substitui, só para esse limite, a espera de até 25 horas"
    },
    "sem_troca": "não há troca de modelo nem de provedor para contornar o limite"
+  },
+  {
+   "data": "2026-12-04",
+   "arquivo": "EMENDA_NVIDIA.md",
+   "quando": "antes de qualquer pedido à NVIDIA e antes de qualquer ciclo dos 30; os ensaios do Groq ficam registrados como estão",
+   "fornecedor": "NVIDIA, plano grátis (https://integrate.api.nvidia.com/v1)",
+   "modelo_de_conversa": "nvidia_nim/openai/gpt-oss-120b (o mesmo modelo dos ensaios do Groq)",
+   "parametros_de_geracao": {
+    "temperatura": 0.5,
+    "esforco_de_raciocinio": "não definido",
+    "CHAT_STREAM": false,
+    "limite_de_saida": "não pedido",
+    "ficha_do_modelo": "copiada da ficha do LiteLLM para groq/openai/gpt-oss-120b: modo JSON ligado, 131072 tokens de entrada, 65536 de saída",
+    "diferencas_possiveis": "decididas só pela sondagem e registradas antes do ensaio: modo JSON desligado se a NVIDIA o recusar; limite de saída fixado no máximo permitido se o padrão cortar respostas"
+   },
+   "embeddings": {
+    "primeira_escolha": "nvidia/llama-3.2-nv-embedqa-1b-v2",
+    "se_nao_responder_na_sondagem": "nvidia/nv-embedqa-e5-v5",
+    "criterio": "só disponibilidade; nenhum resultado de ciclo entra na escolha",
+    "input_type": "passage, para todos os textos",
+    "truncate": "END",
+    "rota": "servidor local do lançador em modo de encaminhamento; lotes de até 8 textos; cache em disco; contagem de pedidos",
+    "nome_no_rdagent": "litellm_proxy/rdciclo-nvidia/<modelo>"
+   },
+   "ritmo": {
+    "conversa_pedidos_por_minuto": 20,
+    "embeddings_pedidos_por_minuto": 15,
+    "RDCICLO_TETO_TOKENS_MINUTO": 0,
+    "limite_citado": "cerca de 40 pedidos por minuto; vem de fórum, não de documento oficial"
+   },
+   "paradas": {
+    "http_429": "espera o Retry-After mais 2 s (mínimo 5 s; 60 s sem cabeçalho); até 40 esperas por pedido",
+    "http_401_402_403": "a rodada para na hora; chave recusada ou crédito esgotado",
+    "pedido_grande_demais": "a rodada para; nada é encurtado",
+    "outras_falhas": {
+     "MAX_RETRY": 10,
+     "RETRY_WAIT_SECONDS": 20
+    }
+   },
+   "nao_muda": "30 ciclos, corte dos dados em 2019-12-31, períodos, universo, referência, custos, critérios, paradas e conferências"
   }
  ]
 }

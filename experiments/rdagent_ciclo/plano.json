@@ -109,6 +109,20 @@
     "custo zero: o valor em dólares registrado é só uma conta pela tabela de preços; o limite de US$ 50 no provedor não é necessário no plano grátis"
    ],
    "nao_muda": "todo o resto do plano: 30 ciclos, períodos, universo, referência, custos, critérios, paradas e conferências"
+  },
+  {
+   "data": "2026-12-04",
+   "arquivo": "EMENDA_GROQ.md, seção 'Acréscimo de 2026-12-04: ritmo abaixo do limite por minuto'",
+   "quando": "depois do primeiro ensaio de 2 ciclos e antes de qualquer ciclo dos 30; a pedido do usuário",
+   "o_que_e": "ajuste de ritmo; não muda nenhuma regra do plano nem o que o modelo lê",
+   "ritmo": {
+    "RDCICLO_TETO_TOKENS_MINUTO": 7777,
+    "janela_s": 60,
+    "conta": "tokens de entrada estimados mais o limite de saída pedido; corrigidos pelo uso que o Groq devolve (entrada mais saída); pedido recusado não conta"
+   },
+   "teto_de_saida": "nenhum: o RD-Agent não pede limite de saída (CHAT_MAX_TOKENS não é definido)",
+   "http_413": "continua parando a rodada",
+   "http_429": "as esperas continuam, como reserva"
   }
  ]
 }

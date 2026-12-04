@@ -90,12 +90,13 @@ def resumo_das_chamadas(arquivo):
     """Totais de chamadas.csv (escrito por backend_groq.py): pedidos, tokens, maior pedido e esperas."""
     r = {"pedidos_ok": 0, "tokens_entrada": 0, "tokens_saida": 0, "maior_pedido_tokens": 0, "esperas_429": 0,
          "segundos_esperando": 0.0, "paradas_413": 0, "erros": 0, "limites_recusados": [],
-         "limite_tokens_minuto": None, "limite_pedidos_dia": None}
+         "limite_tokens_minuto": None, "limite_pedidos_dia": None, "segundos_de_ritmo": 0.0}
     if not Path(arquivo).is_file():
         return None
     with open(arquivo, newline="") as f:
         for linha in csv.DictReader(f):
             entrada = int(float(linha["tokens_entrada"] or 0))
+            r["segundos_de_ritmo"] += float(linha.get("ritmo_s") or 0)
             r["maior_pedido_tokens"] = max(r["maior_pedido_tokens"], entrada)
             if linha["situacao"] == "ok":
                 r["pedidos_ok"] += 1
@@ -268,7 +269,8 @@ def main(argv=None):
         resumo += [f"Pedidos de conversa atendidos: {chamadas['pedidos_ok']}; tokens de entrada: {chamadas['tokens_entrada']}; "
                    f"tokens de saída: {chamadas['tokens_saida']}; maior pedido: {chamadas['maior_pedido_tokens']} tokens",
                    f"Esperas por limite do provedor (HTTP 429): {chamadas['esperas_429']}, "
-                   f"{chamadas['segundos_esperando'] / 60:.0f} min no total"
+                   f"{chamadas['segundos_esperando'] / 60:.0f} min no total; esperas de ritmo, antes de enviar: "
+                   f"{chamadas['segundos_de_ritmo'] / 60:.0f} min"
                    + (f"; limites que barraram: {', '.join(chamadas['limites_recusados'])}" if chamadas["limites_recusados"] else ""),
                    f"Registro de cada pedido: {pasta / ARQUIVO_CSV}"]
     resumo.append(f"Registros e relatório do RD-Agent: {raiz / 'mercados' / valores['RDCICLO_MERCADO']}")

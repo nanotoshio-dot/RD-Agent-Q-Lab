@@ -148,6 +148,7 @@ def backend(tmp_path, monkeypatch):
     monkeypatch.setenv("LITELLM_LOCAL_MODEL_COST_MAP", "True")
     monkeypatch.chdir(tmp_path)
     import backend_groq
+    monkeypatch.setattr(backend_groq, "LIMITADOR", backend_groq.Limitador())      # cada teste começa com a janela vazia
     return backend_groq
 
 
@@ -214,6 +215,63 @@ def test_limite_do_plano_espera_e_repete(backend, tmp_path, monkeypatch):
     fila[:] = [limite(MSG_429, {"retry-after": "3600"})]
     with pytest.raises(Exception, match="Rate limit"):
         backend.completar(model="gpt-4o", messages=[], _dormir=dormidas.append)
+
+
+class Relogio:
+    """Relógio de mentira: dormir só adianta o tempo."""
+    def __init__(self): self.agora, self.dormidas = 1000.0, []
+    def __call__(self): return self.agora
+    def dormir(self, s): self.dormidas.append(s); self.agora += s
+
+
+def test_limitador_segura_a_soma_dos_ultimos_60_segundos(backend):
+    relogio = Relogio()
+    lim = backend.Limitador(teto=7777, relogio=relogio, dormir=relogio.dormir)
+    assert backend.TETO_PADRAO == 7777 and backend.LIMITADOR.teto == 7777
+    a, esperou = lim.reservar(3000)
+    relogio.agora += 10
+    b, esperou_b = lim.reservar(4000)
+    assert (esperou, esperou_b, relogio.dormidas, lim.soma()) == (0.0, 0.0, [], 7000)
+    relogio.agora += 5                                         # t=15 s: 7.000 na janela; 1.000 a mais não cabem
+    c, esperou_c = lim.reservar(1000)
+    assert relogio.dormidas == [45.0] == [esperou_c] and lim.soma() == 5000      # esperou a reserva de 3.000 fazer 60 s
+    lim.corrigir(c, 2500)                                      # a resposta contou mais tokens do que a estimativa
+    assert lim.soma() == 6500
+    d, esperou_d = lim.reservar(2000)                          # agora precisa esperar a de 4.000 sair (entrou em t=10 s)
+    assert esperou_d == 10.0 and lim.soma() == 4500
+    lim.soltar(d)                                              # pedido recusado: os tokens dele deixam de contar
+    assert lim.soma() == 2500
+    # nunca passa do teto, e um pedido sozinho acima do teto segue sem espera infinita (o 413 cuida dele)
+    relogio2 = Relogio()
+    lim2 = backend.Limitador(teto=7777, relogio=relogio2, dormir=relogio2.dormir)
+    for tokens in (2500, 2600, 2400, 7100, 2300, 9000, 100):
+        lim2.reservar(tokens)
+        assert lim2.soma() <= 7777 or tokens > 7777
+        relogio2.agora += 1.5
+    assert sum(relogio2.dormidas) < 5 * 60
+    livre = backend.Limitador(teto=0, relogio=relogio2, dormir=relogio2.dormir)   # teto 0 desliga
+    n = len(relogio2.dormidas)
+    livre.reservar(50000); livre.reservar(50000)
+    assert len(relogio2.dormidas) == n
+
+
+def test_o_ritmo_entra_antes_de_cada_envio(backend, tmp_path, monkeypatch):
+    relogio = Relogio()
+    monkeypatch.setattr(backend, "LIMITADOR", backend.Limitador(teto=7777, relogio=relogio, dormir=relogio.dormir))
+    monkeypatch.setattr(backend, "_tokens_de_entrada", lambda modelo, mensagens: 3000)
+    envios = []
+
+    def original(*a, **k):
+        envios.append(relogio.agora)
+        return SimpleNamespace(usage=SimpleNamespace(prompt_tokens=3100, completion_tokens=900), _hidden_params={})
+    monkeypatch.setattr(backend, "_ORIGINAL", original)
+    for _ in range(3):
+        backend.completar(model="groq/openai/gpt-oss-120b", messages=[{"role": "user", "content": "x"}])
+    # 1º: 3.000 reservados, corrigidos para 4.000. 2º: 4.000 + 3.000 cabem. 3º: 8.000 + 3.000 não cabem: espera 60 s.
+    assert envios == [1000.0, 1000.0, 1060.0] and relogio.dormidas == [60.0]
+    assert [l["ritmo_s"] for l in linhas(tmp_path)] == ["", "", "60"]
+    backend.completar(model="x", messages=[], max_tokens=4000)                   # o limite de saída pedido entra na reserva
+    assert relogio.dormidas[-1] > 0 and len(relogio.dormidas) == 2
 
 
 def test_leitura_das_mensagens_do_groq(backend):

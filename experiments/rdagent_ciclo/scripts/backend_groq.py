@@ -5,6 +5,8 @@
 #   2. HTTP 429 (limite do plano): espera o tempo que o provedor informa e repete o mesmo pedido.
 #   3. HTTP 413 (um pedido maior que o limite por minuto): para a rodada com uma mensagem clara.
 #   4. Cada pedido de conversa vira uma linha em chamadas.csv, na pasta da rodada.
+#   5. Ritmo: antes de cada envio, espera o que for preciso para a soma dos tokens dos últimos 60 segundos
+#      ficar em até 7.777 (RDCICLO_TETO_TOKENS_MINUTO), abaixo do limite de 8.000 por minuto do plano.
 #
 # As regras de espera e de parada estão em EMENDA_GROQ.md. Nenhuma chave é lida, escrita ou mostrada aqui.
 import csv
@@ -29,7 +31,9 @@ SAIDA_413 = 8
 ARQUIVO_CSV = "chamadas.csv"
 ARQUIVO_413 = "parada_413.json"
 COLUNAS = ("hora", "tipo", "tokens_entrada", "tokens_saida", "situacao", "espera_s", "duracao_s",
-           "limite_tokens_minuto", "limite_pedidos_dia", "limite_recusado")
+           "limite_tokens_minuto", "limite_pedidos_dia", "limite_recusado", "ritmo_s")
+TETO_PADRAO = 7777
+JANELA_S = 60.0
 FOLGA_S = 2.0
 ESPERA_MINIMA_S = 5.0
 _TRAVA = threading.Lock()
@@ -38,6 +42,53 @@ _GRANDE = re.compile(r"Request too large", re.I)
 _NUMEROS = re.compile(r"Limit\s+(\d+).*?Requested\s+(\d+)", re.I | re.S)
 _TIPO_DE_LIMITE = re.compile(r"\((TPM|TPD|RPM|RPD)\)\s*:\s*Limit\s+(\d+)", re.I)
 _TENTE_EM = re.compile(r"try again in\s+(?:(\d+)h)?(?:(\d+)m(?!s))?(?:([\d.]+)s)?(?:([\d.]+)ms)?", re.I)
+
+
+class Limitador:
+    """Mantém a soma dos tokens dos últimos 60 segundos em até `teto`, esperando antes de cada envio.
+
+    Cada pedido reserva os tokens de entrada estimados mais o limite de saída pedido (se houver). Quando a
+    resposta chega, a reserva é corrigida para o que o provedor contou (entrada mais saída). Um pedido que
+    sozinho passa do teto não é segurado: ele segue, e o provedor responde com o HTTP 413 que para a rodada.
+    """
+
+    def __init__(self, teto=TETO_PADRAO, janela_s=JANELA_S, relogio=time.monotonic, dormir=time.sleep):
+        self.teto, self.janela_s, self.relogio, self.dormir = teto, janela_s, relogio, dormir
+        self.reservas = []                 # listas [instante, tokens]
+        self.trava = threading.Lock()
+
+    def soma(self):
+        agora = self.relogio()
+        self.reservas = [r for r in self.reservas if agora - r[0] < self.janela_s]
+        return sum(r[1] for r in self.reservas)
+
+    def reservar(self, tokens):
+        """Espera até caber e devolve (reserva, segundos esperados)."""
+        esperado = 0.0
+        with self.trava:
+            while self.teto and self.soma() + tokens > self.teto and self.reservas:
+                espera = max(0.05, self.janela_s - (self.relogio() - self.reservas[0][0]))
+                self.dormir(espera)
+                esperado += espera
+            reserva = [self.relogio(), tokens]
+            self.reservas.append(reserva)
+        return reserva, esperado
+
+    def corrigir(self, reserva, tokens):
+        reserva[1] = tokens
+
+    def soltar(self, reserva):
+        """O pedido foi recusado: os tokens dele não contam."""
+        with self.trava:
+            self.reservas = [r for r in self.reservas if r is not reserva]
+
+
+def teto_por_minuto():
+    valor = os.environ.get("RDCICLO_TETO_TOKENS_MINUTO")
+    return int(valor) if valor not in (None, "") else TETO_PADRAO
+
+
+LIMITADOR = Limitador(teto=teto_por_minuto())
 
 
 class PedidoGrandeDemais(SystemExit):
@@ -145,12 +196,18 @@ def completar(*args, _dormir=time.sleep, **kwargs):
     """litellm.completion com as esperas do 429, a parada do 413 e o registro em CSV."""
     modelo, mensagens = kwargs.get("model", ""), kwargs.get("messages", [])
     esperas = 0
+    estimativa = _tokens_de_entrada(modelo, mensagens) or 0
+    saida_pedida = int(kwargs.get("max_tokens") or kwargs.get("max_completion_tokens") or 0)
     while True:
+        reserva, ritmo = LIMITADOR.reservar(estimativa + saida_pedida)
+        if ritmo:
+            print(f"Ritmo: esperei {ritmo:.0f} s para ficar abaixo de {LIMITADOR.teto} tokens por minuto.", flush=True)
         inicio = time.time()
         try:
             resposta = _ORIGINAL(*args, **kwargs)
         except litellm.RateLimitError as erro:
-            entrada = _tokens_de_entrada(modelo, mensagens)
+            LIMITADOR.soltar(reserva)
+            entrada = estimativa or ""
             grande = pedido_grande_demais(erro)
             if grande is not None:
                 limite, pedido = grande
@@ -167,7 +224,7 @@ def completar(*args, _dormir=time.sleep, **kwargs):
             esperas += 1
             desiste = esperas > esperas_maximas() or espera > espera_maxima_s()
             anotar(_linha(inicio, tokens_entrada=entrada, situacao="desistiu_429" if desiste else "espera_429",
-                          espera_s=f"{espera:.0f}", limite_recusado=limite_recusado(erro)))
+                          espera_s=f"{espera:.0f}", limite_recusado=limite_recusado(erro), ritmo_s=f"{ritmo:.0f}" if ritmo else ""))
             if desiste:
                 raise
             print(f"Limite do provedor ({limite_recusado(erro) or 'HTTP 429'}): esperando {espera:.0f} s "
@@ -175,14 +232,17 @@ def completar(*args, _dormir=time.sleep, **kwargs):
             _dormir(espera)
             continue
         except Exception as erro:
-            anotar(_linha(inicio, tokens_entrada=_tokens_de_entrada(modelo, mensagens), situacao=f"erro:{type(erro).__name__}"))
+            LIMITADOR.soltar(reserva)
+            anotar(_linha(inicio, tokens_entrada=estimativa or "", situacao=f"erro:{type(erro).__name__}"))
             raise
         uso = getattr(resposta, "usage", None)
+        if uso is not None:
+            LIMITADOR.corrigir(reserva, int(getattr(uso, "prompt_tokens", 0) or 0) + int(getattr(uso, "completion_tokens", 0) or 0))
         cab = _cabecalhos(resposta)
         anotar(_linha(inicio, tokens_entrada=getattr(uso, "prompt_tokens", "") if uso else _tokens_de_entrada(modelo, mensagens),
                       tokens_saida=getattr(uso, "completion_tokens", "") if uso else "", situacao="ok",
                       limite_tokens_minuto=cab.get("x-ratelimit-limit-tokens", ""),
-                      limite_pedidos_dia=cab.get("x-ratelimit-limit-requests", "")))
+                      limite_pedidos_dia=cab.get("x-ratelimit-limit-requests", ""), ritmo_s=f"{ritmo:.0f}" if ritmo else ""))
         return resposta
 
 

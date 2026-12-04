@@ -51,3 +51,14 @@ Um pedido sozinho acima de 8.000 tokens é recusado (HTTP 413), e esperar não r
 ## O que não muda
 
 Todo o resto do plano: os 30 ciclos, os períodos, o universo, a referência, os custos, os critérios, as paradas e as conferências.
+
+## Acréscimo de 2026-12-04: ritmo abaixo do limite por minuto
+
+Escrito **depois do primeiro ensaio de 2 ciclos** e antes de qualquer ciclo dos 30, a pedido do usuário. É um ajuste de ritmo: não muda nenhuma regra do plano nem o que o modelo lê.
+
+- **O que faz:** antes de cada pedido de conversa, o lançador espera o que for preciso para que a soma dos tokens dos últimos 60 segundos fique em até **7.777** (`RDCICLO_TETO_TOKENS_MINUTO`), abaixo do limite de 8.000 por minuto.
+- **Como conta:** reserva os tokens de entrada estimados (contador do LiteLLM) mais o limite de saída pedido, se houver. Quando a resposta chega, troca a reserva pelo que o Groq contou, entrada mais saída. Um pedido recusado não conta.
+- **Limite de saída:** o RD-Agent não pede limite de saída (`CHAT_MAX_TOKENS` não é definido), então **nenhum teto de saída foi posto**. No primeiro ensaio, um pedido de 7.146 tokens de entrada com 1.713 de saída foi aceito; logo o Groq não reserva saída quando ela não é pedida.
+- **O que não resolve:** um pedido que sozinho passa do limite. A parada do HTTP 413 continua igual.
+- **As esperas do HTTP 429 continuam**, como reserva: a estimativa de tokens pode errar um pouco.
+- **Por que agora:** no primeiro ensaio, sem este ajuste, 28 dos 54 envios foram recusados com 429 antes de passar. Com o ritmo, o lançador espera antes de enviar em vez de bater no limite.

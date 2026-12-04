@@ -1,11 +1,45 @@
-# Ciclo de fatores do RD-Agent no S&P 500: ensaios de 2 ciclos com o Groq e com a NVIDIA
+# Ciclo de fatores do RD-Agent no S&P 500
 
-**Os 30 ciclos não foram iniciados.** Há dois fornecedores grátis ensaiados, e a escolha é sua:
+**Estado em 2026-12-04:** a rodada principal de 30 ciclos com a NVIDIA está em andamento. Ainda não há resultado.
 
-- **NVIDIA: o ensaio de 2 ciclos terminou em 4 minutos, sem recusa, espera ou erro.** Pelo que foi medido, os 30 ciclos cabem. A incerteza é o crédito do plano grátis, que a NVIDIA não publica. O modelo é o `nvidia/nemotron-3-ultra-550b-a55b`.
-- **Groq: funciona, mas os 30 ciclos não cabem no plano grátis.** Um pedido passaria do limite de 8.000 tokens por minuto por volta do ciclo 6 ou 7, e o limite de 200.000 tokens por dia esticaria a rodada para 9 a 13 dias. Os ensaios do Groq ficam como estudo de viabilidade.
+- **Rodada principal (a que decide):** NVIDIA, plano grátis, com `nvidia/nemotron-3-ultra-550b-a55b` na conversa e `nvidia/nemotron-3.5-embed-1b` nos embeddings. O progresso, uma linha por ciclo, está em [`resultados/progresso_nvidia_30ciclos.csv`](resultados/progresso_nvidia_30ciclos.csv).
+- **Depois dela:** duas rodadas exploratórias com a NVIDIA, com `moonshotai/kimi-k3.1-pro` e com `mistralai/mistral-large-4-1t-a52b`. Elas não decidem nada.
+- **Groq:** fica de reserva. No plano grátis os 30 ciclos não cabem (veja a Parada 1 do Groq, abaixo).
 
-**Nada no robô, no ramo `main` nem na tarefa das 07:00 mudou.** Tudo o que existe aqui está na pasta `experiments/rdagent_ciclo/` do ramo `claude/rdagent-ciclo`.
+**Nada no robô (`tools/mt5_multi`) nem na tarefa das 07:00 mudou.** A pesquisa roda na nuvem, e tudo o que é dela fica em `experiments/rdagent_ciclo/`.
+
+## Como usar
+
+Para rodar de novo. Se a sessão for nova, prepare antes o ambiente e os dados (cerca de 15 minutos, sem chave): `experiments/rdagent_ciclo/scripts/preparar.sh`.
+
+### NVIDIA, grátis (o caminho atual)
+
+1. **Crie a chave** em build.nvidia.com.
+2. **Salve-a como segredo de rede do ambiente** da sessão na nuvem: host `integrate.api.nvidia.com`, cabeçalho `Authorization`, prefixo `Bearer`. A chave não vai para arquivo nem para a conversa.
+3. **Rode:**
+
+```
+RDCICLO_CHAVE_NO_PROXY=sim experiments/rdagent_ciclo/scripts/rodar_ciclo.sh --ciclos 2 --env experiments/rdagent_ciclo/config/env.nvidia.exemplo
+```
+
+Troque `--ciclos 2` por `--ciclos 30` para a rodada inteira. Dois avisos:
+
+- **O crédito do plano grátis é incerto.** A NVIDIA não publica o limite. Se ele acabar, a rodada para sozinha, com mensagem clara, e os ciclos feitos ficam gravados.
+- **A NVIDIA retira modelos.** O `openai/gpt-oss-120b` saiu do catálogo em 2026-09-03. Antes de uma rodada, confira com `scripts/sondar_nvidia.py` se os modelos de `config/env.nvidia.exemplo` ainda respondem.
+
+### Groq, de reserva
+
+- **No plano grátis serve só para ensaios.** Os limites (8.000 tokens por minuto e 200.000 por dia) não comportam os 30 ciclos.
+- **Para os 30 ciclos é preciso o plano pago (Developer),** com um limite de gasto posto na conta.
+- **O que muda na configuração** (`config/env.exemplo`, copiado para `config/.env`):
+  - `RDCICLO_TETO_TOKENS_MINUTO`: hoje 7.777, feito para o plano grátis. Suba para pouco abaixo do limite por minuto do plano pago, ou ponha 0 para desligar o ritmo.
+  - A parada no limite diário (`RDCICLO_ESPERA_MAXIMA_DIARIA_S`) deixa de importar se o plano não tiver limite diário de tokens. Se tiver, `RDCICLO_ESPERAR_LIMITE_DIARIO=sim` faz a rodada esperar em vez de encerrar.
+- **Preço:** não conferi no site do Groq. Pelas medidas dos ensaios (de 2 a 4 milhões de tokens nos 30 ciclos) e pelos preços de dezembro de 2026 vindos de terceiros, a rodada ficaria abaixo de US$ 2. Esses preços mudam: confira no site do Groq antes de rodar.
+
+## Resumo dos ensaios de 2 ciclos
+
+- **NVIDIA:** terminou em 4 minutos, sem recusa, espera ou erro.
+- **Groq:** funciona, mas um pedido passaria do limite de 8.000 tokens por minuto por volta do ciclo 6 ou 7, e o limite de 200.000 tokens por dia esticaria a rodada para 9 a 13 dias. Os ensaios do Groq ficam como estudo de viabilidade.
 
 O plano da pesquisa está em [`PLANO.md`](PLANO.md), publicado antes de qualquer rodada. A troca para o Groq está em [`EMENDA_GROQ.md`](EMENDA_GROQ.md), publicada antes de qualquer ciclo. A tentativa com a NVIDIA está em [`EMENDA_NVIDIA.md`](EMENDA_NVIDIA.md), publicada antes de qualquer pedido a ela.
 
@@ -97,9 +131,9 @@ Por etapa, no ciclo 1: hipótese e fatores, 2 pedidos (6.824 tokens); programaç
 - **Tokens:** de 2 a 4 milhões, contando o crescimento do pedido de hipótese, que chegaria a algo como 90 mil tokens no ciclo 30.
 - **Incerteza:** a NVIDIA não publica limite de tokens nem de crédito do plano grátis. Se o crédito acabar no meio, a rodada para na hora, com mensagem clara, e os ciclos feitos ficam gravados. A projeção vem de um ciclo completo e um curto.
 
-## O que falta decidir
+## Decisões
 
-Os 30 ciclos esperam a sua decisão. O caminho mais direto agora é a NVIDIA:
+A rodada principal com a NVIDIA já começou, com o seu OK. O comando dela:
 
 ```
 RDCICLO_CHAVE_NO_PROXY=sim experiments/rdagent_ciclo/scripts/rodar_ciclo.sh --ciclos 30 --env experiments/rdagent_ciclo/config/env.nvidia.exemplo

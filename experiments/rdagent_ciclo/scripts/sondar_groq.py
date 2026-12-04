@@ -46,8 +46,13 @@ def ler_limites(cabecalhos):
             "tokens_restantes_no_minuto": _inteiro(c.get("x-ratelimit-remaining-tokens"))}
 
 
-def veredito(limites, maior_pedido=None, pedidos_por_ciclo=None, tokens_por_ciclo=None, tokens_por_dia=None, ciclos=30):
-    """(frase, contas). A frase é uma das quatro: cabe, cabe em N dias, não cabe, ou ainda sem medida."""
+def veredito(limites, maior_pedido=None, pedidos_por_ciclo=None, tokens_por_ciclo=None, tokens_por_dia=None, ciclos=30,
+             pedido_que_cresce=None, medido_no_ciclo=None, crescimento_por_ciclo=None):
+    """(frase, contas). A frase é uma das quatro: cabe, cabe em N dias, não cabe, ou ainda sem medida.
+
+    O pedido de hipótese leva o histórico de todos os ciclos anteriores, então cresce a cada ciclo. Com o
+    tamanho medido num ciclo e o crescimento por ciclo, a conta diz em que ciclo ele passaria do limite.
+    """
     tpm, rpd = limites.get("tokens_por_minuto"), limites.get("pedidos_por_dia")
     contas = {"ciclos": ciclos, "tokens_por_minuto": tpm, "pedidos_por_dia": rpd, "tokens_por_dia": tokens_por_dia,
               "maior_pedido_tokens": maior_pedido}
@@ -55,6 +60,11 @@ def veredito(limites, maior_pedido=None, pedidos_por_ciclo=None, tokens_por_cicl
         return SEM_MEDIDA, contas
     if tpm and maior_pedido > tpm:
         return NAO_CABE, contas
+    if tpm and pedido_que_cresce and medido_no_ciclo and crescimento_por_ciclo:
+        passa_no_ciclo = medido_no_ciclo + math.floor((tpm - pedido_que_cresce) / crescimento_por_ciclo) + 1
+        contas["pedido_que_cresce_passa_do_limite_no_ciclo"] = passa_no_ciclo
+        if passa_no_ciclo <= ciclos:
+            return NAO_CABE, contas
     dias = []
     if pedidos_por_ciclo and rpd:
         contas["dias_pelo_limite_de_pedidos"] = pedidos_por_ciclo * ciclos / rpd
@@ -76,7 +86,8 @@ def medidas_do_ensaio(arquivo=ENSAIO):
     if not Path(arquivo).is_file():
         return {}
     r = json.loads(Path(arquivo).read_text())
-    return {k: r[k] for k in ("maior_pedido_tokens", "pedidos_por_ciclo", "tokens_por_ciclo", "tokens_por_dia") if r.get(k)}
+    return {k: r[k] for k in ("maior_pedido_tokens", "pedidos_por_ciclo", "tokens_por_ciclo", "tokens_por_dia",
+                              "pedido_que_cresce_tokens", "medido_no_ciclo", "crescimento_por_ciclo_tokens") if r.get(k)}
 
 
 def _pedir(url, chave, corpo=None):
@@ -136,7 +147,12 @@ def main(argv=None):
     por_dia = a.tokens_por_dia or medidas.get("tokens_por_dia")
     print("\nMedidas do ciclo: " + (f"maior pedido {maior} tokens; {por_ciclo} pedidos e {tokens} tokens por ciclo"
                                     if maior else "nenhuma ainda"))
-    frase, contas = veredito(limites, maior, por_ciclo, tokens, por_dia, a.ciclos)
+    frase, contas = veredito(limites, maior, por_ciclo, tokens, por_dia, a.ciclos, medidas.get("pedido_que_cresce_tokens"),
+                             medidas.get("medido_no_ciclo"), medidas.get("crescimento_por_ciclo_tokens"))
+    if "pedido_que_cresce_passa_do_limite_no_ciclo" in contas:
+        print(f"  O pedido de hipótese cresce a cada ciclo ({medidas['pedido_que_cresce_tokens']} tokens no ciclo "
+              f"{medidas['medido_no_ciclo']}, cerca de {medidas['crescimento_por_ciclo_tokens']} a mais por ciclo): "
+              f"pela projeção, passa do limite por minuto no ciclo {contas['pedido_que_cresce_passa_do_limite_no_ciclo']}")
     for nome_da_conta, rotulo in (("dias_pelo_limite_de_pedidos", "pelo limite de pedidos por dia"),
                                   ("dias_pelo_limite_por_minuto", "pelo limite de tokens por minuto"),
                                   ("dias_pelo_limite_diario_de_tokens", "pelo limite de tokens por dia")):

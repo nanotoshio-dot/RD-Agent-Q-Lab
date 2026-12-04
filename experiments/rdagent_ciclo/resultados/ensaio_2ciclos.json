@@ -1,0 +1,62 @@
+{
+ "o_que_e": "Parada 1 do plano: ensaio de 2 ciclos do ciclo de fatores com o Groq (EMENDA_GROQ.md). Só mostra que a tubulação funciona; não é resultado de pesquisa.",
+ "data": "2026-12-04",
+ "comando": "scripts/rodar_ciclo.sh --ciclos 2",
+ "provedor": "Groq, plano grátis",
+ "modelo_de_conversa": "groq/openai/gpt-oss-120b",
+ "embeddings": "litellm_proxy/rdciclo-hash-1024-v1 (servidor local em 127.0.0.1; semelhança de escrita, não de sentido)",
+ "terminou": "os 2 ciclos chegaram ao fim, código de saída 0, sem parada por limite",
+ "tempo": {
+  "total_min": 10,
+  "por_ciclo_min": {"ciclo_1": 6.1, "ciclo_2": 3.5},
+  "nota": "o ciclo 2 foi mais curto porque nenhum fator dele chegou à simulação"
+ },
+ "pedidos_de_conversa": {
+  "atendidos": 26,
+  "por_ciclo": {"ciclo_1": 15, "ciclo_2": 11},
+  "por_etapa": {"ciclo_1": {"hipotese_e_fatores": 2, "programacao": 9, "simulacao": 3, "retorno": 1},
+                "ciclo_2": {"hipotese_e_fatores": 2, "programacao": 9, "simulacao": 0, "retorno": 0}}
+ },
+ "tokens": {
+  "entrada": 82785,
+  "saida": 11051,
+  "por_ciclo": {"ciclo_1": {"entrada": 51871, "saida": 7784}, "ciclo_2": {"entrada": 30914, "saida": 3267}}
+ },
+ "pedidos_por_ciclo": 13,
+ "tokens_por_ciclo": 46918,
+ "maior_pedido_tokens": 7146,
+ "maior_pedido": "na etapa de simulação do ciclo 1: o RD-Agent manda ao modelo o registro da simulação do Qlib para limpar. 7.146 tokens são 89% do limite de 8.000 por minuto, e o tamanho desse registro muda de ciclo para ciclo.",
+ "pedido_que_cresce_tokens": 4363,
+ "medido_no_ciclo": 2,
+ "crescimento_por_ciclo_tokens": 751,
+ "pedido_que_cresce": "o pedido de hipótese leva o histórico de todos os ciclos anteriores. Teve 2.613 tokens no ciclo 1 e 4.363 no ciclo 2; o bloco de um ciclo passado mediu 751 tokens (estimativa a partir de um único bloco, de 3 fatores).",
+ "esperas_por_limite_http_429": {"quantas": 28, "soma_s": 399, "limite_que_barrou": "TPM=8000 (tokens por minuto)", "maior_espera_s": 56},
+ "paradas_http_413": 0,
+ "limites_vistos": {"tokens_por_minuto": 8000, "pedidos_por_dia": 1000,
+                    "tokens_por_dia": "não foi visto: nenhuma recusa por limite diário apareceu depois de cerca de 95 mil tokens no dia"},
+ "fatores": {
+  "propostos": 6,
+  "programados": 6,
+  "aceitos_pelo_avaliador_do_codigo": 6,
+  "que_passaram_pela_poda": 1,
+  "simulados": 1,
+  "nota": "o ciclo 2 propôs de novo os mesmos três fatores do ciclo 1 (Momentum_10D, RealizedVol_20D, AvgVolume_5D); os três foram podados e nada foi simulado"
+ },
+ "sinal_de_que_a_tubulacao_funciona": {
+  "aviso": "dados de desenvolvimento (teste em 2018-2019); não é resultado",
+  "ciclo_1": {"ic": -0.0012, "retorno_acima_da_spy_com_custo_ao_ano": -0.0949, "desfecho": "trocou o melhor resultado (o de base tinha IC -0,0013 e -10,09% ao ano)"},
+  "ciclo_2": {"desfecho": "podado antes da simulação"}
+ },
+ "projecao_para_30_ciclos": {
+  "veredito": "não cabe: um pedido do ciclo passa do limite por minuto",
+  "motivo": "o pedido de hipótese cresce cerca de 751 tokens por ciclo e, pela projeção, passa de 8.000 tokens no ciclo 7; a rodada pararia ali com HTTP 413. O pedido de limpeza do registro da simulação já chegou a 89% do limite e pode passar antes disso.",
+  "se_os_pedidos_coubessem": {
+   "tempo_h": "de 2 a 3 horas pelo ritmo medido (3,5 a 6,1 min por ciclo); no mínimo cerca de 3 horas pelo limite de 8.000 tokens por minuto",
+   "pedidos": "cerca de 390 a 450, abaixo dos 1.000 por dia",
+   "tokens": "pelo menos 1,4 milhão (sem contar o crescimento do histórico)",
+   "limite_diario_de_tokens": "não medido; se for de 200 mil por dia, seriam cerca de 7 dias ou mais"
+  },
+  "incerteza": "projeção a partir de 2 ciclos, um deles sem simulação"
+ },
+ "os_30_ciclos_nao_foram_iniciados": true
+}

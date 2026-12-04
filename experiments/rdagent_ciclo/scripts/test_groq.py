@@ -273,3 +273,8 @@ def test_veredito_da_sonda():
     assert frase == "cabe, mas os 30 ciclos levam cerca de 15 dias" and contas["dias_pelo_limite_diario_de_tokens"] == 15
     assert sonda.veredito({"pedidos_por_dia": None, "tokens_por_minuto": None}, 6000)[0] == sonda.SEM_MEDIDA
     assert "Limits" in sonda.AVISO_DIARIO
+    # o pedido de hipótese cresce a cada ciclo: 4.363 tokens no ciclo 2 e 751 a mais por ciclo passam de 8.000 no ciclo 7
+    frase, contas = sonda.veredito(limites, 7146, 13, 47000, pedido_que_cresce=4363, medido_no_ciclo=2, crescimento_por_ciclo=751)
+    assert frase == sonda.NAO_CABE and contas["pedido_que_cresce_passa_do_limite_no_ciclo"] == 7
+    frase, contas = sonda.veredito(limites, 7146, 13, 47000, pedido_que_cresce=4363, medido_no_ciclo=2, crescimento_por_ciclo=100)
+    assert frase == sonda.CABE and contas["pedido_que_cresce_passa_do_limite_no_ciclo"] == 39       # só depois dos 30 ciclos

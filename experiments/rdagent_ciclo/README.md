@@ -1,8 +1,53 @@
-# Ciclo de fatores do RD-Agent no S&P 500: pronto para rodar, falta só a chave
+# Ciclo de fatores do RD-Agent no S&P 500: o ensaio de 2 ciclos rodou com o Groq
 
-**Nada no robô, no ramo `main` nem na tarefa das 07:00 mudou.** Tudo o que existe aqui está na pasta `experiments/rdagent_ciclo/` do ramo `claude/rdagent-ciclo`. Nenhum modelo de linguagem foi chamado e nada foi gasto.
+**O Groq funciona com o ciclo.** O ensaio de 2 ciclos terminou em 10 minutos, sem erro e sem custo. **Os 30 ciclos não foram iniciados**, e pela projeção **não cabem no plano grátis**: um pedido que cresce a cada ciclo passaria do limite de 8.000 tokens por minuto por volta do ciclo 7. A decisão é sua (veja "O que falta decidir").
 
-O plano da pesquisa está em [`PLANO.md`](PLANO.md) e foi publicado antes de qualquer rodada.
+**Nada no robô, no ramo `main` nem na tarefa das 07:00 mudou.** Tudo o que existe aqui está na pasta `experiments/rdagent_ciclo/` do ramo `claude/rdagent-ciclo`.
+
+O plano da pesquisa está em [`PLANO.md`](PLANO.md), publicado antes de qualquer rodada. A troca para o Groq está em [`EMENDA_GROQ.md`](EMENDA_GROQ.md), publicada antes de qualquer ciclo.
+
+## Parada 1: o ensaio de 2 ciclos (2026-12-04)
+
+Comando: `scripts/rodar_ciclo.sh --ciclos 2`, com `groq/openai/gpt-oss-120b` no plano grátis. Os números completos estão em [`resultados/ensaio_2ciclos.json`](resultados/ensaio_2ciclos.json), e cada pedido em [`resultados/ensaio_2ciclos_chamadas.csv`](resultados/ensaio_2ciclos_chamadas.csv).
+
+| Medida | Ciclo 1 | Ciclo 2 | Total |
+|---|---|---|---|
+| Tempo | 6,1 min | 3,5 min | 10 min |
+| Pedidos de conversa atendidos | 15 | 11 | 26 |
+| Tokens de entrada | 51.871 | 30.914 | 82.785 |
+| Tokens de saída | 7.784 | 3.267 | 11.051 |
+| Esperas por limite (HTTP 429) | 14 | 14 | 28 (6,7 min) |
+| Fatores propostos | 3 | 3 | 6 |
+| Fatores programados e aceitos pelo avaliador do código | 3 | 3 | 6 |
+| Fatores que passaram pela poda | 1 | 0 | 1 |
+| Fatores simulados | 1 | 0 | 1 |
+
+- **O ciclo 2 foi mais curto** porque propôs de novo os mesmos três fatores do ciclo 1. Os três foram podados e nada chegou à simulação.
+- **Maior pedido: 7.146 tokens**, 89% do limite de 8.000 por minuto. Foi na etapa de simulação: o RD-Agent manda ao modelo o registro da simulação do Qlib para limpar. O tamanho desse registro muda de ciclo para ciclo.
+- **Todas as 28 esperas foram pelo limite de tokens por minuto.** A maior durou 56 segundos. Nenhuma recusa por limite diário apareceu, então o limite de tokens por dia continua desconhecido (o dia somou cerca de 95 mil tokens).
+- **Nenhum pedido passou do limite por minuto** (nenhum HTTP 413).
+- **Os embeddings locais funcionaram:** o programador de fatores os consultou e a rodada seguiu.
+- **Custo: zero.** O RD-Agent registrou US$ 0,03, que é só a conta pela tabela de preços.
+
+**Sinal de que a tubulação funciona, e nada mais.** No ciclo 1, o fator de volume médio de 5 dias foi simulado e deu IC de -0,0012 e 9,5% ao ano abaixo da SPY, com custos, em 2018-2019. São dados de desenvolvimento: isto não é resultado.
+
+### Projeção para os 30 ciclos
+
+**Veredito da sonda (`scripts/sondar_groq.py`): "não cabe: um pedido do ciclo passa do limite por minuto".**
+
+- **O pedido de hipótese cresce a cada ciclo**, porque leva o histórico de todos os ciclos anteriores. Teve 2.613 tokens no ciclo 1 e 4.363 no ciclo 2. O bloco de um ciclo passado mediu 751 tokens. Nesse passo ele passa de 8.000 tokens **no ciclo 7**, e a rodada pararia ali com a mensagem do HTTP 413.
+- **O pedido de limpeza do registro da simulação** já chegou a 89% do limite e pode passar antes disso.
+- **Se os pedidos coubessem**, os 30 ciclos levariam de 2 a 3 horas pelo ritmo medido, com cerca de 400 pedidos (o limite é 1.000 por dia) e pelo menos 1,4 milhão de tokens. Se o limite diário for de 200 mil tokens, seriam cerca de 7 dias ou mais. Esse limite não vem nos cabeçalhos: leia-o na página Limits do painel do Groq e repita a sonda com `--tokens-por-dia`.
+- **Incerteza:** a projeção vem de 2 ciclos, um deles sem simulação, e o crescimento por ciclo vem de um único bloco medido.
+
+## O que falta decidir
+
+Os 30 ciclos esperam a sua decisão. As saídas possíveis:
+
+1. **Um plano do Groq com limite maior por minuto.** Nada muda no código: troque a chave e rode a sonda de novo.
+2. **Outro provedor**, como a OpenAI do plano original. A configuração está comentada em `config/env.exemplo`.
+3. **Rodar assim mesmo.** A rodada para sozinha no primeiro pedido grande demais, com o tamanho e o limite na mensagem. Os ciclos feitos até ali ficam gravados, mas o plano pede 30.
+4. **Encurtar os pedidos** com `CHAT_TOKEN_LIMIT`. A emenda diz que isso não é feito, e não achei no código nada que encurte o histórico do pedido de hipótese. Exigiria nova emenda e talvez mudança fora desta pasta.
 
 ## O que está pronto
 
@@ -13,9 +58,10 @@ O plano da pesquisa está em [`PLANO.md`](PLANO.md) e foi publicado antes de qua
   - Cada ação leva o código que tinha em 2019 (FB, e não META).
 - **A checagem** (`scripts/checar.py`): confere tudo sem chamar modelo.
 - **O lançador** (`scripts/rodar_ciclo.sh`): roda 2 ciclos de ensaio ou os 30 do plano, e recusa o resto.
-- **Os testes:** 29, todos passam.
+- **O suporte ao Groq:** servidor local de embeddings, esperas nos limites do plano, parada no pedido grande demais, registro de cada pedido e a sonda.
+- **Os testes:** 42, todos passam (os 29 de antes e 13 novos). Quatro dos 29 tinham a OpenAI como configuração de fábrica; agora montam essa configuração eles mesmos e conferem o mesmo que antes.
 
-## Resultado da checagem (2026-12-03)
+## Resultado da checagem (2026-12-04, com o Groq)
 
 | Item | Resultado |
 |---|---|
@@ -26,28 +72,50 @@ O plano da pesquisa está em [`PLANO.md`](PLANO.md) e foi publicado antes de qua
 | 4. O gerador de dados de fatores roda nos dados cortados | passou (499 ações, 2008-12-29 a 2019-12-31) |
 | 5. O modelo de base roda e dá o IC do teste | passou: IC = -0,0013 em 2018-2019 |
 | 6. As variáveis de ambiente estão definidas | passou |
-| 7. A chave do modelo de linguagem | **falta a chave** |
+| 6b. O servidor local de embeddings responde | passou |
+| 7. A chave do modelo de linguagem | passou: o Groq aceitou a chave |
 
-O modelo de base (os 20 fatores de fábrica) não prevê nada em 2018-2019: IC perto de zero e 9,6% ao ano abaixo da SPY, com custos. É o ponto de partida que o ciclo tenta melhorar.
+O modelo de base (os 20 fatores de fábrica) não prevê nada em 2018-2019: IC perto de zero e 10,1% ao ano abaixo da SPY, com custos. É o ponto de partida que o ciclo tenta melhorar. (Em 2026-12-03 esta conta deu 9,6%. Os dados foram baixados de novo do Yahoo hoje; não investiguei a causa da diferença.)
 
-Também conferi que o ciclo se monta até a véspera da primeira chamada ao modelo. O texto que o modelo receberá diz: "Market: US equities, sp500 universe, benchmark SPY".
+## Como o Groq entra
 
-## O que falta
+- **Modelo de conversa:** `groq/openai/gpt-oss-120b`. É um modelo aberto, e não o do artigo do RD-Agent.
+- **A chave** fica no ambiente da sessão na nuvem; o proxy de rede a coloca em cada chamada. Ela não está em arquivo nenhum. No seu computador, ela vai em `config/.env`, que o Git ignora.
+- **Sem a chave do Groq a rodada é recusada.** Ter a chave de outro provedor no ambiente não muda isso: não há troca escondida para um provedor pago.
+- **Limite do plano (HTTP 429):** o lançador espera o tempo que o Groq informa, mais 2 segundos, e repete o pedido. Até 40 esperas por pedido, cada uma de até 25 horas.
+- **Pedido grande demais (HTTP 413):** a rodada para na hora e diz o tamanho do pedido e o limite. Nada é encurtado para caber.
+- **Registro:** cada pedido vira uma linha em `chamadas.csv`, na pasta da rodada: hora, etapa do ciclo, tokens de entrada e de saída, situação e espera.
+- **Parâmetros:** pedidos mínimos mostraram que o Groq aceita todos os que o RD-Agent manda para este modelo (temperatura, modo JSON, semente, limite de saída). Por garantia, `litellm.drop_params` fica ligado no processo do ciclo.
 
-1. **A chave do modelo de linguagem.** Há dois jeitos, explicados em `config/env.exemplo`:
-   - **Na nuvem:** peça ao Claude para salvar a chave da OpenAI. Ele abre o formulário seguro do ambiente; a chave não passa pela conversa. Depois copie `config/env.exemplo` para `config/.env` e troque `RDCICLO_CHAVE_NO_PROXY` para `sim`.
-   - **No seu computador:** copie `config/env.exemplo` para `config/.env` e ponha a chave nele. O Git ignora esse arquivo.
-2. **O limite de US$ 50** no painel do provedor do modelo. Só você pode pôr.
+Tudo isso está em `scripts/backend_groq.py`, que o RD-Agent carrega pela variável `BACKEND`. Nenhuma linha de `rdagent/` mudou.
 
-## Alternativa sem custo: modelo local no Ollama
+### Embeddings: a ressalva
 
-`config/env.exemplo` traz, comentada, a configuração de um modelo servido pelo Ollama (`qwen2.5-coder:7b-8k` e `nomic-embed-text`). Não rodei nem testei essa opção aqui.
+O Groq não tem modelo de embeddings. O lançador liga um servidor local (`scripts/embeddings_locais.py`) só durante a rodada.
 
-- **Só roda no seu computador**, não em sessão na nuvem.
-- **Não gasta nada com API**, mas em novembro levou cerca de 27 minutos por ciclo antes de a simulação começar, e escreveu fatores com o sinal invertido que o avaliador aceitou.
-- **Um resultado negativo com ele não decide se o método funciona.** Para o teste do plano, a opção recomendada continua sendo o modelo por API.
+- **A semelhança é de escrita, não de sentido.** Num teste de rascunho, contra um fator de momento de 20 dias, uma paráfrase teve 0,640 e um fator de volatilidade sem relação teve 0,630.
+- **O que piora:** só a escolha do único fator de exemplo dado ao programador de fatores. Hipóteses, avaliação, poda, simulação e retorno não usam embeddings.
+- **É diferente do artigo**, que usa os embeddings da OpenAI.
 
-## Como começar, em dois passos
+### A sonda
+
+```
+/tmp/rdagent_ciclo/venv/bin/python experiments/rdagent_ciclo/scripts/sondar_groq.py
+```
+
+Lista os modelos da conta, faz um pedido mínimo para ler os limites e compara com as medidas do ensaio. Responde "cabe no plano grátis", "cabe, mas os 30 ciclos levam cerca de N dias" ou "não cabe: um pedido do ciclo passa do limite por minuto".
+
+## Alternativas ao Groq
+
+`config/env.exemplo` traz as duas, comentadas. Não rodei nenhuma delas aqui.
+
+- **OpenAI (paga):** a família do artigo do RD-Agent, `gpt-4o` e `text-embedding-3-small`. Antes de rodar, ponha um limite de gasto de US$ 50 no painel do provedor.
+- **Modelo local no Ollama** (`qwen2.5-coder:7b-8k` e `nomic-embed-text`):
+  - só roda no seu computador, não em sessão na nuvem;
+  - não gasta nada com API, mas em novembro levou cerca de 27 minutos por ciclo antes de a simulação começar, e escreveu fatores com o sinal invertido que o avaliador aceitou;
+  - um resultado negativo com ele não decide se o método funciona.
+
+## Como rodar
 
 Se a sessão for nova, prepare antes o ambiente e os dados (cerca de 15 minutos; não precisa de chave):
 
@@ -55,13 +123,15 @@ Se a sessão for nova, prepare antes o ambiente e os dados (cerca de 15 minutos;
 experiments/rdagent_ciclo/scripts/preparar.sh
 ```
 
-**Passo 1: o ensaio de 2 ciclos.** Mede o custo e o tempo por ciclo. Depois dele o trabalho para e espera a sua decisão.
+Copie `config/env.exemplo` para `config/.env`. Na nuvem, troque `RDCICLO_CHAVE_NO_PROXY` para `sim`; no seu computador, ponha a chave em `GROQ_API_KEY`.
+
+**Passo 1: o ensaio de 2 ciclos** (já feito; veja a Parada 1).
 
 ```
 experiments/rdagent_ciclo/scripts/rodar_ciclo.sh --ciclos 2
 ```
 
-**Passo 2: os 30 ciclos do plano.**
+**Passo 2: os 30 ciclos do plano.** Só depois da sua decisão.
 
 ```
 experiments/rdagent_ciclo/scripts/rodar_ciclo.sh --ciclos 30
@@ -69,21 +139,22 @@ experiments/rdagent_ciclo/scripts/rodar_ciclo.sh --ciclos 30
 
 Para ver o que rodaria, sem rodar nada, acrescente `--simular`.
 
-Cada rodada grava seus registros em uma pasta com a data, em `~/.rdagent/rdagent_ciclo/execucoes/`. No fim ela mostra o tempo e o custo por ciclo.
+Cada rodada grava seus registros em uma pasta com a data, em `~/.rdagent/rdagent_ciclo/execucoes/`: `saida.log`, `comando.txt`, `chamadas.csv` e `resumo.txt`.
 
-## Proteções de custo
+## Proteções
 
-- **Limite de US$ 50 no provedor**, posto por você. É a proteção principal.
 - **Número fixo de ciclos:** o lançador só aceita 2 ou 30. Outro número exige `--forcar`.
-- **Teto no lançador:** ele encerra a rodada se o custo que o RD-Agent registra passar de US$ 50 (`RDCICLO_TETO_USD`). Esse registro cobre só as conversas com o modelo, por isso o limite no provedor continua necessário.
 - **Tempo máximo:** 48 horas por rodada; 1 hora para o código de cada fator.
 - **Sem chave, não começa.** Com dados depois de 2019, também não.
+- **Pedido grande demais para a rodada**, em vez de tentar para sempre.
+- **Custo:** no plano grátis do Groq nada é cobrado. O teto de US$ 50 do lançador (`RDCICLO_TETO_USD`) continua ligado e vale para um provedor pago; ele cobre só as conversas, por isso o limite no painel do provedor continua necessário nesse caso.
 - Antes de começar, o lançador confere a chave com uma consulta gratuita à lista de modelos. Essa consulta não chama modelo.
 
 ## Diferenças em relação ao pedido
 
 | Pedido | O que ficou | Motivo |
 |---|---|---|
+| Modelo da família OpenAI | **Groq**, `groq/openai/gpt-oss-120b`, com embeddings locais | você pediu o teste com o plano grátis do Groq; está em `EMENDA_GROQ.md` |
 | Treino desde 2008-01-01 | desde **2008-12-29** | os dados de fatores do RD-Agent começam nesse dia e o lançador recusa data anterior |
 | Teste até 2019-12-31 | até **2019-12-30** | a simulação precisa do pregão seguinte, e não pode haver data depois de 2019-12-31 |
 | Comando `fin_factor` | o lançador de mercados, com a ação presa em "fator" | o `fin_factor` puro descreve a China ao modelo; o lançador roda o mesmo ciclo de fatores com o aviso do mercado americano, a poda e a trava de retorno |
@@ -96,12 +167,14 @@ Os dois ajustes de data já estavam no plano publicado.
 ## Limites que você precisa conhecer
 
 - **Faltam as empresas que saíram da bolsa.** O Yahoo não guarda o histórico delas. Dos cerca de 500 membros de cada dia, os dados têm 312 em 2008, 386 em 2015 e 443 em 2019. As que faltam são, em geral, as compradas ou falidas, o que favorece qualquer estratégia testada aqui. Vale para a referência e para os fatores do mesmo jeito.
+- **O modelo é aberto, e não o do artigo.** Um resultado negativo com ele não decide se o método funciona com um modelo mais capaz.
 - **O modelo de linguagem conhece 2008-2019.** O corte nos dados impede o ciclo de ver preços futuros, mas não apaga o que o modelo leu. Por isso a conferência que decide é a de dados futuros, aos 6 e 12 meses.
 - **O avaliador do RD-Agent já aceitou código de fator errado** (nota de 2026-11-26). É por isso que o plano exige a auditoria depois dos 30 ciclos.
 
 ## Pendente
 
-Nada disto impede o ensaio.
+- **Pedidos que crescem.** O pedido de hipótese leva o histórico de todos os ciclos, sem corte (`rdagent/scenarios/qlib/prompts.yaml`, bloco `hypothesis_and_feedback`). O pedido de limpeza do registro da simulação só é encurtado acima de 60% da janela do modelo (`rdagent/utils/__init__.py`, `filter_redundant_text`). Limitar os dois exigiria mudar `rdagent/`. Não foi feito: está fora desta pasta e mudaria o que o modelo lê.
+- **`scripts/` é ignorado pelo `.gitignore` da raiz.** Arquivos novos desta pasta só entram com `git add -f`. Não mexi no `.gitignore`.
 
 - **Treino desde 2008-01-01.** Exigiria mudar `DATA_START` em `rdagent/scenarios/qlib/experiment/factor_data_template/generate.py` e `FACTOR_DATA_START` em `rdagent/app/market_launcher.py`, de `2008-12-29` para uma data anterior. Não foi feito: está fora desta pasta.
 - **SPY no perfil do mercado.** A troca permanente seria `benchmark="SPY"` no perfil `us-sp500` de `rdagent/app/market_launcher.py`. Não foi feita; a troca na memória dá o mesmo resultado.
@@ -133,6 +206,11 @@ O resultado fica em `~/.qlib/qlib_data/us_pit_2019`. O relatório da montagem fi
 | `scripts/checar.py` | a checagem |
 | `scripts/rodar_ciclo.sh`, `ciclo.py`, `lancador_spy.py` | o lançador |
 | `scripts/provedor.py`, `ambiente.py` | as conferências dos dados e da configuração |
+| `EMENDA_GROQ.md` | a troca para o Groq, fixada antes de qualquer ciclo |
+| `scripts/backend_groq.py` | esperas do limite, parada do pedido grande demais e registro dos pedidos |
+| `scripts/embeddings_locais.py` | o servidor local de embeddings |
+| `scripts/sondar_groq.py` | a sonda dos limites do plano |
+| `resultados/ensaio_2ciclos.json`, `ensaio_2ciclos_chamadas.csv` | a Parada 1 |
 | `scripts/test_*.py`, `falso.py` | os testes |
 
 Para rodar os testes:

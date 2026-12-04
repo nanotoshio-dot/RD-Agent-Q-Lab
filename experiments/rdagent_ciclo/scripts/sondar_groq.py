@@ -139,8 +139,10 @@ def main(argv=None):
     print(f"\nLimites lidos de um pedido mínimo a {nome}:")
     print(f"  pedidos por dia: {limites['pedidos_por_dia']} (restam hoje: {limites['pedidos_restantes_hoje']})")
     print(f"  tokens por minuto: {limites['tokens_por_minuto']}")
-    print(f"  tokens por dia: " + (str(a.tokens_por_dia) + " (informado por você)" if a.tokens_por_dia else "não vem nos cabeçalhos"))
     medidas = medidas_do_ensaio()
+    print("  tokens por dia: " + (f"{a.tokens_por_dia} (informado por você)" if a.tokens_por_dia else
+                                  f"{medidas['tokens_por_dia']} (visto numa recusa do Groq durante o ensaio)"
+                                  if medidas.get("tokens_por_dia") else "não vem nos cabeçalhos"))
     maior = a.maior_pedido or medidas.get("maior_pedido_tokens")
     por_ciclo = a.pedidos_por_ciclo or medidas.get("pedidos_por_ciclo")
     tokens = a.tokens_por_ciclo or medidas.get("tokens_por_ciclo")

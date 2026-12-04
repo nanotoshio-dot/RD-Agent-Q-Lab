@@ -1,6 +1,6 @@
 # Ciclo de fatores do RD-Agent no S&P 500: o ensaio de 2 ciclos rodou com o Groq
 
-**O Groq funciona com o ciclo.** O ensaio de 2 ciclos terminou em 10 minutos, sem erro e sem custo. **Os 30 ciclos não foram iniciados**, e pela projeção **não cabem no plano grátis**: um pedido que cresce a cada ciclo passaria do limite de 8.000 tokens por minuto por volta do ciclo 7. A decisão é sua (veja "O que falta decidir").
+**O Groq funciona com o ciclo.** O ensaio de 2 ciclos terminou em 10 minutos, sem erro e sem custo. **Os 30 ciclos não foram iniciados**, e pela projeção **não cabem no plano grátis**, por dois motivos: um pedido que cresce a cada ciclo passaria do limite de 8.000 tokens por minuto por volta do ciclo 6 ou 7, e o limite de 200.000 tokens por dia esticaria a rodada para 9 a 13 dias. A decisão é sua (veja "O que falta decidir").
 
 **Nada no robô, no ramo `main` nem na tarefa das 07:00 mudou.** Tudo o que existe aqui está na pasta `experiments/rdagent_ciclo/` do ramo `claude/rdagent-ciclo`.
 
@@ -24,27 +24,39 @@ Comando: `scripts/rodar_ciclo.sh --ciclos 2`, com `groq/openai/gpt-oss-120b` no 
 
 - **O ciclo 2 foi mais curto** porque propôs de novo os mesmos três fatores do ciclo 1. Os três foram podados e nada chegou à simulação.
 - **Maior pedido: 7.146 tokens**, 89% do limite de 8.000 por minuto. Foi na etapa de simulação: o RD-Agent manda ao modelo o registro da simulação do Qlib para limpar. O tamanho desse registro muda de ciclo para ciclo.
-- **Todas as 28 esperas foram pelo limite de tokens por minuto.** A maior durou 56 segundos. Nenhuma recusa por limite diário apareceu, então o limite de tokens por dia continua desconhecido (o dia somou cerca de 95 mil tokens).
+- **Todas as 28 esperas foram pelo limite de tokens por minuto.** A maior durou 56 segundos. Nenhuma recusa por limite diário apareceu neste ensaio.
 - **Nenhum pedido passou do limite por minuto** (nenhum HTTP 413).
 - **Os embeddings locais funcionaram:** o programador de fatores os consultou e a rodada seguiu.
 - **Custo: zero.** O RD-Agent registrou US$ 0,03, que é só a conta pela tabela de preços.
 
 **Sinal de que a tubulação funciona, e nada mais.** No ciclo 1, o fator de volume médio de 5 dias foi simulado e deu IC de -0,0012 e 9,5% ao ano abaixo da SPY, com custos, em 2018-2019. São dados de desenvolvimento: isto não é resultado.
 
+### Segundo ensaio, com o ritmo ligado
+
+Depois do primeiro ensaio, a pedido seu, entrou um ajuste de ritmo: o lançador espera antes de cada pedido para a soma dos últimos 60 segundos ficar em até 7.777 tokens. Rodei o ensaio de novo para conferir o ajuste com pedidos de verdade. Cada pedido está em [`resultados/ensaio_2ciclos_com_ritmo_chamadas.csv`](resultados/ensaio_2ciclos_com_ritmo_chamadas.csv).
+
+- **O ritmo funciona:** 49 pedidos atendidos e nenhuma recusa pelo limite por minuto. No primeiro ensaio, 28 dos 54 envios tinham sido recusados antes de passar.
+- **Fica mais lento:** o ciclo 1 levou 13,1 minutos (24 pedidos, 87.210 tokens, duas rodadas do programador de fatores). O limitador espera a janela inteira de 60 segundos; o Groq liberava antes.
+- **O limite diário apareceu: 200.000 tokens por dia.** No ciclo 2, o Groq recusou um pedido por esse limite e pediu 545 segundos de espera.
+- **Interrompi o ensaio ali**, no meio do ciclo 2. Os pedidos seguintes também esperariam, terminar levaria horas e nada mais seria medido sobre o ritmo. Este segundo ensaio, portanto, não terminou.
+- **A cota do dia ficou quase toda gasta** com os dois ensaios.
+- O pedido de hipótese do ciclo 2 teve 5.000 tokens desta vez, e o maior pedido foi de 7.181 tokens.
+
 ### Projeção para os 30 ciclos
 
 **Veredito da sonda (`scripts/sondar_groq.py`): "não cabe: um pedido do ciclo passa do limite por minuto".**
 
-- **O pedido de hipótese cresce a cada ciclo**, porque leva o histórico de todos os ciclos anteriores. Teve 2.613 tokens no ciclo 1 e 4.363 no ciclo 2. O bloco de um ciclo passado mediu 751 tokens. Nesse passo ele passa de 8.000 tokens **no ciclo 7**, e a rodada pararia ali com a mensagem do HTTP 413.
-- **O pedido de limpeza do registro da simulação** já chegou a 89% do limite e pode passar antes disso.
-- **Se os pedidos coubessem**, os 30 ciclos levariam de 2 a 3 horas pelo ritmo medido, com cerca de 400 pedidos (o limite é 1.000 por dia) e pelo menos 1,4 milhão de tokens. Se o limite diário for de 200 mil tokens, seriam cerca de 7 dias ou mais. Esse limite não vem nos cabeçalhos: leia-o na página Limits do painel do Groq e repita a sonda com `--tokens-por-dia`.
-- **Incerteza:** a projeção vem de 2 ciclos, um deles sem simulação, e o crescimento por ciclo vem de um único bloco medido.
+- **O pedido de hipótese cresce a cada ciclo**, porque leva o histórico de todos os ciclos anteriores. Teve 2.613 tokens no ciclo 1 e, no ciclo 2, 4.363 no primeiro ensaio e 5.000 no segundo. O bloco de um ciclo passado mediu 751 tokens. Nesse passo ele passa de 8.000 tokens **no ciclo 6 ou 7**, e a rodada pararia ali com a mensagem do HTTP 413.
+- **O pedido de limpeza do registro da simulação** já chegou a 90% do limite (7.181 tokens) e pode passar antes disso.
+- **O limite diário também pesa.** Um ciclo completo gastou de 60 a 87 mil tokens. Os 30 ciclos pediriam de 1,8 a 2,6 milhões, ou seja, **de 9 a 13 dias** com 200 mil por dia. Isso passa do tempo máximo de 48 horas por rodada do lançador.
+- **Os pedidos por dia não são problema:** de 450 a 720 no total, e o limite é de 1.000 por dia.
+- **Incerteza:** a projeção vem de 3 ciclos e meio, o custo por ciclo variou de 34 mil a mais de 88 mil tokens, e o crescimento por ciclo vem de um único bloco medido.
 
 ## O que falta decidir
 
 Os 30 ciclos esperam a sua decisão. As saídas possíveis:
 
-1. **Um plano do Groq com limite maior por minuto.** Nada muda no código: troque a chave e rode a sonda de novo.
+1. **Um plano do Groq com limites maiores, por minuto e por dia.** Nada muda no código: troque a chave e rode a sonda de novo.
 2. **Outro provedor**, como a OpenAI do plano original. A configuração está comentada em `config/env.exemplo`.
 3. **Rodar assim mesmo.** A rodada para sozinha no primeiro pedido grande demais, com o tamanho e o limite na mensagem. Os ciclos feitos até ali ficam gravados, mas o plano pede 30.
 4. **Encurtar os pedidos** com `CHAT_TOKEN_LIMIT`. A emenda diz que isso não é feito, e não achei no código nada que encurte o histórico do pedido de hipótese. Exigiria nova emenda e talvez mudança fora desta pasta.
@@ -59,7 +71,7 @@ Os 30 ciclos esperam a sua decisão. As saídas possíveis:
 - **A checagem** (`scripts/checar.py`): confere tudo sem chamar modelo.
 - **O lançador** (`scripts/rodar_ciclo.sh`): roda 2 ciclos de ensaio ou os 30 do plano, e recusa o resto.
 - **O suporte ao Groq:** servidor local de embeddings, esperas nos limites do plano, parada no pedido grande demais, registro de cada pedido e a sonda.
-- **Os testes:** 42, todos passam (os 29 de antes e 13 novos). Quatro dos 29 tinham a OpenAI como configuração de fábrica; agora montam essa configuração eles mesmos e conferem o mesmo que antes.
+- **Os testes:** 44, todos passam (os 29 de antes e 15 novos). Quatro dos 29 tinham a OpenAI como configuração de fábrica; agora montam essa configuração eles mesmos e conferem o mesmo que antes.
 
 ## Resultado da checagem (2026-12-04, com o Groq)
 
@@ -82,6 +94,7 @@ O modelo de base (os 20 fatores de fábrica) não prevê nada em 2018-2019: IC p
 - **Modelo de conversa:** `groq/openai/gpt-oss-120b`. É um modelo aberto, e não o do artigo do RD-Agent.
 - **A chave** fica no ambiente da sessão na nuvem; o proxy de rede a coloca em cada chamada. Ela não está em arquivo nenhum. No seu computador, ela vai em `config/.env`, que o Git ignora.
 - **Sem a chave do Groq a rodada é recusada.** Ter a chave de outro provedor no ambiente não muda isso: não há troca escondida para um provedor pago.
+- **Ritmo:** antes de cada pedido, o lançador espera o que for preciso para a soma dos tokens dos últimos 60 segundos ficar em até 7.777 (`RDCICLO_TETO_TOKENS_MINUTO`). O RD-Agent não pede limite de saída, então nenhum teto de saída foi posto.
 - **Limite do plano (HTTP 429):** o lançador espera o tempo que o Groq informa, mais 2 segundos, e repete o pedido. Até 40 esperas por pedido, cada uma de até 25 horas.
 - **Pedido grande demais (HTTP 413):** a rodada para na hora e diz o tamanho do pedido e o limite. Nada é encurtado para caber.
 - **Registro:** cada pedido vira uma linha em `chamadas.csv`, na pasta da rodada: hora, etapa do ciclo, tokens de entrada e de saída, situação e espera.
@@ -210,7 +223,7 @@ O resultado fica em `~/.qlib/qlib_data/us_pit_2019`. O relatório da montagem fi
 | `scripts/backend_groq.py` | esperas do limite, parada do pedido grande demais e registro dos pedidos |
 | `scripts/embeddings_locais.py` | o servidor local de embeddings |
 | `scripts/sondar_groq.py` | a sonda dos limites do plano |
-| `resultados/ensaio_2ciclos.json`, `ensaio_2ciclos_chamadas.csv` | a Parada 1 |
+| `resultados/ensaio_2ciclos.json`, `ensaio_2ciclos_chamadas.csv`, `ensaio_2ciclos_com_ritmo_chamadas.csv` | a Parada 1 |
 | `scripts/test_*.py`, `falso.py` | os testes |
 
 Para rodar os testes:

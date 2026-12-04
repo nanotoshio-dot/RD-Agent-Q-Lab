@@ -10,7 +10,14 @@ import ciclo
 from falso import provedor_falso
 
 SH = AQUI / "rodar_ciclo.sh"
-LIMPAR = set(amb.OBRIGATORIAS) | set(amb.CHAVE_POR_PREFIXO.values()) | {"OPENAI_API_KEY", "OPENAI_API_BASE", "RDCICLO_CHAVE_NO_PROXY"}
+# Desde a emenda de 2026-12-04 o exemplo traz o Groq. Estes valores refazem a alternativa da OpenAI,
+# para os testes que tratam dela.
+OPENAI = {"CHAT_MODEL": "gpt-4o", "EMBEDDING_MODEL": "text-embedding-3-small", "OPENAI_API_KEY": "sk-COLOQUE-A-CHAVE"}
+
+
+def exemplo_openai():
+    return dict(amb.ler_arquivo_env(amb.ENV_EXEMPLO), **OPENAI)
+LIMPAR = set(amb.OBRIGATORIAS) | set(amb.CHAVE_POR_PREFIXO.values()) | set(amb.OPCIONAIS) | {"RDCICLO_CHAVE_NO_PROXY"}
 
 
 def preparar(tmp, chave=None, extra=""):
@@ -19,7 +26,7 @@ def preparar(tmp, chave=None, extra=""):
     texto = amb.ENV_EXEMPLO.read_text().replace("RDCICLO_PROVEDOR=~/.qlib/qlib_data/us_pit_2019", f"RDCICLO_PROVEDOR={prov}")
     texto = texto.replace("RDCICLO_RAIZ=~/.rdagent/rdagent_ciclo", f"RDCICLO_RAIZ={tmp / 'raiz'}")
     if chave:
-        texto = texto.replace("OPENAI_API_KEY=sk-COLOQUE-A-CHAVE", f"OPENAI_API_KEY={chave}")
+        texto = texto.replace("GROQ_API_KEY=gsk-COLOQUE-A-CHAVE", f"GROQ_API_KEY={chave}")
     env = tmp / "teste.env"
     env.write_text(texto + extra)
     return prov, env
@@ -98,7 +105,7 @@ def test_simulacao_mostra_o_comando_esperado(tmp_path):
 
 
 def test_estado_da_chave():
-    base = amb.ler_arquivo_env(amb.ENV_EXEMPLO)
+    base = exemplo_openai()
     assert amb.estado_da_chave(base)[0] is False and "falta a chave" in amb.estado_da_chave(base)[1]
     assert amb.estado_da_chave(dict(base, OPENAI_API_KEY=""))[0] is False
     assert amb.estado_da_chave(dict(base, OPENAI_API_KEY="sk-proj-abcdefghij0123456789"))[0] is True
@@ -110,7 +117,7 @@ def test_estado_da_chave():
 
 
 def test_modelo_local_do_ollama_nao_pede_chave():
-    base = amb.ler_arquivo_env(amb.ENV_EXEMPLO)
+    base = exemplo_openai()
     local = dict(base, CHAT_MODEL="ollama_chat/qwen2.5-coder:7b-8k", EMBEDDING_MODEL="ollama/nomic-embed-text",
                  OLLAMA_API_BASE="http://localhost:11434")
     assert amb.variaveis_da_chave(local) == []
@@ -122,19 +129,19 @@ def test_modelo_local_do_ollama_nao_pede_chave():
     assert amb.estado_da_chave(misto)[0] is False
     texto = amb.ENV_EXEMPLO.read_text()                                        # a alternativa está no exemplo, comentada
     for linha in ("# CHAT_MODEL=ollama_chat/qwen2.5-coder:7b-8k", "# EMBEDDING_MODEL=ollama/nomic-embed-text",
-                  "# OLLAMA_API_BASE=http://localhost:11434"):
+                  "# OLLAMA_API_BASE=http://localhost:11434", "# CHAT_MODEL=gpt-4o", "# EMBEDDING_MODEL=text-embedding-3-small"):
         assert linha in texto
-    assert base["CHAT_MODEL"] == "gpt-4o"                                      # e o padrão continua sendo a API
+    assert amb.ler_arquivo_env(amb.ENV_EXEMPLO)["CHAT_MODEL"] == "groq/openai/gpt-oss-120b"   # o padrão é a API do Groq
 
 
 def test_exemplo_nao_tem_segredo_e_bate_com_o_plano():
     base = amb.ler_arquivo_env(amb.ENV_EXEMPLO)
     assert amb.variaveis_que_faltam(base) == []
-    assert amb.parece_de_mentira(base["OPENAI_API_KEY"])
+    assert amb.parece_de_mentira(base["GROQ_API_KEY"]) and "OPENAI_API_KEY" not in base
     assert ciclo.fora_do_plano(base) == []
     assert int(base["RDCICLO_CICLOS"]) == amb.plano()["ciclo"]["ciclos"] == 30
     assert float(base["RDCICLO_TETO_USD"]) == amb.plano()["orcamento"]["limite_no_provedor_usd"] == 50
-    assert base["BACKEND"].endswith("LiteLLMAPIBackend") and base["RDCICLO_AMBIENTE"] == "local"
+    assert base["BACKEND"] == "backend_groq.BackendDoCiclo" and base["RDCICLO_AMBIENTE"] == "local"
 
 
 def test_o_filho_recebe_so_fatores():
@@ -166,7 +173,7 @@ def test_consulta_da_chave_nao_chama_modelo():
     def abrir(pedido, timeout):
         pedidos.append(pedido.full_url)
         return Resposta(b'{"data": [{"id": "gpt-4o"}, {"id": "text-embedding-3-small"}]}')
-    base = dict(amb.ler_arquivo_env(amb.ENV_EXEMPLO), OPENAI_API_KEY="sk-teste")
+    base = dict(exemplo_openai(), OPENAI_API_KEY="sk-teste")
     assert amb.lista_de_modelos_responde(base, abrir)[0] is True
     assert pedidos == ["https://api.openai.com/v1/models"]                     # só a lista de modelos
     assert amb.lista_de_modelos_responde(dict(base, CHAT_MODEL="modelo-que-nao-existe"), abrir)[0] is False

@@ -5,7 +5,10 @@
 #   python ciclo.py --ciclos 30 --simular  # só mostra o que rodaria
 #
 # Recusa: número de ciclos fora do plano (sem --forcar), falta de chave, provedor com dados depois do corte.
+# Com o Groq (EMENDA_GROQ.md): liga o servidor local de embeddings durante a rodada, espera nos limites do
+# plano (HTTP 429) e encerra a rodada quando um pedido passa do limite por minuto (HTTP 413).
 import argparse
+import csv
 import os
 import re
 import shlex
@@ -19,6 +22,7 @@ from pathlib import Path
 AQUI = Path(__file__).resolve().parent
 sys.path.insert(0, str(AQUI))
 import ambiente as amb  # noqa: E402
+import embeddings_locais as emb  # noqa: E402
 import provedor as pv  # noqa: E402
 
 SAIDA_NUMERO = 2      # número de ciclos recusado
@@ -27,10 +31,15 @@ SAIDA_PROVEDOR = 4    # provedor ruim
 SAIDA_CONFIG = 5      # configuração incompleta ou fora do plano
 SAIDA_CHECAGEM = 6    # a checagem falhou
 SAIDA_TETO = 7        # custo ou tempo acima do teto
+SAIDA_413 = 8         # um pedido maior que o limite de tokens por minuto do provedor
+SAIDA_EMBEDDINGS = 9  # o servidor local de embeddings não respondeu
+MARCA_413 = "RDCICLO_PARADA_413"   # a mesma de backend_groq.py, que não é importado aqui (ele carrega o RD-Agent)
+ARQUIVO_CSV = "chamadas.csv"
+# Variáveis que desviariam os embeddings ou a conversa do caminho descrito na emenda; não seguem para o ciclo.
+NAO_PASSAM = ("USE_LITELLM_PROXY", "LITELLM_EMBEDDING_MODEL", "USE_EMBEDDING_CACHE", "DUMP_EMBEDDING_CACHE")
 CUSTO = re.compile(r"Accumulated Cost: \$([0-9.]+)")
 # Variáveis da configuração que seguem para o RD-Agent. As RDCICLO_* viram argumentos do lançador.
-PASSAM = ("BACKEND", "CHAT_MODEL", "EMBEDDING_MODEL", "OPENAI_API_KEY", "OPENAI_API_BASE", "OLLAMA_API_BASE",
-          "CHAT_TOKEN_LIMIT", "MAX_RETRY",
+PASSAM = ("BACKEND", "CHAT_MODEL", "EMBEDDING_MODEL", *amb.OPCIONAIS, "MAX_RETRY",
           "RETRY_WAIT_SECONDS", "FACTOR_CoSTEER_FILE_BASED_EXECUTION_TIMEOUT", "QLIB_QUANT_ACTION_SELECTION",
           *amb.CHAVE_POR_PREFIXO.values())
 
@@ -55,6 +64,56 @@ def ambiente_do_filho(valores, base=None):
             env[nome] = valores[nome]
     env["QLIB_QUANT_ACTION_SELECTION"] = "factor"     # só fatores, sempre
     return env
+
+
+def usa_embeddings_locais(valores):
+    return valores.get("EMBEDDING_MODEL") == emb.MODELO
+
+
+def acrescimos_da_rodada(env, pasta, base_dos_embeddings=None):
+    """O que só a rodada de verdade põe no ambiente do ciclo: a pasta do registro de chamadas, o caminho do
+    backend deste diretório e, com embeddings locais, o endereço do servidor (fora de qualquer proxy)."""
+    env = dict(env)
+    env["RDCICLO_PASTA_DA_RODADA"] = str(pasta)
+    env["PYTHONPATH"] = os.pathsep.join(x for x in (str(AQUI), env.get("PYTHONPATH", "")) if x)
+    if base_dos_embeddings:
+        env["LITELLM_PROXY_API_BASE"] = base_dos_embeddings
+        env["LITELLM_PROXY_API_KEY"] = emb.CHAVE_LOCAL
+        for nome in ("NO_PROXY", "no_proxy"):
+            env[nome] = ",".join(x for x in (env.get(nome, ""), "127.0.0.1,localhost") if x)
+        for nome in NAO_PASSAM:
+            env.pop(nome, None)
+    return env
+
+
+def resumo_das_chamadas(arquivo):
+    """Totais de chamadas.csv (escrito por backend_groq.py): pedidos, tokens, maior pedido e esperas."""
+    r = {"pedidos_ok": 0, "tokens_entrada": 0, "tokens_saida": 0, "maior_pedido_tokens": 0, "esperas_429": 0,
+         "segundos_esperando": 0.0, "paradas_413": 0, "erros": 0, "limites_recusados": [],
+         "limite_tokens_minuto": None, "limite_pedidos_dia": None}
+    if not Path(arquivo).is_file():
+        return None
+    with open(arquivo, newline="") as f:
+        for linha in csv.DictReader(f):
+            entrada = int(float(linha["tokens_entrada"] or 0))
+            r["maior_pedido_tokens"] = max(r["maior_pedido_tokens"], entrada)
+            if linha["situacao"] == "ok":
+                r["pedidos_ok"] += 1
+                r["tokens_entrada"] += entrada
+                r["tokens_saida"] += int(float(linha["tokens_saida"] or 0))
+                for coluna in ("limite_tokens_minuto", "limite_pedidos_dia"):
+                    if linha[coluna]:
+                        r[coluna] = int(float(linha[coluna]))
+            elif linha["situacao"] == "espera_429":
+                r["esperas_429"] += 1
+                r["segundos_esperando"] += float(linha["espera_s"] or 0)
+            elif linha["situacao"] == "grande_demais_413":
+                r["paradas_413"] += 1
+            else:
+                r["erros"] += 1
+            if linha["limite_recusado"] and linha["limite_recusado"] not in r["limites_recusados"]:
+                r["limites_recusados"].append(linha["limite_recusado"])
+    return r
 
 
 def fora_do_plano(valores):
@@ -83,7 +142,9 @@ def acompanhar(processo, registro, teto_usd, tempo_maximo_s, eco=sys.stdout):
             achado = CUSTO.search(linha)
             if achado:
                 custo = float(achado.group(1))
-            if custo > teto_usd:
+            if MARCA_413 in linha:
+                motivo = linha.split(MARCA_413 + ":", 1)[-1].strip() or "um pedido passou do limite de tokens por minuto"
+            elif custo > teto_usd:
                 motivo = f"o custo acumulado (US$ {custo:.2f}) passou do teto de US$ {teto_usd:.2f}"
             elif time.time() - inicio > tempo_maximo_s:
                 motivo = f"a rodada passou do tempo máximo de {tempo_maximo_s} segundos"
@@ -144,7 +205,9 @@ def main(argv=None):
         print(f"Configuração: {arquivo}")
         print(f"Chave: {frase}" + ("" if tem_chave else " (a rodada de verdade seria recusada)"))
         print(f"Provedor: {provedor} (conferido: nada depois de {pv.CORTE})")
+        print(f"Provedor do modelo: {amb.provedor_da_conversa(valores)}")
         print(f"Modelo: {valores['CHAT_MODEL']}; embeddings: {valores['EMBEDDING_MODEL']}")
+        print(f"Rota dos embeddings: {amb.rota_dos_embeddings(valores)}")
         print(f"Ciclos: {a.ciclos}; teto de custo: US$ {teto:.2f}; tempo máximo: {tempo} s")
         print(f"Pasta da rodada: {pasta}")
         print("1) Checagem: " + shlex.join(checagem))
@@ -153,7 +216,8 @@ def main(argv=None):
         return 0
 
     if not tem_chave:
-        print(f"RECUSADO: {frase}. Veja em config/env.exemplo os dois jeitos de dar a chave.")
+        print(f"RECUSADO: {frase}. O provedor desta configuração é {amb.provedor_da_conversa(valores)}; "
+              "não há troca para outro provedor. Veja em config/env.exemplo os dois jeitos de dar a chave.")
         return SAIDA_CHAVE
 
     print("== Checagem antes de rodar ==", flush=True)
@@ -163,24 +227,55 @@ def main(argv=None):
 
     pasta.mkdir(parents=True)
     registro = pasta / "saida.log"
-    (pasta / "comando.txt").write_text(shlex.join(cmd) + "\n")
+    servidor, base_emb = (None, None)
+    rota = amb.rota_dos_embeddings(valores)
+    if usa_embeddings_locais(valores):
+        servidor, base_emb = emb.iniciar()
+        ok, frase_emb = emb.conferir(base_emb)
+        if not ok:
+            emb.parar(servidor)
+            print(f"RECUSADO: {frase_emb}. Nada foi iniciado.")
+            return SAIDA_EMBEDDINGS
+        rota += f"; endereço nesta rodada: {base_emb}"
+        print(f"Embeddings: {frase_emb}", flush=True)
+    (pasta / "comando.txt").write_text(
+        shlex.join(cmd) + f"\n# Provedor do modelo: {amb.provedor_da_conversa(valores)}; modelo: {valores['CHAT_MODEL']}"
+        f"\n# Embeddings: {rota}\n# Backend: {valores['BACKEND']}\n")
     print(f"== Ciclo de fatores: {a.ciclos} ciclos ==\nRegistro: {registro}", flush=True)
     inicio = time.time()
-    processo = subprocess.Popen(cmd, cwd=pasta, env=ambiente_do_filho(valores), stdout=subprocess.PIPE,
-                                stderr=subprocess.STDOUT, text=True, errors="replace", start_new_session=True)
     try:
-        codigo, custo, motivo = acompanhar(processo, registro, teto, tempo)
-    except KeyboardInterrupt:
-        os.killpg(processo.pid, signal.SIGTERM)
-        codigo, custo, motivo = processo.wait(), float("nan"), "interrompida pelo usuário"
+        processo = subprocess.Popen(cmd, cwd=pasta, env=acrescimos_da_rodada(ambiente_do_filho(valores), pasta, base_emb),
+                                    stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace",
+                                    start_new_session=True)
+        try:
+            codigo, custo, motivo = acompanhar(processo, registro, teto, tempo)
+        except KeyboardInterrupt:
+            os.killpg(processo.pid, signal.SIGTERM)
+            codigo, custo, motivo = processo.wait(), float("nan"), "interrompida pelo usuário"
+    finally:
+        if servidor is not None:
+            emb.parar(servidor)
     minutos = (time.time() - inicio) / 60
+    parou_413 = bool(motivo) and (pasta / "parada_413.json").is_file()
     resumo = [f"Rodada encerrada: código {codigo}" + (f" ({motivo})" if motivo else ""),
+              f"Provedor do modelo: {amb.provedor_da_conversa(valores)}; modelo: {valores['CHAT_MODEL']}",
+              f"Embeddings: {rota}",
               f"Tempo: {minutos:.0f} min no total, {minutos / a.ciclos:.0f} min por ciclo pedido",
-              f"Custo registrado pelo RD-Agent (só conversa; confira no painel do provedor): US$ {custo:.2f} no total, "
-              f"US$ {custo / a.ciclos:.2f} por ciclo pedido",
-              f"Registros e relatório do RD-Agent: {raiz / 'mercados' / valores['RDCICLO_MERCADO']}"]
+              f"Custo registrado pelo RD-Agent (só conversa, pela tabela de preços; confira no painel do provedor): "
+              f"US$ {custo:.2f} no total, US$ {custo / a.ciclos:.2f} por ciclo pedido"]
+    chamadas = resumo_das_chamadas(pasta / ARQUIVO_CSV)
+    if chamadas:
+        resumo += [f"Pedidos de conversa atendidos: {chamadas['pedidos_ok']}; tokens de entrada: {chamadas['tokens_entrada']}; "
+                   f"tokens de saída: {chamadas['tokens_saida']}; maior pedido: {chamadas['maior_pedido_tokens']} tokens",
+                   f"Esperas por limite do provedor (HTTP 429): {chamadas['esperas_429']}, "
+                   f"{chamadas['segundos_esperando'] / 60:.0f} min no total"
+                   + (f"; limites que barraram: {', '.join(chamadas['limites_recusados'])}" if chamadas["limites_recusados"] else ""),
+                   f"Registro de cada pedido: {pasta / ARQUIVO_CSV}"]
+    resumo.append(f"Registros e relatório do RD-Agent: {raiz / 'mercados' / valores['RDCICLO_MERCADO']}")
     (pasta / "resumo.txt").write_text("\n".join(resumo) + "\n")
     print("\n".join(resumo))
+    if parou_413:
+        return SAIDA_413
     return SAIDA_TETO if motivo and "interrompida" not in motivo else codigo
 
 

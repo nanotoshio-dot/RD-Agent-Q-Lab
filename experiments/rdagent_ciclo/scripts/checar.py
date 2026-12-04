@@ -3,6 +3,7 @@
 #   python checar.py              # tudo (alguns minutos: roda o gerador de dados e o modelo de base)
 #   python checar.py --rapido     # sem o gerador e sem o modelo de base
 #
+# Com --testar-chave, faz também uma consulta gratuita à lista de modelos do provedor (OpenAI ou Groq).
 # Sai com 0 quando tudo passa, 2 quando só falta a chave e 1 quando outra coisa falha.
 import argparse
 import os
@@ -16,6 +17,7 @@ from pathlib import Path
 AQUI = Path(__file__).resolve().parent
 sys.path.insert(0, str(AQUI))
 import ambiente as amb  # noqa: E402
+import embeddings_locais as emb  # noqa: E402
 import provedor as pv  # noqa: E402
 
 RESULTADOS = []
@@ -171,6 +173,14 @@ def main(argv=None):
 
     anotar("6. as variáveis de ambiente estão definidas", variaveis,
            ("faltam: " + ", ".join(faltam)) if faltam else f"{len(amb.OBRIGATORIAS)} variáveis; modelo {valores.get('CHAT_MODEL')}")
+
+    # 6b. embeddings locais (só quando a configuração os usa)
+    if valores.get("EMBEDDING_MODEL") == emb.MODELO:
+        servidor, base = emb.iniciar()
+        try:
+            anotar("6b. o servidor local de embeddings responde", *emb.conferir(base))
+        finally:
+            emb.parar(servidor)
 
     # 7. chave
     tem_chave, frase = amb.estado_da_chave(valores)

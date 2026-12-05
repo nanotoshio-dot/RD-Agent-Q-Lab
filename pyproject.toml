@@ -2,7 +2,7 @@
 build-backend = "setuptools.build_meta"
 requires = [
   "setuptools",
-  "setuptools-scm>=9",  # [tool.setuptools_scm.scm.git] below needs 9+
+  "setuptools-scm>=9", # [tool.setuptools_scm.scm.git] below needs 9+
 ]
 
 [project]
@@ -128,7 +128,7 @@ version_scheme = "guess-next-dev"
 
 # Only the vX.Y.Z tags carry a version: a named release tag (e.g. 04122026-ninox) must not break the install
 [tool.setuptools_scm.scm.git]
-describe_command = ["git", "describe", "--dirty", "--tags", "--long", "--match", "v[0-9]*"]
+describe_command = "git describe --dirty --tags --long --match v[0-9]*" # a string: toml-sort would reorder a list
 
 [tool.tomlsort]
 all = true

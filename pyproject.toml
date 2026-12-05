@@ -2,7 +2,7 @@
 build-backend = "setuptools.build_meta"
 requires = [
   "setuptools",
-  "setuptools-scm",
+  "setuptools-scm>=9",  # [tool.setuptools_scm.scm.git] below needs 9+
 ]
 
 [project]
@@ -125,6 +125,10 @@ torch = { file = ["requirements/torch.txt"] } # some agent algorithms need torch
 [tool.setuptools_scm]
 local_scheme = "no-local-version"
 version_scheme = "guess-next-dev"
+
+# Only the vX.Y.Z tags carry a version: a named release tag (e.g. 04122026-ninox) must not break the install
+[tool.setuptools_scm.scm.git]
+describe_command = ["git", "describe", "--dirty", "--tags", "--long", "--match", "v[0-9]*"]
 
 [tool.tomlsort]
 all = true

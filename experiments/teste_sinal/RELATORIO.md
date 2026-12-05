@@ -16,7 +16,29 @@ anos de 2012 a 2026 **e** o IC médio agregado for positivo com t de Newey-West 
 A checagem econômica (top-20 contra peso igual e SPY, bruto, com 0,10% por lado e com CFD a 7,8% ao ano) é só
 informativa.
 
-## Por que não rodou
+## Segunda tentativa (2026-12-05, outra sessão na nuvem): bloqueada no Yahoo
+
+Desta vez a rede liberou o que faltava, e estes passos funcionaram:
+
+- ambiente Python 3.11 do projeto (`.venv`, `pip install -e . pyqlib lightgbm` + `yahooquery`);
+- `~/qlib-src` clonado do github.com, na tag v0.9.7 (os scripts da v0.9.8/main importam
+  `qlib.utils.pickle_utils`, que o pyqlib 0.9.8 do PyPI não tem; o coletor do Yahoo dos EUA é o mesmo nas duas);
+- dados originais do Qlib dos EUA baixados (`qlib_data_us_1d_latest.zip`, 8994 ações, calendário até 2020-11-10);
+- composição diária do Nasdaq 100 (indexes.nasdaqomx.com): 1523 pregões com membros;
+- lista ponto a ponto do S&P 500 (raw.githubusercontent.com).
+
+A montagem parou ao baixar os preços do Yahoo depois de 2020-11-10:
+
+| O que | Endereço | Resultado |
+|---|---|---|
+| Sessão do Yahoo (o `yahooquery`, usado pelo coletor do Qlib, abre a página antes de pedir preços) | finance.yahoo.com | 403 do proxy: "no rule or network setting allows this host" |
+| Preços diários | query2.finance.yahoo.com / query1.finance.yahoo.com | 429 "Too Many Requests" (resposta do próprio Yahoo) |
+
+Sem nova tentativa nem desvio. Para rodar aqui, a rede precisa liberar `finance.yahoo.com` (e o Yahoo precisa
+aceitar as consultas); ou então rodar `rodar.sh` no computador do robô. `rodar.sh` agora também funciona sem os
+dados em uso (`us_data_2026` vira opcional: só servia de cache do Yahoo e de referência da auditoria).
+
+## Por que não rodou (primeira tentativa)
 
 Para montar os dados "como o robô monta" (`rdagent.app.us_market_data build`), são precisos três coisas que a
 rede desta sessão recusou (resposta 403 do proxy, sem nova tentativa nem desvio):

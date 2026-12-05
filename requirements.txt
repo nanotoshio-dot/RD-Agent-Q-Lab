@@ -8,7 +8,10 @@ loguru
 fire
 fuzzywuzzy
 openai
-litellm>=1.73  # to support `from litellm import get_valid_models`
+litellm>=1.73; python_version >= "3.11"  # to support `from litellm import get_valid_models`
+# Python 3.10: litellm 1.97.0 breaks every chat call (`Message` is not fully defined) and 1.98+ does not import
+# (typing.NotRequired), so the bot's computer stays on the last release that works there.
+litellm>=1.73,<1.97; python_version < "3.11"
 azure.identity
 pyarrow
 rich

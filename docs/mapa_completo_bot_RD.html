@@ -1,0 +1,441 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mapa completo do bot RD</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: technical reference
+   IDEA a printed system map: zones for each machine/service, then one chapter per engine
+   PICTURE the overview map at the top: Internet -> Linux -> Windows/MetaTrader -> corretora
+   COLOUR white ground, black ink, mint fields for zones and headers, amber for warnings
+   TYPE Space Grotesk 700 + Inter
+   LAYOUT laptop: map in four columns, chapters below with flow left and notes right; phone: stacked */
+:root{color-scheme:light dark;--bg:#ffffff;--ink:#111111;--soft:#5b5f63;--line:#d4d6d8;--mint:#b8f5d0;--mintInk:#0b2a19;--card:#ffffff;--tint:#eefcf3;--warn:#fff1c7;--warnInk:#5a4300;--code:#f3f4f5}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0c0d0e;--ink:#f2f2f2;--soft:#a9adb1;--line:#33363a;--card:#141618;--tint:#12261b;--warn:#3a3110;--warnInk:#ffe08a;--code:#1b1d20}}
+:root[data-theme=dark]{--bg:#0c0d0e;--ink:#f2f2f2;--soft:#a9adb1;--line:#33363a;--card:#141618;--tint:#12261b;--warn:#3a3110;--warnInk:#ffe08a;--code:#1b1d20}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;margin:0;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,44px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));max-width:1320px;margin:0 auto}
+h1{font:700 clamp(32px,4.6vw,50px)/1.05 "Space Grotesk",Inter,sans-serif;letter-spacing:-.02em;margin:0 0 10px}
+h2{font:700 clamp(24px,3vw,32px)/1.1 "Space Grotesk",Inter,sans-serif;letter-spacing:-.01em;margin:0 0 6px}
+h3{font:700 19px/1.2 "Space Grotesk",Inter,sans-serif;margin:18px 0 8px}
+p{margin:0 0 10px;max-width:72ch}
+.lead{color:var(--soft);max-width:70ch}
+.sec{border-top:1px solid var(--line)}
+.sub{color:var(--soft);margin-bottom:16px}
+code{font:13px/1.4 ui-monospace,Menlo,Consolas,monospace;background:var(--code);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+pre{font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;background:var(--code);padding:12px 14px;border-radius:8px;overflow-x:auto;margin:0}
+.nav{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;margin:16px 0 0}
+.nav a{color:var(--ink)}
+/* overview map */
+.map{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:20px}
+@media(max-width:980px){.map{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.map{grid-template-columns:minmax(0,1fr)}}
+.zone{border:1.5px solid var(--ink);border-radius:10px;overflow:hidden;display:flex;flex-direction:column}
+.zone>b{background:var(--mint);color:var(--mintInk);padding:10px 12px;font:700 18px/1.15 "Space Grotesk",Inter,sans-serif}
+.zone>b span{display:block;font:400 13px/1.3 Inter,sans-serif}
+.zone ul{list-style:none;margin:0;padding:10px 12px 12px;display:flex;flex-direction:column;gap:8px;font-size:14px}
+.zone li{border:1px solid var(--line);border-radius:6px;padding:7px 9px;background:var(--card)}
+.zone li i{display:block;font-style:normal;color:var(--soft);font-size:13px}
+.zone li.k{border-color:var(--ink);font-weight:600}
+.arrows{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:8px;margin-top:12px;font-size:14px}
+.arrows div{background:var(--tint);border-radius:6px;padding:8px 10px}
+/* flows */
+.two{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+.flow{display:flex;flex-direction:column}
+.n{background:var(--card);border:1.5px solid var(--ink);border-radius:8px;padding:9px 12px;font-size:15px}
+.n small{display:block;color:var(--soft);font-size:13px;margin-top:2px}
+.q{border-style:dashed;border-radius:18px;text-align:center;font-weight:600}
+.end{border-color:var(--line);color:var(--soft);font-size:14px}
+.out{background:var(--ink);color:var(--bg);font-weight:600}
+.out small{color:inherit;opacity:.75}
+.ar{align-self:center;width:2px;height:18px;background:var(--ink);position:relative;margin:2px 0 9px}
+.ar::after{content:"";position:absolute;left:-5px;bottom:-7px;border:6px solid transparent;border-top:7px solid var(--ink)}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:start;margin-top:6px}
+.tag{font-size:13px;color:var(--soft);text-align:center;margin-bottom:4px}
+.steps{counter-reset:s;list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:6px}
+.steps li{counter-increment:s;display:grid;grid-template-columns:2em minmax(0,1fr);gap:8px;align-items:start;font-size:15px}
+.steps li::before{content:counter(s);font:700 15px/1.6 "Space Grotesk",Inter,sans-serif;background:var(--mint);color:var(--mintInk);border-radius:50%;width:1.6em;height:1.6em;display:grid;place-items:center}
+.note{background:var(--warn);color:var(--warnInk);border-radius:8px;padding:10px 12px;font-size:14px;margin:12px 0}
+.box{border:1px solid var(--line);border-radius:8px;padding:12px 14px;font-size:15px}
+.box+.box{margin-top:10px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;border-bottom:1.5px solid var(--ink)}
+.tree{font:13px/1.6 ui-monospace,Menlo,Consolas,monospace;background:var(--code);border-radius:8px;padding:12px 14px;overflow-x:auto;white-space:pre}
+.tree em{font-style:normal;color:var(--soft)}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(18em,1fr));gap:12px}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 5px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:8px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);color:var(--soft)}}
+footer{color:var(--soft);font-size:14px}
+</style>
+</head>
+<body>
+
+<div class="band">
+  <h1>Mapa completo do bot RD</h1>
+  <p class="lead">Da internet até a ordem na corretora: as máquinas, os motores, as APIs, os arquivos, as pastas e cada decisão de abrir ou fechar. Versão em uso: 04122026-ninox (RD_Multi 1.11), conta demo.</p>
+  <div class="nav">
+    <a href="#mapa">Mapa geral</a><a href="#diario">07:00: dados e ranking</a><a href="#modelo">O modelo</a><a href="#robo">O robô</a><a href="#indice">Índice</a><a href="#ranking">Ações do ranking</a><a href="#travas">Travas</a><a href="#pesquisa">Pesquisa de sábado</a><a href="#apis">APIs</a><a href="#dados">Arquivos (banco de dados)</a><a href="#pastas">Pastas</a><a href="#parar">Como parar</a>
+  </div>
+
+  <div class="map" id="mapa">
+    <div class="zone"><b>Internet<span>de onde vêm dados e IA</span></b>
+      <ul>
+        <li class="k">Yahoo Finance<i>preços diários das ações dos EUA</i></li>
+        <li>GitHub (raw.githubusercontent.com)<i>lista histórica do S&amp;P 500</i></li>
+        <li>Nasdaq<i>lista do Nasdaq 100 (só pesquisa manual)</i></li>
+        <li>Groq e NVIDIA<i>IA na nuvem, só na pesquisa de sábado</i></li>
+        <li>GitHub do projeto<i>código, só quando você atualiza</i></li>
+      </ul>
+    </div>
+    <div class="zone"><b>Linux (Ubuntu no WSL)<span>onde o bot pensa</span></b>
+      <ul>
+        <li class="k">auto_atualizar.sh<i>todo dia 07:00: dados + ranking</i></li>
+        <li>us_market_data (motor de dados)<i>baixa, monta e audita</i></li>
+        <li class="k">Qlib + LightGBM (motor do ranking)<i>gerar_sinais.py + modelo.py</i></li>
+        <li>RD-Agent (motor de pesquisa)<i>pesquisa_ia.py + juiz.py, sábado 10:00</i></li>
+        <li>Ollama (IA local)<i>só pesquisa manual</i></li>
+      </ul>
+    </div>
+    <div class="zone"><b>Windows + MetaTrader 5<span>onde o bot opera</span></b>
+      <ul>
+        <li>Agendador de Tarefas<i>"RD sinais" e "RD pesquisa IA"</i></li>
+        <li>Pasta comum RD<i>rd_sinais.csv, diário, PARAR</i></li>
+        <li class="k">RD_Multi 1.11 (robô)<i>ciclo a cada 30 s</i></li>
+        <li>Painel no gráfico<i>índice, entradas, travas, posições</i></li>
+      </ul>
+    </div>
+    <div class="zone"><b>Corretora<span>servidor do MT5</span></b>
+      <ul>
+        <li class="k">Conta demo (hedging)<i>conta real bloqueada</i></li>
+        <li>CFD do S&amp;P 500 (US500)<i>a posição principal</i></li>
+        <li>CFDs de ações dos EUA<i>só se as entradas pelo ranking estiverem ligadas</i></li>
+      </ul>
+    </div>
+  </div>
+  <div class="arrows">
+    <div><b>Internet → Linux:</b> preços (todo dia) e respostas da IA (sábado).</div>
+    <div><b>Linux → Windows:</b> o arquivo rd_sinais.csv, copiado para a pasta comum do MetaTrader.</div>
+    <div><b>Windows → Linux:</b> o Agendador liga o Linux às 07:00 e no sábado às 10:00.</div>
+    <div><b>MetaTrader → corretora:</b> as ordens, só no horário da bolsa dos EUA.</div>
+  </div>
+</div>
+
+<div class="sec"><div class="band" id="diario">
+  <h2>1. Todo dia às 07:00: dados e ranking</h2>
+  <p class="sub">Tarefa do Windows "RD sinais" → <code>%LOCALAPPDATA%\RD\atualizar.ps1</code> → <code>wsl.exe</code> → <code>tools/rd_mt5/auto_atualizar.sh</code>. Impede o Windows de dormir enquanto roda. Pode levar até 2 horas.</p>
+  <div class="two">
+    <div class="flow">
+      <div class="n q">Já existe outra atualização, ou uma construção de dados rodando?</div>
+      <div class="split"><div><div class="tag">sim</div><div class="n end">Sai sem fazer nada</div></div><div><div class="tag">não</div><div class="n">Calcula o último pregão antes de hoje<small>calendário de feriados da bolsa de Nova York</small></div></div></div>
+      <div class="ar"></div>
+      <div class="n q">Os dados em uso já vão até esse dia?</div>
+      <div class="split"><div><div class="tag">sim</div><div class="n end">Pula o download</div></div>
+        <div><div class="tag">não</div>
+          <div class="n">Confere espaço: 6 GB livres no Linux e no C:</div>
+          <div class="ar"></div>
+          <div class="n">Espera a internet (até 5 min) e libera a memória do Ollama</div>
+          <div class="ar"></div>
+          <div class="n">Baixa e monta os dados numa pasta nova<small>us_market_data build, até 3 h</small></div>
+          <div class="ar"></div>
+          <div class="n q">Montou e passou na auditoria?</div>
+          <div class="split"><div><div class="tag">sim</div><div class="n">Troca: nova vira us_data_2026, a antiga vira _anterior<small>se a pesquisa estiver rodando, a troca espera</small></div></div><div><div class="tag">não</div><div class="n end">Mantém os dados antigos e registra o erro</div></div></div>
+        </div>
+      </div>
+      <div class="ar"></div>
+      <div class="n q">O ranking do MetaTrader já é do último dia dos dados?</div>
+      <div class="split"><div><div class="tag">sim</div><div class="n end">"sinais já são de ..."</div></div><div><div class="tag">não</div><div class="n">atualizar_sinais.sh → gerar_sinais.py<small>treina o modelo e dá nota a todas as ações</small></div></div></div>
+      <div class="ar"></div>
+      <div class="n out">rd_sinais.csv com as 20 melhores<small>cópia em ~/.rdagent/rd_mt5 e na pasta comum do MetaTrader</small></div>
+    </div>
+    <div>
+      <div class="box"><b>Os sinais sempre saem</b>, mesmo quando o download falha: o ranking é feito com os dados em uso. Por isso uma falha deixa os sinais um dia atrasados, nunca vazios.</div>
+      <div class="box"><b>Colunas do rd_sinais.csv:</b> <code>data_sinal, mercado, posicao, simbolo, nota, empatados, total</code>. A data é a do último pregão nos dados. O símbolo já vem com o nome atual da empresa.</div>
+      <div class="box"><b>Registros:</b> <code>auto_atualizar.log</code> (resumo de cada dia, termina em <code>fim rc=0</code> quando deu certo), <code>auto_build.log</code> (o download), <code>atualizar_sinais.log</code> (o modelo).</div>
+      <div class="note">Exemplo real, 05/12/2026: às 07:00 o Linux estava sem internet (<code>Temporary failure in name resolution</code>). O download falhou, os dados ficaram até 03/12 e os sinais também. Correção: com internet, <code>Start-ScheduledTask -TaskName "RD sinais"</code>.</div>
+    </div>
+  </div>
+</div></div>
+
+<div class="sec"><div class="band" id="modelo">
+  <h2>2. O motor do ranking</h2>
+  <p class="sub"><code>tools/rd_mt5/gerar_sinais.py</code> + <code>modelo.py</code>, sobre o Qlib (biblioteca de finanças da Microsoft) e o LightGBM (árvores de decisão).</p>
+  <div class="grid3">
+    <div class="box"><b>Entrada (29 indicadores por ação, por dia)</b><br>Alpha20 do Qlib mais 9: retorno em 5, 10, 20, 60 e 120 dias; volatilidade em 20 e 60 dias; distância da máxima de 252 dias; volume fora do normal em 20 dias. Mais os fatores da IA aprovados pelo juiz, se houver (hoje: nenhum).</div>
+    <div class="box"><b>O que ele prevê</b><br>O retorno dos próximos 10 pregões, contado do fechamento do dia seguinte. A nota maior vai para o topo do ranking.</div>
+    <div class="box"><b>Como treina (todo dia, do zero)</b><br>LightGBM com 26 árvores fixas, semente 42, dados de 2010 até um mês antes do último dia. Depois dá nota às ações do S&amp;P 500 no último dia e grava as 20 primeiras.</div>
+  </div>
+  <div class="note">Escolhido com dados de 2016 a 2019 e testado uma vez em 2020 a 2026. No teste corrigido (lista do índice de cada dia), a regra do ranking ficou perto de 0% ao ano, com queda máxima de -31%. Não é recomendação.</div>
+</div></div>
+
+<div class="sec"><div class="band" id="robo">
+  <h2>3. O robô: RD_Multi 1.11 no MetaTrader 5</h2>
+  <p class="sub">Arquivo <code>MQL5/Experts/RD/RD_Multi.mq5</code>. Roda a cada 30 segundos (OnTimer). Em cada volta, nesta ordem:</p>
+  <div class="two">
+    <ol class="steps">
+      <li><span><b>Conexão e conta:</b> vê se está conectado e se a conta mudou.</span></li>
+      <li><span><b>Destravar:</b> se você trocou o número de "Destravar", recomeça o topo.</span></li>
+      <li><span><b>Lê o ranking</b> <code>Common\Files\RD\rd_sinais.csv</code> (mercado us-sp500, no máximo 7 dias de idade).</span></li>
+      <li><span><b>Garante os stops</b> das posições de ações que estiverem sem stop.</span></li>
+      <li><span><b>Fecha ações</b> pelo prazo ou porque saíram do ranking. Isso roda mesmo com as entradas desligadas.</span></li>
+      <li><span><b>Abre ações do ranking</b>, só se "Abrir posições pela regra" estiver ligado (desligado no padrão).</span></li>
+      <li><span><b>Índice:</b> compra o S&amp;P 500 até encher o espaço da conta.</span></li>
+      <li><span><b>Painel</b> e diário <code>rd_multi_ordens.csv</code>.</span></li>
+    </ol>
+    <div>
+      <h3 style="margin-top:0">Antes de qualquer ordem, ele confere</h3>
+      <div class="scroll"><table>
+        <thead><tr><th>Checagem</th><th>Se falhar</th></tr></thead>
+        <tbody>
+          <tr><td>Conectado e sincronizado</td><td>espera</td></tr>
+          <tr><td>A conta é a mesma em que foi ligado</td><td>para: recoloque o robô</td></tr>
+          <tr><td>Conta hedging</td><td>não opera</td></tr>
+          <tr><td>Queda desde o topo abaixo de 15%</td><td>TRAVADO</td></tr>
+          <tr><td>Conta real só com interruptor + número da conta</td><td>não opera</td></tr>
+          <tr><td>Botão Algo Trading verde e conta aceita robôs</td><td>não opera</td></tr>
+          <tr><td>Sem arquivo PARAR ou PARAR_MULTI</td><td>não abre nada</td></tr>
+          <tr><td>Perda do dia abaixo de 4%</td><td>volta amanhã</td></tr>
+          <tr><td>Menos de 3 ordens recusadas hoje</td><td>para por hoje</td></tr>
+        </tbody>
+      </table></div>
+      <p style="margin-top:10px;font-size:14px;color:var(--soft)">"Enviar ordens" desligado = modo sombra: ele só escreve no diário o que faria.</p>
+    </div>
+  </div>
+</div></div>
+
+<div class="sec"><div class="band" id="indice">
+  <h2>4. Decisão do índice (a estratégia padrão)</h2>
+  <p class="sub">Compra o CFD do S&amp;P 500 (US500; o robô acha o nome na corretora) e segura. Identificador próprio 7720263: as regras das ações nunca mexem nele.</p>
+  <div class="two">
+    <div class="flow">
+      <div class="n">Calcula o alvo de lotes<small>(patrimônio × 100% − valor das outras posições) ÷ valor de 1 lote, arredondado para baixo</small></div>
+      <div class="ar"></div>
+      <div class="n q">Filtro de 200 dias ligado e fechamento abaixo da média?</div>
+      <div class="split"><div><div class="tag">sim</div><div class="n">Vende tudo do índice<small>mesmo travado</small></div></div><div><div class="tag">não (padrão: filtro desligado)</div><div class="n q">Falta pelo menos o lote mínimo para o alvo?</div></div></div>
+      <div class="split"><div></div><div>
+        <div class="split" style="margin-top:0"><div><div class="tag">não</div><div class="n end">"posição completa" ou "espera espaço"</div></div><div><div class="tag">sim</div><div class="n">Checagens + travas</div></div></div>
+      </div></div>
+      <div class="ar"></div>
+      <div class="n q">Entre 16:35 e 22:45 do servidor, mercado aberto e spread até 0,10%?</div>
+      <div class="split"><div><div class="tag">não</div><div class="n end">Espera a próxima volta</div></div><div><div class="tag">sim</div><div class="n out">Compra a mercado o que falta<small>sem stop, sem alvo</small></div></div></div>
+    </div>
+    <div>
+      <div class="box"><b>Quando ele vende o índice?</b> Nunca por queda. Só o filtro de 200 dias vende, e ele vem desligado.</div>
+      <div class="box"><b>Quando ele compra mais?</b> Quando a conta cresce e cabe mais um lote inteiro sem passar de 100% do patrimônio. Ordem sem confirmação espera 10 minutos.</div>
+      <div class="box"><b>Tamanho:</b> numa conta de US$ 1.000, o lote mínimo (0,1) vale uns US$ 740, ou 74% da conta.</div>
+      <div class="note">O CFD à vista cobra financiamento por noite (o painel mostra o custo). No teste, de 2020 a 2026, segurar pelo CFD à vista deu cerca de +8% ao ano, com queda máxima de -34%.</div>
+    </div>
+  </div>
+</div></div>
+
+<div class="sec"><div class="band" id="ranking">
+  <h2>5. Decisões das ações do ranking</h2>
+  <p class="sub">Entradas desligadas no padrão. As saídas funcionam sempre, também para posições antigas do RD_Demo (identificador 7720261).</p>
+  <div class="two">
+    <div>
+      <h3 style="margin-top:0">Abrir (se ligado)</h3>
+      <div class="flow">
+        <div class="n q">Checagens OK e ranking com até 7 dias?</div>
+        <div class="split"><div><div class="tag">não</div><div class="n end">Não abre; painel mostra o motivo</div></div><div><div class="tag">sim</div><div class="n q">Menos de 5 posições e menos de 10 compras hoje?</div></div></div>
+        <div class="ar"></div>
+        <div class="n">Percorre o ranking do 1º ao 20º e pula a ação se:<small>já está aberta · é de outro robô · já foi usada neste ranking (ex.: levou stop) · mercado fechado · passaram 4 h da abertura · é a versão 24/7 · não cabe no risco</small></div>
+        <div class="ar"></div>
+        <div class="n">Lote: arriscar 2% de 80% do patrimônio até o stop<small>stop 20% abaixo da compra, sem alvo; respeita risco somado 10% e margem 30%</small></div>
+        <div class="ar"></div>
+        <div class="n out">Compra a mercado a primeira que passar<small>uma por volta de 30 s</small></div>
+      </div>
+    </div>
+    <div>
+      <h3 style="margin-top:0">Fechar</h3>
+      <div class="flow">
+        <div class="n q">A posição tem 10 dias ou mais?</div>
+        <div class="split"><div><div class="tag">sim</div><div class="n out">Fecha: "prazo de 10 dias"</div></div><div><div class="tag">não</div><div class="n q">Saiu do ranking válido de hoje?</div></div></div>
+        <div class="split"><div></div><div><div class="split" style="margin-top:0"><div><div class="tag">sim</div><div class="n out">Fecha: "saiu do ranking"</div></div><div><div class="tag">não</div><div class="n end">Fica</div></div></div></div></div>
+        <div class="ar"></div>
+        <div class="n">E sempre: o stop de 20% fica na corretora<small>se o preço bater, a corretora fecha, mesmo com o PC desligado</small></div>
+      </div>
+      <div class="note">Ranking vencido (mais de 7 dias): não compra nada novo e não fecha por "saiu do ranking". O prazo de 10 dias e o stop continuam valendo.</div>
+    </div>
+  </div>
+  <p style="margin-top:14px;font-size:14px;color:var(--soft)">O robô ainda tem as regras "tendência" e "reversão" (moedas, índices, energia, cripto, com stop de 2 ATR e alvo 1 para 1). Elas não passaram nos testes e só rodam se você trocar a "Regra de entrada". O ouro fica sempre de fora.</p>
+</div></div>
+
+<div class="sec"><div class="band" id="travas">
+  <h2>6. Travas</h2>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>Trava</th><th>Quando dispara</th><th>O que faz</th><th>Como volta</th></tr></thead>
+    <tbody>
+      <tr><td data-l="Trava">Perda do dia</td><td data-l="Quando">-4% desde o início do dia</td><td data-l="Faz">nenhuma compra nova, nem do índice</td><td data-l="Volta">sozinha no dia seguinte</td></tr>
+      <tr><td data-l="Trava">Queda desde o topo</td><td data-l="Quando">-15% do maior patrimônio</td><td data-l="Faz">trava compras; gravada em arquivo</td><td data-l="Volta">troque "Destravar" por um número novo</td></tr>
+      <tr><td data-l="Trava">PARAR / PARAR_MULTI</td><td data-l="Quando">arquivo na pasta comum RD</td><td data-l="Faz">nenhuma ordem nova</td><td data-l="Volta">apague o arquivo</td></tr>
+      <tr><td data-l="Trava">3 recusas</td><td data-l="Quando">3 ordens recusadas no dia</td><td data-l="Faz">para de tentar hoje</td><td data-l="Volta">no dia seguinte</td></tr>
+    </tbody>
+  </table></div>
+  <p style="margin-top:10px">As travas nunca vendem nada: as posições abertas continuam com os stops que têm, e o índice continua comprado.</p>
+</div></div>
+
+<div class="sec"><div class="band" id="pesquisa">
+  <h2>7. Pesquisa da IA, sábado às 10:00</h2>
+  <p class="sub">Tarefa "RD pesquisa IA" → <code>%LOCALAPPDATA%\RD\pesquisa_ia.ps1</code> → <code>tools/rd_mt5/pesquisa_ia.sh</code> → <code>pesquisa_ia.py</code>. Não muda nada no robô enquanto nenhum fator for aprovado.</p>
+  <div class="two">
+    <div class="flow">
+      <div class="n">Espera a atualização das 07:00 terminar (até 4 h)</div>
+      <div class="ar"></div>
+      <div class="n">Juiz julga quem está esperando<small>regra A para os congelados; regra B para quem já tem 6 meses de dados novos</small></div>
+      <div class="ar"></div>
+      <div class="n q">Arquivo PAUSAR, ou 3 candidatos em observação?</div>
+      <div class="split"><div><div class="tag">sim</div><div class="n end">Sem pesquisa nesta semana</div></div>
+        <div><div class="tag">não</div>
+          <div class="n">Faz uma cópia dos dados cortada 1 ano antes<small>a IA não vê o último ano</small></div>
+          <div class="ar"></div>
+          <div class="n">RD-Agent: até 30 ciclos ou 12 h<small>a IA propõe um fator, escreve o código Python, roda, avalia e aprende</small></div>
+          <div class="ar"></div>
+          <div class="n">Congela os fatores aceitos (sha256)</div>
+        </div></div>
+      <div class="ar"></div>
+      <div class="n q">Regra A: melhora o modelo no ano escondido?</div>
+      <div class="split"><div><div class="tag">não</div><div class="n end">Reprovado</div></div><div><div class="tag">sim</div><div class="n">Em observação por 6 meses</div></div></div>
+      <div class="ar"></div>
+      <div class="n q">Regra B: melhora nos 6 meses que ainda não existiam?</div>
+      <div class="split"><div><div class="tag">não</div><div class="n end">Reprovado</div></div><div><div class="tag">sim</div><div class="n out">Aprovado → aprovados.json<small>entra no ranking das 07:00</small></div></div></div>
+    </div>
+    <div>
+      <div class="box"><b>Fornecedor da IA:</b> Groq primeiro, se a chave estiver gravada; senão, ou se o Groq parar no meio, NVIDIA. Tempo máximo e teto de custo (US$ 5 registrados por fornecedor) encerram a semana.</div>
+      <div class="box"><b>Limpeza:</b> no fim, apaga a cópia cortada, as pastas de trabalho e as cópias do juiz. Guarda os 4 registros e as 8 rodadas mais novas.</div>
+      <div class="box"><b>Segurança:</b> no ranking diário e no juiz, o código de um fator roda isolado, sem rede, sem chave e com tempo máximo. Durante a pesquisa, o RD-Agent roda o código da IA sem esse filtro.</div>
+      <div class="box"><b>Resultado:</b> <code>~/.rdagent/rd_mt5/ia/resumo.txt</code>, em português.</div>
+      <div class="note">Até hoje nenhum fator foi aprovado. Um fator achado agora só poderia entrar no ranking daqui a uns 6 meses.</div>
+    </div>
+  </div>
+</div></div>
+
+<div class="sec"><div class="band" id="apis">
+  <h2>8. APIs e serviços externos</h2>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>Serviço</th><th>Endereço</th><th>Para quê</th><th>Quando</th></tr></thead>
+    <tbody>
+      <tr><td data-l="Serviço">Yahoo Finance</td><td data-l="Endereço"><code>query1.finance.yahoo.com</code></td><td data-l="Para quê">preços diários (abertura, máxima, mínima, fechamento, volume)</td><td data-l="Quando">todo dia 07:00</td></tr>
+      <tr><td data-l="Serviço">Lista do S&amp;P 500</td><td data-l="Endereço"><code>raw.githubusercontent.com/fja05680/sp500</code></td><td data-l="Para quê">quais ações estavam no índice em cada dia</td><td data-l="Quando">na montagem dos dados</td></tr>
+      <tr><td data-l="Serviço">Nasdaq</td><td data-l="Endereço"><code>indexes.nasdaqomx.com</code></td><td data-l="Para quê">lista do Nasdaq 100</td><td data-l="Quando">só pesquisa manual</td></tr>
+      <tr><td data-l="Serviço">Groq</td><td data-l="Endereço"><code>api.groq.com/openai/v1</code></td><td data-l="Para quê">IA: modelo openai/gpt-oss-120b</td><td data-l="Quando">sábado, se houver chave</td></tr>
+      <tr><td data-l="Serviço">NVIDIA</td><td data-l="Endereço"><code>integrate.api.nvidia.com/v1</code></td><td data-l="Para quê">IA: nemotron-3-ultra, depois kimi-k3.1-pro, depois mistral-large-4; e embeddings</td><td data-l="Quando">sábado</td></tr>
+      <tr><td data-l="Serviço">Ollama (local)</td><td data-l="Endereço"><code>127.0.0.1:11434</code></td><td data-l="Para quê">IA local qwen2.5-coder:7b-8k + nomic-embed-text</td><td data-l="Quando">só pesquisa manual</td></tr>
+      <tr><td data-l="Serviço">Servidor da corretora</td><td data-l="Endereço">pelo MetaTrader 5</td><td data-l="Para quê">cotações e ordens</td><td data-l="Quando">sempre que o MT5 está aberto</td></tr>
+      <tr><td data-l="Serviço">GitHub</td><td data-l="Endereço">repositório do projeto</td><td data-l="Para quê">código do bot</td><td data-l="Quando">só quando você atualiza</td></tr>
+    </tbody>
+  </table></div>
+  <p style="margin-top:10px;font-size:14px;color:var(--soft)">As chaves da IA ficam em <code>~/.rdagent/chaves</code>, um arquivo por fornecedor, legível só por você. Gravar, ver ou apagar: <code>tools/rd_mt5/gravar_chave.sh</code>.</p>
+</div></div>
+
+<div class="sec"><div class="band" id="dados">
+  <h2>9. Arquivos de dados (o "banco de dados")</h2>
+  <p class="sub">Não há um banco SQL. Tudo são arquivos: os dados de mercado no formato binário do Qlib, e o resto em CSV, JSON e texto.</p>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>Arquivo</th><th>Formato</th><th>O que guarda</th><th>Quem escreve / lê</th></tr></thead>
+    <tbody>
+      <tr><td data-l="Arquivo"><code>us_data_2026/</code></td><td data-l="Formato">Qlib binário (.bin por ação e campo)</td><td data-l="Guarda">preços de todas as ações do S&amp;P 500 desde 2008, calendário, listas do índice</td><td data-l="Quem">07:00 escreve; ranking e pesquisa leem</td></tr>
+      <tr><td data-l="Arquivo"><code>_sources/yahoo_raw</code>, <code>audit.json</code>, <code>plan.json</code></td><td data-l="Formato">CSV / JSON</td><td data-l="Guarda">preços brutos baixados, resultado da auditoria, nomes antigos e atuais</td><td data-l="Quem">motor de dados</td></tr>
+      <tr><td data-l="Arquivo"><code>rd_sinais.csv</code></td><td data-l="Formato">CSV</td><td data-l="Guarda">ranking das 20 do dia</td><td data-l="Quem">Linux escreve; robô lê</td></tr>
+      <tr><td data-l="Arquivo"><code>rd_multi_ordens.csv</code></td><td data-l="Formato">CSV (abre no Excel)</td><td data-l="Guarda">cada ordem, fechamento, descarte e trava</td><td data-l="Quem">robô</td></tr>
+      <tr><td data-l="Arquivo">estado das travas</td><td data-l="Formato">arquivo na pasta comum + variáveis globais do MT5</td><td data-l="Guarda">topo do patrimônio, travado ou não, compras do dia</td><td data-l="Quem">robô</td></tr>
+      <tr><td data-l="Arquivo"><code>work/mlruns</code></td><td data-l="Formato">MLflow (pastas)</td><td data-l="Guarda">registro de cada treino do modelo</td><td data-l="Quem">Qlib</td></tr>
+      <tr><td data-l="Arquivo"><code>ia/historico.csv</code></td><td data-l="Formato">CSV</td><td data-l="Guarda">cada pesquisa, congelamento, regra e falha do juiz</td><td data-l="Quem">pesquisa</td></tr>
+      <tr><td data-l="Arquivo"><code>ia/candidatos/&lt;id&gt;/</code></td><td data-l="Formato">Python + JSON</td><td data-l="Guarda">código congelado e números do juiz</td><td data-l="Quem">pesquisa e juiz</td></tr>
+      <tr><td data-l="Arquivo"><code>ia/aprovados.json</code></td><td data-l="Formato">JSON</td><td data-l="Guarda">fatores aprovados que entram no ranking</td><td data-l="Quem">juiz escreve; ranking lê</td></tr>
+      <tr><td data-l="Arquivo"><code>combined_factors_df.parquet</code>, <code>result.h5</code></td><td data-l="Formato">Parquet / HDF5</td><td data-l="Guarda">valores dos fatores durante a pesquisa (os que mais ocupam disco)</td><td data-l="Quem">RD-Agent; apagados no fim</td></tr>
+    </tbody>
+  </table></div>
+</div></div>
+
+<div class="sec"><div class="band" id="pastas">
+  <h2>10. Pastas</h2>
+  <div class="two">
+    <div>
+      <h3 style="margin-top:0">No Linux</h3>
+<div class="tree">~/Projetos/RD-Agent-Q-Lab/        <em>o projeto (GitHub, ramo main)</em>
+├── rdagent/                      <em>RD-Agent + motor de dados (app/us_market_data.py)</em>
+├── tools/rd_mt5/                 <em>bot diário e pesquisa</em>
+│   ├── auto_atualizar.sh         <em>07:00</em>
+│   ├── atualizar_sinais.sh, gerar_sinais.py, modelo.py
+│   ├── auditar_dados.py
+│   ├── pesquisa_ia.sh/.py, juiz.py, fatores_ia.py, corte.py
+│   ├── chaves.py, gravar_chave.sh
+│   ├── atualizar_bot.sh          <em>atualiza o código</em>
+│   └── mql5/Experts/RD/          <em>RD_Demo, RD_Sombra (antigos)</em>
+├── tools/mt5_multi/              <em>RD_Multi.mq5 + instalar.sh</em>
+├── tools/delta_pendrive.sh       <em>cópia para o pendrive</em>
+├── experiments/rdagent_ciclo/    <em>ferramentas do ciclo da IA</em>
+├── docs/research/                <em>testes e calibração</em>
+├── .venv/                        <em>Python do projeto</em>
+└── .env                          <em>só pesquisa manual (Ollama)</em>
+
+~/.qlib/qlib_data/
+├── us_data_2026/                 <em>dados em uso</em>
+├── us_data_2026_anterior/        <em>versão anterior</em>
+├── us_data/                      <em>base de origem</em>
+└── cn_data/                      <em>China (pesquisa manual)</em>
+
+~/.rdagent/
+├── chaves/                       <em>chaves Groq e NVIDIA</em>
+└── rd_mt5/
+    ├── auto_atualizar.log, auto_build.log, atualizar_sinais.log
+    ├── rd_sinais.csv             <em>cópia do último ranking</em>
+    ├── work/                     <em>mlruns, rd_ws</em>
+    ├── pesquisa_ia.log
+    └── ia/
+        ├── resumo.txt, historico.csv, aprovados.json
+        ├── candidatos/
+        ├── pesquisa/rodadas/     <em>8 mais novas</em>
+        └── PAUSAR, DESLIGAR      <em>só se você criar</em></div>
+    </div>
+    <div>
+      <h3 style="margin-top:0">No Windows</h3>
+<div class="tree">%LOCALAPPDATA%\RD\
+├── atualizar.ps1                 <em>tarefa "RD sinais"</em>
+└── pesquisa_ia.ps1               <em>tarefa "RD pesquisa IA"</em>
+
+%APPDATA%\MetaQuotes\Terminal\
+├── &lt;id do terminal&gt;\MQL5\
+│   ├── Experts\RD\
+│   │   ├── RD_Multi.mq5 / .ex5   <em>o robô em uso</em>
+│   │   ├── RD_Multi.mq5.anterior
+│   │   └── RD_Demo, RD_Sombra    <em>antigos</em>
+│   └── Scripts\RD\RD_ListarAtivos
+└── Common\Files\RD\              <em>a ponte Linux ↔ robô</em>
+    ├── rd_sinais.csv
+    ├── rd_multi_ordens.csv
+    ├── estado das travas
+    └── PARAR, PARAR_MULTI        <em>só se você criar</em>
+
+Pendrive: RD_backup\&lt;data&gt;\ e &lt;data&gt;_delta\</div>
+      <div class="box" style="margin-top:12px"><b>Tarefas agendadas:</b> "RD sinais" todo dia 07:00 (até 4 h; se o PC estava desligado, roda quando ligar). "RD pesquisa IA" sábado 10:00. As duas só rodam com você logado e o PC acordado.</div>
+    </div>
+  </div>
+</div></div>
+
+<div class="sec"><div class="band" id="parar">
+  <h2>11. Interruptores</h2>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>Para</th><th>Como</th><th>Efeito</th></tr></thead>
+    <tbody>
+      <tr><td data-l="Para">Robô, na hora</td><td data-l="Como">botão Algo Trading, ou arquivo <code>PARAR</code> / <code>PARAR_MULTI</code> em Common\Files\RD</td><td data-l="Efeito">nenhuma ordem nova; posições e stops continuam</td></tr>
+      <tr><td data-l="Para">Só ver, sem operar</td><td data-l="Como">"Enviar ordens" = não</td><td data-l="Efeito">modo sombra: só o diário</td></tr>
+      <tr><td data-l="Para">Pesquisa da IA</td><td data-l="Como"><code>touch ~/.rdagent/rd_mt5/ia/PAUSAR</code></td><td data-l="Efeito">sábado só o juiz roda</td></tr>
+      <tr><td data-l="Para">Fatores da IA no ranking</td><td data-l="Como">arquivo <code>ia/DESLIGAR</code> ou <code>RD_IA=nao</code></td><td data-l="Efeito">ranking só com o modelo calibrado</td></tr>
+      <tr><td data-l="Para">Nenhuma IA</td><td data-l="Como"><code>gravar_chave.sh apagar nvidia</code> (e groq)</td><td data-l="Efeito">a pesquisa não chama ninguém</td></tr>
+      <tr><td data-l="Para">Tudo agendado</td><td data-l="Como"><code>Unregister-ScheduledTask -TaskName "RD sinais"</code> (ou "RD pesquisa IA")</td><td data-l="Efeito">a tarefa deixa de existir</td></tr>
+    </tbody>
+  </table></div>
+</div></div>
+
+<div class="sec"><div class="band">
+  <footer>Conta demo apenas; não é recomendação de investimento. Nos testes corrigidos, nenhuma estratégia ganhou de simplesmente segurar o índice, e pelo CFD à vista o financiamento come boa parte do retorno. Feito a partir do código do ramo main em 05/12/2026.</footer>
+</div></div>
+
+</body>
+</html>

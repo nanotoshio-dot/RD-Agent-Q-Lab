@@ -21,3 +21,24 @@ def test_json_added_once():
             json_added = True
 
     assert backend.messages.count("JSON_ADDED") == 1
+
+
+@pytest.mark.offline
+def test_an_empty_truncated_answer_is_asked_again_not_continued():
+    """A reasoning model that spends max_tokens on hidden reasoning returns no text: ask again, keep no 'None'."""
+    from rdagent.oai.backend.base import APIBackend
+
+    replies = [("", "length"), ('{"a": 1}', "stop")]
+    seen = []
+
+    class Fake(APIBackend):
+        def _create_chat_completion_inner_function(self, messages, response_format=None, **kwargs):
+            seen.append([m["content"] for m in messages])
+            return replies.pop(0)
+
+    Fake.__abstractmethods__ = frozenset()  # only the continuation loop is exercised
+    backend = Fake.__new__(Fake)
+    backend.use_chat_cache = backend.dump_chat_cache = False
+    out = APIBackend._create_chat_completion_auto_continue(backend, [{"role": "user", "content": "give json"}])
+    assert out == '{"a": 1}' and replies == []
+    assert seen[1] == ["give json"]  # the empty answer was not sent back as an assistant turn

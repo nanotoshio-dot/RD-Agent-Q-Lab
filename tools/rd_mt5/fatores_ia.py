@@ -419,7 +419,7 @@ def in_use(promoted: list[dict], folder: Path, provider: Path, work: Path, pytho
         used += list(sources)
     if not frames:
         return None, used, notes
-    return pd.concat(frames, axis=1), used, notes
+    return pd.concat(frames, axis=1).sort_index(), used, notes  # Qlib needs the joined index sorted
 
 
 def para_o_ranking(folder: Path, provider: Path, work: Path):

@@ -509,3 +509,38 @@ def test_veredito_da_sonda():
         limites, 7146, 13, 47000, pedido_que_cresce=4363, medido_no_ciclo=2, crescimento_por_ciclo=100
     )
     assert frase == sonda.CABE and contas["pedido_que_cresce_passa_do_limite_no_ciclo"] == 39  # só depois dos 30 ciclos
+
+
+def queda(status=503):
+    import httpx
+    import litellm
+
+    resposta = httpx.Response(
+        status, request=httpx.Request("POST", "https://integrate.api.nvidia.com/v1/chat/completions")
+    )
+    return litellm.ServiceUnavailableError(
+        message="servico fora do ar", llm_provider="nvidia_nim", model="nvidia/x", response=resposta
+    )
+
+
+def test_provedor_fora_do_ar_espera_em_vez_de_derrubar_a_pesquisa(backend, tmp_path, monkeypatch):
+    fila = [queda(), queda(502), SimpleNamespace(usage=None, _hidden_params={})]
+
+    def original(*a, **k):
+        item = fila.pop(0)
+        if isinstance(item, Exception):
+            raise item
+        return item
+
+    monkeypatch.setattr(backend, "_ORIGINAL", original)
+    dormidas = []
+    backend.completar(model="nvidia_nim/nvidia/x", messages=[], _dormir=dormidas.append)
+    assert dormidas == [60, 120] and fila == []
+    assert [l["situacao"] for l in linhas(tmp_path)][:2] == ["espera_queda:ServiceUnavailableError"] * 2
+    # sem fim: depois de QUEDAS_MAXIMAS esperas o erro sobe para o RD-Agent
+    monkeypatch.setattr(backend, "_ORIGINAL", lambda *a, **k: (_ for _ in ()).throw(queda()))
+    dormidas.clear()
+    with pytest.raises(Exception, match="servico fora do ar"):
+        backend.completar(model="nvidia_nim/nvidia/x", messages=[], _dormir=dormidas.append)
+    assert len(dormidas) == backend.QUEDAS_MAXIMAS and max(dormidas) == 600
+    assert not backend.fora_do_ar(ValueError("x")) and backend.fora_do_ar(queda(504))

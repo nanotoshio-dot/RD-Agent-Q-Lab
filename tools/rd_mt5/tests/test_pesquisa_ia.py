@@ -504,7 +504,7 @@ def test_stop_kinds(tmp_path):
 
 FAKE_RDAGENT = r"""
 import json, os, sys, time
-names = [n for n in os.environ if "KEY" in n or n.startswith(("LITELLM", "CHAT_", "EMBEDDING", "PYTHONPATH"))]
+names = [n for n in os.environ if "KEY" in n or n.startswith(("LITELLM", "CHAT_", "EMBEDDING", "PYTHON"))]
 json.dump({n: os.environ[n] for n in names}, open("ambiente.json", "w"))
 json.dump(sys.argv[1:], open("argumentos.json", "w"))
 print("Log: " + os.path.join(os.getcwd(), "log"), flush=True)
@@ -535,6 +535,7 @@ def test_a_research_part_with_a_fake_rdagent(tmp_path, monkeypatch):
     assert part["tipo"] == "ok" and part["ciclos"] == 3 and part["log"] == str(folder / "log")
     env = json.loads((folder / "ambiente.json").read_text())
     assert env["GROQ_API_KEY"] == "gsk-do-bot" and "OPENAI_API_KEY" not in env
+    assert env["PYTHONUNBUFFERED"] == "1"  # the "Log:" line reaches saida.log even when the run is stopped
     assert env["LITELLM_PROXY_API_BASE"].startswith("http://127.0.0.1:")  # the local embeddings server
     assert str(pia.RESEARCH) in env["PYTHONPATH"]
     arguments = json.loads((folder / "argumentos.json").read_text())
@@ -832,3 +833,29 @@ def test_tidy_keeps_the_newest_logs(bot):
     assert sorted(p.name for p in (market / "log").iterdir()) == [f"2026-01-0{d}" for d in range(3, 7)]
     assert len(list((root / "rodadas").iterdir())) == 2 * pia.KEEP_RUN_LOGS
     assert not (bot / "ia/dados").exists()
+
+
+def test_loop_budget_counts_the_whole_windows_task(monkeypatch):
+    monkeypatch.delenv("RD_IA_INICIO", raising=False)
+    assert pia.loop_budget(1000.0) == min(pia.MAX_SECONDS, pia.TASK_SECONDS - pia.RESERVE_SECONDS)
+    # 4 h waiting for the 07:00 update: the loop gets 13 - 1.5 - 4 = 7.5 h, and the task ends before Windows stops it
+    monkeypatch.setenv("RD_IA_INICIO", "0")
+    assert pia.loop_budget(4 * 3600.0) == 13 * 3600 - 5400 - 4 * 3600
+    assert pia.loop_budget(20 * 3600.0) == 0.0
+    monkeypatch.setenv("RD_IA_INICIO", "nada")
+    assert pia.loop_budget(5.0) == min(pia.MAX_SECONDS, pia.TASK_SECONDS - pia.RESERVE_SECONDS)
+
+
+def test_the_log_folder_is_found_without_the_log_line(tmp_path):
+    import os
+    import time
+
+    old, new = tmp_path / "mercados/a/log/2026-01-01", tmp_path / "mercados/a/log/2026-12-06"
+    for folder, when in ((old, 1000.0), (new, time.time())):
+        folder.mkdir(parents=True)
+        (folder / "run.json").write_text("{}")
+        os.utime(folder / "run.json", (when, when))
+    (tmp_path / "saida.log").write_text("Market: us-sp500\n")  # stopped before the buffered "Log:" line was written
+    assert pia._log_dir(tmp_path / "saida.log") is None
+    assert pia._newest_log(tmp_path, time.time() - 60) == new
+    assert pia._newest_log(tmp_path, time.time() + 60) is None

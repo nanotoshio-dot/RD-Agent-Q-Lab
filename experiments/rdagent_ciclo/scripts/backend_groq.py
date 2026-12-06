@@ -286,10 +286,29 @@ def _linha(inicio, **campos):
     )
 
 
+# Up to about 1 h of waiting per request (60, 120, 240, 480, then 600 s) while the provider is down.
+QUEDAS_MAXIMAS = 9
+
+
+def fora_do_ar(erro):
+    """True for the errors of a provider that is down or slow, which pass with time: 5xx, timeout, no connection."""
+    tipos = tuple(
+        t
+        for t in (
+            getattr(litellm, "InternalServerError", None),
+            getattr(litellm, "ServiceUnavailableError", None),
+            getattr(litellm, "APIConnectionError", None),
+            getattr(litellm, "Timeout", None),
+        )
+        if isinstance(t, type)
+    )
+    return isinstance(erro, tipos) or 500 <= int(getattr(erro, "status_code", 0) or 0) < 600
+
+
 def completar(*args, _dormir=time.sleep, **kwargs):
     """litellm.completion com as esperas do 429, a parada do 413 e o registro em CSV."""
     modelo, mensagens = kwargs.get("model", ""), kwargs.get("messages", [])
-    esperas = 0
+    esperas = quedas = 0
     estimativa = _tokens_de_entrada(modelo, mensagens) or 0
     saida_pedida = int(kwargs.get("max_tokens") or kwargs.get("max_completion_tokens") or 0)
     while True:
@@ -393,6 +412,26 @@ def completar(*args, _dormir=time.sleep, **kwargs):
             if codigo:
                 anotar(_linha(inicio, tokens_entrada=estimativa or "", situacao=f"sem_autorizacao_{codigo}"))
                 parar_sem_autorizacao(codigo, "um pedido de conversa")
+            if fora_do_ar(erro) and quedas < QUEDAS_MAXIMAS:
+                # the provider is down or slow (5xx, timeout, no connection): wait, as for the 429, instead of
+                # spending the RD-Agent's 10 short retries and ending the week's research in a few minutes
+                espera = min(60 * 2**quedas, 600)
+                quedas += 1
+                anotar(
+                    _linha(
+                        inicio,
+                        tokens_entrada=estimativa or "",
+                        situacao=f"espera_queda:{type(erro).__name__}",
+                        espera_s=f"{espera:.0f}",
+                    )
+                )
+                print(
+                    f"Provedor fora do ar ({type(erro).__name__}): esperando {espera:.0f} s "
+                    f"(queda {quedas} de até {QUEDAS_MAXIMAS}).",
+                    flush=True,
+                )
+                _dormir(espera)
+                continue
             anotar(_linha(inicio, tokens_entrada=estimativa or "", situacao=f"erro:{type(erro).__name__}"))
             raise
         uso = getattr(resposta, "usage", None)

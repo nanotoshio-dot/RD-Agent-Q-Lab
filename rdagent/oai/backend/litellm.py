@@ -198,7 +198,7 @@ class LiteLLMAPIBackend(APIBackend):
             if LITELLM_SETTINGS.log_llm_chat_content:
                 logger.info("\n", raw=True, tag="llm_messages")
         else:
-            content = str(response.choices[0].message.content)
+            content = response.choices[0].message.content or ""  # None when a reasoning model used up max_tokens
             finish_reason = response.choices[0].finish_reason
             finish_reason_str = (
                 f"({LogColors.RED}Finish reason: {finish_reason}{LogColors.END})"

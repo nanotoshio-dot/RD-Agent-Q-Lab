@@ -46,6 +46,22 @@ LOOPS = int(os.environ.get("RD_IA_CICLOS", "30"))
 MAX_SECONDS = int(os.environ.get("RD_IA_TEMPO_MAXIMO_S", str(12 * 3600)))
 MAX_USD = float(os.environ.get("RD_IA_TETO_USD", "15"))
 MIN_PART_SECONDS = 1800  # with less time left, the next provider is not started
+# The Windows task "RD pesquisa IA" is stopped after 13 h (PESQUISA_IA.md). pesquisa_ia.sh writes its start in
+# RD_IA_INICIO, so the loop's time also counts the wait for the 07:00 update, and keeps room to freeze and judge.
+TASK_SECONDS = int(os.environ.get("RD_IA_LIMITE_TAREFA_S", str(13 * 3600)))
+RESERVE_SECONDS = 5400
+
+
+def loop_budget(now: float | None = None) -> float:
+    """Seconds the factor loop may use: the 12 h limit, or less when the task started long before."""
+    now = time.time() if now is None else now
+    try:
+        start = float(os.environ.get("RD_IA_INICIO") or now)
+    except ValueError:
+        start = now
+    return max(0.0, min(MAX_SECONDS, TASK_SECONDS - RESERVE_SECONDS - (now - start)))
+
+
 KEEP_RUN_LOGS = 4
 JUDGE_ATTEMPTS = 3
 # Stops after which the loops left go to the next provider; time, cost and a hand stop end the research.
@@ -214,6 +230,8 @@ def run_part(
     try:
         # the loop gets only the key read by chaves.py: no key that is in this computer's environment
         env = ciclo.acrescimos_da_rodada(ciclo.ambiente_do_filho(values, chaves.without_keys(os.environ)), folder, base)
+        # unbuffered: the launcher's "Log:" line must reach saida.log even when the run is stopped by time or cost
+        env["PYTHONUNBUFFERED"] = "1"
         process = subprocess.Popen(
             command,
             cwd=folder,
@@ -229,7 +247,7 @@ def run_part(
     finally:
         if server is not None:
             emb.parar(server)
-    log_dir = _log_dir(record)
+    log_dir = _log_dir(record) or _newest_log(root, started)
     kind = _stop_kind(folder, code, reason)
     return {
         "fornecedor": name,
@@ -250,6 +268,12 @@ def _log_dir(record: Path) -> Path | None:
         return None
     found = re.findall(r"^Log: (.+)$", record.read_text(errors="replace"), flags=re.M)
     return Path(found[-1].strip()) if found else None
+
+
+def _newest_log(root: Path, since: float) -> Path | None:
+    """The run folder the launcher made (it holds run.json), if the "Log:" line did not reach saida.log."""
+    runs = [p.parent for p in root.glob("**/run.json") if p.stat().st_mtime >= since - 5]
+    return max(runs, key=lambda p: p.stat().st_mtime) if runs else None
 
 
 def _stop_kind(folder: Path, code: int, reason: str | None) -> str:
@@ -365,7 +389,7 @@ class Judge:
         if self.base_frame is not None:
             base = self.work / "base.parquet"
             self.base_frame.to_parquet(base, engine="pyarrow")
-        combined = frame if self.base_frame is None else pd.concat([self.base_frame, frame], axis=1)
+        combined = frame if self.base_frame is None else pd.concat([self.base_frame, frame], axis=1).sort_index()
         new = self.work / "candidato.parquet"
         combined.to_parquet(new, engine="pyarrow")
         return base, new
@@ -529,9 +553,9 @@ def research(loops: int, choice: str) -> list[str]:
     root = AI / "pesquisa"
     lines, parts, done = [], [], 0
     stamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
-    started = time.time()
+    started, budget = time.time(), loop_budget()
     for name in names:
-        left = MAX_SECONDS - (time.time() - started)  # one time limit for the week, whatever the providers
+        left = budget - (time.time() - started)  # one time limit for the week, whatever the providers
         if left < MIN_PART_SECONDS:
             lines.append(f"{chaves.NAMES[name]} não foi usado: o tempo máximo da pesquisa acabou.")
             break
@@ -544,7 +568,7 @@ def research(loops: int, choice: str) -> list[str]:
         values = provider_values(name, key, periods, chat, embedding, refused)
         folder = root / "rodadas" / f"{stamp}_{name}"
         log(f"{chaves.NAMES[name]}: {loops - done} ciclo(s) com {chat}; registro em {folder}")
-        part = run_part(name, values, loops - done, provider, root, folder, MAX_SECONDS - (time.time() - started))
+        part = run_part(name, values, loops - done, provider, root, folder, budget - (time.time() - started))
         parts.append(part)
         done += part["ciclos"]
         lines.append(

@@ -684,6 +684,9 @@ class APIBackend(ABC):
 
             if finish_reason is None or finish_reason != "length":
                 break  # we get a full response now.
+            if not response.strip():
+                # a reasoning model spent the whole answer on hidden reasoning: nothing to continue, ask again
+                continue
             new_messages.append({"role": "assistant", "content": response})
         else:
             raise RuntimeError(f"Failed to continue the conversation after {try_n} retries.")

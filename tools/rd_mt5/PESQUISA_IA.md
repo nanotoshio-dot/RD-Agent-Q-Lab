@@ -149,7 +149,7 @@ falha, mudado, sem valor no último dia), o ranking sai do modelo calibrado sozi
 | --- | --- | --- |
 | `RD_IA_CICLOS` | 30 | Ciclos do RD-Agent por semana |
 | `RD_IA_TEMPO_MAXIMO_S` | 43200 (12 h) | Tempo máximo da pesquisa da semana, somando os fornecedores |
-| `RD_IA_TETO_USD` | 5 | Teto do custo acumulado que o RD-Agent registra, em cada fornecedor |
+| `RD_IA_TETO_USD` | 15 | Teto do custo acumulado que o RD-Agent registra, em cada fornecedor |
 | `RD_IA_TEMPO_FATOR_S` | 900 | Tempo máximo de um fator rodando fora da pesquisa |
 | `RD_CHAVES` | `~/.rdagent/chaves` | Pasta das chaves |
 

@@ -438,6 +438,21 @@ def test_provider_values():
     assert nvidia["EMBEDDING_MODEL"] == "litellm_proxy/rdciclo-nvidia/nvidia/emb"
     assert nvidia["RDCICLO_EMB_TRUNCATE"] == "nenhum" and "RDCICLO_EMB_INPUT_TYPE" not in nvidia
     assert nvidia["RDCICLO_JANELA_TOKENS"] == "262144" and "GROQ_API_KEY" not in nvidia
+    # every NVIDIA request asks for the whole output room; Groq counts it against the minute's tokens, so not there
+    assert nvidia["CHAT_MAX_TOKENS"] == nvidia["RDCICLO_SAIDA_TOKENS"] == "16384" and "CHAT_MAX_TOKENS" not in groq
+
+
+def test_benchmark_reaches(tmp_path):
+    (tmp_path / "calendars").mkdir()
+    (tmp_path / "calendars/day.txt").write_text("2020-11-09\n2020-11-10\n2020-11-11\n2025-11-27\n")
+    for symbol, start, closes in (("spy", 0, 2), ("^gspc", 1, 3)):
+        (tmp_path / "features" / symbol).mkdir(parents=True)
+        np.array([start, *range(closes)], "<f4").tofile(tmp_path / "features" / symbol / "close.day.bin")
+    # SPY stops at 2020-11-10, as on the bot's computer: the research falls back to ^GSPC
+    assert not pia.benchmark_reaches(tmp_path, "spy", "2025-11-27")
+    assert pia.benchmark_reaches(tmp_path, "spy", "2020-11-10")
+    assert pia.benchmark_reaches(tmp_path, "^gspc", "2025-11-27")
+    assert not pia.benchmark_reaches(tmp_path, "^ndx", "2025-11-27")
 
 
 def test_choose_models(monkeypatch):

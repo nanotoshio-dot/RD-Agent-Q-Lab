@@ -105,6 +105,8 @@ def provider_values(
                 "CHAT_MODEL": f"nvidia_nim/{chat}",
                 "RDCICLO_JANELA_TOKENS": window,
                 "RDCICLO_SAIDA_TOKENS": output,
+                # asked in every request: without it the NVIDIA answers stop at 2048 tokens, cut in the middle
+                "CHAT_MAX_TOKENS": output,
                 "NVIDIA_NIM_API_BASE": chaves.NVIDIA_BASE,
                 "EMBEDDING_MODEL": f"litellm_proxy/rdciclo-nvidia/{embedding}" if embedding else emb.MODELO,
                 "NVIDIA_NIM_API_KEY": key,
@@ -147,6 +149,24 @@ def next_step(result: dict, requested: int, done: int) -> str:
     return "proximo"
 
 
+def benchmark_reaches(provider: Path, symbol: str, day: str) -> bool:
+    """True when the provider has `symbol`'s close up to `day` (ISO date) or later."""
+    close = provider / "features" / symbol / "close.day.bin"
+    calendar = provider / "calendars/day.txt"
+    if not close.is_file() or not calendar.is_file():
+        return False
+    days = calendar.read_text().split()
+    with close.open("rb") as file:
+        head = file.read(4)
+    if len(head) < 4:
+        return False
+    import numpy as np  # noqa: PLC0415
+
+    # Qlib's .bin: the calendar index of the first day, then one float32 per day
+    last = int(np.frombuffer(head, "<f4")[0]) + close.stat().st_size // 4 - 2
+    return 0 <= last < len(days) and days[last] >= day
+
+
 class _Quiet:
     def write(self, _text: str) -> None:
         return None
@@ -161,7 +181,9 @@ def run_part(
 
     folder.mkdir(parents=True, exist_ok=True)
     arguments = ciclo.argumentos_do_lancador(values, loops, provider, root)
-    if (provider / "features/spy").is_dir():  # SPY with dividends as the benchmark, as in the research
+    # SPY with dividends as the benchmark, as in the research, only when its prices reach the test's last day:
+    # the daily update refreshes ^GSPC, not SPY, and a benchmark with no prices fails every backtest
+    if benchmark_reaches(provider, "spy", values["RDCICLO_TESTE_FIM"]):
         command = [sys.executable, str(RESEARCH / "lancador_spy.py"), *arguments]
     else:
         command = [sys.executable, "-m", "rdagent.app.market_launcher", *arguments]

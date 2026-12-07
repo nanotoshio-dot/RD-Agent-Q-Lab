@@ -61,7 +61,7 @@ FILE_WORDS = ("save", "load", "dump", "pickle", "file", "open", "write", "read")
 # The only file functions allowed, each with the only file it may touch, and the arguments they may take.
 FILE_CALLS = {"read_hdf": INPUT, "to_hdf": OUTPUT}
 FILE_CALL_KEYWORDS = frozenset({"key", "mode", "format", "path_or_buf", "path", "columns", "complevel", "complib"})
-RUN_SECONDS = int(os.environ.get("RD_IA_TEMPO_FATOR_S", "900"))
+RUN_SECONDS = int(os.environ.get("RD_IA_TEMPO_FATOR_S", "3600"))
 MIN_LAST_DAY_SHARE = 0.5  # share of the last day's instruments that must have a value
 
 

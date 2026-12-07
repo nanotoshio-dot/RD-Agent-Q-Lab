@@ -13,6 +13,9 @@ if [ -f "$LOG" ] && [ "$(stat -c %s "$LOG")" -gt 5000000 ]; then mv -f -- "$LOG"
 echo "RD: pesquisa da IA. Pode levar varias horas: minimize esta janela, mas nao feche." >&3
 exec >> "$LOG" 2>&1
 trap 'rc=$?; echo "=== $(date "+%F %T") fim rc=$rc"; if [ "$rc" -eq 0 ]; then echo "RD: fim. Resumo em $E/ia/resumo.txt" >&3; else echo "RD: nao deu certo (veja $LOG)" >&3; fi' EXIT
+# interrompida (Ctrl+C ou fim da tarefa): sai com erro, nao com o codigo do ultimo comando que terminou
+trap 'exit 130' INT
+trap 'exit 143' TERM
 echo "=== $(date '+%F %T') inicio $*"
 export RD_IA_INICIO="${RD_IA_INICIO:-$(date +%s)}"  # the loop's time limit counts from here (pesquisa_ia.py)
 exec 9> "$E/pesquisa_ia.lock"

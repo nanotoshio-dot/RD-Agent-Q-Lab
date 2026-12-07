@@ -213,7 +213,9 @@ def test_sklearn_may_be_used_but_not_its_file_parts():
 def test_one_refused_factor_leaves_the_others_in(tmp_path, monkeypatch):
     pv = tmp_path / "dados" / "daily_pv.h5"
     data = write_daily_pv(pv)
-    provider = write_calendar(tmp_path / "provedor", sorted({d.date() for d in data.index.get_level_values("datetime")}))
+    provider = write_calendar(
+        tmp_path / "provedor", sorted({d.date() for d in data.index.get_level_values("datetime")})
+    )
     monkeypatch.setattr(fia, "build_daily_pv", lambda provider, folder, python=None, market="sp500": pv)
     sources = {"IA1_bom": MOMENTUM, "IA1_ruim": MOMENTUM.replace("import numpy as np", "import os")}
     frame, dropped = fia.compute_each(sources, provider, tmp_path / "work")

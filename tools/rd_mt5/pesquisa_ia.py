@@ -136,12 +136,48 @@ def provider_values(
     return values
 
 
+# A provider that is down or slow at the start (as the NVIDIA on 2026-12-06 at 08:00) is tried again later,
+# instead of losing the week; a refused key ends at once.
+PROBE_TRIES = 3
+PROBE_WAIT_SECONDS = 600
+
+
 def choose_models(name: str, key: str) -> tuple[str | None, str | None, tuple[str, ...], str]:
-    """(chat model, embedding model, refused embedding parameters, sentence).
+    """(chat model, embedding model, refused embedding parameters, sentence), with up to PROBE_TRIES tries.
 
     No chat model means the provider cannot be used now. No embedding model means the local embeddings.
     """
+    for attempt in range(1, PROBE_TRIES + 1):
+        chosen = _choose_models_once(name, key)
+        if chosen[3].startswith(REFUSED):  # the key itself was refused: waiting does not help
+            return (*chosen[:3], chosen[3][len(REFUSED) :])
+        if chosen[0] is not None or attempt == PROBE_TRIES:
+            return chosen
+        log(f"{chaves.NAMES[name]}: {chosen[3]}; nova tentativa em {PROBE_WAIT_SECONDS // 60} min")
+        time.sleep(PROBE_WAIT_SECONDS)
+    return chosen
+
+
+REFUSED = "recusado: "
+
+
+def _probe_note(record: dict) -> str:
+    """Which of the probe's tests failed, and how, in one line (no key: it is the provider's answer)."""
+    failed = [t for t, ok in record.get("testes", {}).items() if not ok]
+    details = []
+    for step in ("a_responde", "b_modo_json", "c_codigo"):
+        info = record.get(step) or {}
+        if info and (info.get("http") != 200 or info.get("aviso") or info.get("erro")):
+            details.append(f"{step} http {info.get('http')} {info.get('erro') or info.get('aviso') or ''}".strip())
+        elif info and step == "c_codigo":
+            details.append(f"{step} {info.get('segundos')} s, fim {info.get('finish_reason')}")
+    return f"{record.get('modelo')}: falhou {', '.join(failed) or '?'} ({'; '.join(details)})"
+
+
+def _choose_models_once(name: str, key: str) -> tuple[str | None, str | None, tuple[str, ...], str]:
     ok, sentence = chaves.check(name, key)
+    if ok is False:
+        return None, None, (), REFUSED + sentence
     if not ok:
         return None, None, (), sentence
     if name == "groq":
@@ -149,8 +185,10 @@ def choose_models(name: str, key: str) -> tuple[str | None, str | None, tuple[st
     import sondar_nvidia as sn  # noqa: PLC0415
 
     base = chaves.NVIDIA_BASE
-    chat, _ = sn.primeiro_que_passa(sn.CONVERSA, lambda model: sn.testar_conversa(base, key, model))
+    chat, records = sn.primeiro_que_passa(sn.CONVERSA, lambda model: sn.testar_conversa(base, key, model))
     if chat is None:
+        for record in records:
+            log(f"NVIDIA, teste do modelo {_probe_note(record)}")
         return None, None, (), "nenhum modelo de conversa da NVIDIA passou nos testes de hoje"
     embedding, records = sn.primeiro_que_passa(sn.CANDIDATOS, lambda model: sn.testar_embeddings(base, key, model))
     refused = tuple(records[-1].get("parametros_recusados", ())) if embedding else ()

@@ -468,8 +468,34 @@ def test_choose_models(monkeypatch):
     )
     chat, embedding, refused, _ = pia.choose_models("nvidia", "k")
     assert (chat, embedding, refused) == (sn.CONVERSA[1], sn.CANDIDATOS[0], ("truncate",))
-    monkeypatch.setattr(sn, "testar_conversa", lambda base, key, model: {"passou": False})
+    monkeypatch.setattr(sn, "testar_conversa", lambda base, key, model: {"modelo": model, "passou": False})
+    waits, logged = [], []
+    monkeypatch.setattr(pia.time, "sleep", waits.append)
+    monkeypatch.setattr(pia, "log", logged.append)
     assert pia.choose_models("nvidia", "k")[0] is None
+    # down at the start (2026-12-06 08:00): tried 3 times, 10 min apart, and each failure is in the log
+    assert waits == [600, 600] and sum("teste do modelo" in line for line in logged) == 3 * len(sn.CONVERSA)
+    # a refused key ends at once, without waiting
+    waits.clear()
+    monkeypatch.setattr(chaves, "check", lambda name, key: (False, "recusou"))
+    assert pia.choose_models("nvidia", "k") == (None, None, (), "recusou") and waits == []
+    # passes on the second try
+    tries = iter([False] * len(sn.CONVERSA) + [True])
+    monkeypatch.setattr(chaves, "check", lambda name, key: (True, "aceitou"))
+    monkeypatch.setattr(sn, "testar_conversa", lambda base, key, model: {"modelo": model, "passou": next(tries)})
+    assert pia.choose_models("nvidia", "k")[0] == sn.CONVERSA[0] and waits == [600]
+
+
+def test_probe_note():
+    record = {
+        "modelo": "m",
+        "testes": {"a_responde_com_a_chave": True, "d_codigo_em_ate_120_s": False},
+        "a_responde": {"http": 200},
+        "c_codigo": {"http": 200, "segundos": 250.0, "finish_reason": "stop"},
+    }
+    assert pia._probe_note(record) == "m: falhou d_codigo_em_ate_120_s (c_codigo 250.0 s, fim stop)"
+    record["a_responde"] = {"http": 503, "aviso": "upstream busy"}
+    assert "a_responde http 503 upstream busy" in pia._probe_note(record)
 
 
 @pytest.mark.parametrize(

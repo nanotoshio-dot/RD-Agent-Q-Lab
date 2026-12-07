@@ -119,10 +119,29 @@ def test_encaminhador_espera_no_429_e_para_na_chave_recusada(tmp_path):
         with pytest.raises(emb.ParadaDeAutorizacao):
             e.vetores([f"novo {codigo}"])
     assert paradas == [401, 402, 403] and len(dormidas) == 2  # parou na hora, sem esperar
-    nvidia.fila.append((500, {}))
+    nvidia.fila.extend([(500, {})] * (emb.QUEDAS_MAXIMAS + 1))  # fora do ar além das esperas: o erro sobe
     with pytest.raises(urllib.error.HTTPError):
         e.vetores(["outro erro"])
-    assert paradas == [401, 402, 403]
+    assert paradas == [401, 402, 403] and dormidas[2:] == [30, 60, 120, 240]
+
+
+def test_encaminhador_espera_a_nvidia_voltar(tmp_path):
+    """O 502 de hoje (2026-12-06) derrubou a pesquisa: agora o encaminhador espera e repete."""
+    nvidia = NvidiaDeMentira(fila=[(502, {}), (503, {})])
+    dormidas = []
+    e = emb.Encaminhador(MODELO, "k", registro=tmp_path / "embeddings.csv", abrir=nvidia, dormir=dormidas.append)
+    assert len(e.vetores(["a", "b"])) == 2 and dormidas == [30, 60]
+    sem_rede = [urllib.error.URLError("sem conexão"), TimeoutError()]
+
+    def abrir(pedido, timeout):
+        if sem_rede:
+            raise sem_rede.pop(0)
+        return nvidia(pedido, timeout)
+
+    e.abrir = abrir
+    assert len(e.vetores(["c"])) == 1 and dormidas == [30, 60, 30, 60]
+    situacoes = [l["situacao"] for l in csv.DictReader(open(tmp_path / "embeddings.csv"))]
+    assert situacoes[:2] == ["espera_queda_http_502", "espera_queda_http_503"] and "ok" in situacoes
 
 
 def test_servidor_local_repassa_e_responde_no_mesmo_formato(tmp_path):
@@ -140,7 +159,7 @@ def test_servidor_local_repassa_e_responde_no_mesmo_formato(tmp_path):
         with pytest.raises(urllib.error.HTTPError) as erro:
             postar(base, {"input": ["chave recusada"]})
         assert erro.value.code == 401 and paradas == [401]
-        nvidia.fila.append((500, {}))
+        nvidia.fila.extend([(500, {})] * (emb.QUEDAS_MAXIMAS + 1))  # fora do ar além das esperas
         with pytest.raises(urllib.error.HTTPError) as erro:
             postar(base, {"input": ["falha da nvidia"]})
         assert erro.value.code == 502  # o RD-Agent tenta de novo
@@ -408,3 +427,36 @@ def test_leitura_da_sondagem():
     assert sonda.so_limites(
         {"X-RateLimit-Limit": "40", "Retry-After": "3", "Set-Cookie": "segredo", "NVCF-ReqId": "id"}
     ) == {"x-ratelimit-limit": "40", "retry-after": "3"}
+
+
+def test_encaminhador_corta_o_texto_que_a_nvidia_recusa(tmp_path):
+    """2026-12-07: a NVIDIA respondeu 422 ao código de um fator, sempre o mesmo pedido, e a pesquisa parou."""
+    nvidia = NvidiaDeMentira()
+    tamanhos = []
+
+    def abrir(pedido, timeout):
+        textos = json.loads(pedido.data)["input"]
+        tamanhos.append(max(len(t) for t in textos))
+        if max(len(t) for t in textos) > 1000:
+            corpo = io.BytesIO(b'{"detail": "input too long"}')
+            raise urllib.error.HTTPError(pedido.full_url, 422, "erro", {}, corpo)
+        return nvidia(pedido, timeout)
+
+    dormidas = []
+    e = emb.Encaminhador(
+        MODELO, "k", registro=tmp_path / "e.csv", cache=tmp_path / "c.sqlite", abrir=abrir, dormir=dormidas.append
+    )
+    longo = "x" * 3000
+    (vetor,) = e.vetores([longo])
+    assert tamanhos == [3000, 1500, 750] and dormidas == []  # cortou duas vezes, sem esperar
+    assert e.vetores([longo]) == [vetor] and len(tamanhos) == 3  # guardado com o texto original
+    linhas_csv = list(csv.DictReader(open(tmp_path / "e.csv")))
+    assert [l["situacao"] for l in linhas_csv[:2]] == ["corte_http_422"] * 2
+    assert linhas_csv[0]["aviso"] == '{"detail": "input too long"}'
+    # um texto curto que a NVIDIA recusa: não há o que cortar, o erro sobe e o motivo fica no registro
+    with pytest.raises(urllib.error.HTTPError):
+        e.abrir = lambda p, timeout: (_ for _ in ()).throw(
+            urllib.error.HTTPError(p.full_url, 422, "erro", {}, io.BytesIO(b'{"detail": "bad"}'))
+        )
+        e.vetores(["curto"])
+    assert list(csv.DictReader(open(tmp_path / "e.csv")))[-1]["aviso"] == '{"detail": "bad"}'

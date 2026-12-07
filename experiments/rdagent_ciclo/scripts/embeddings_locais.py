@@ -77,6 +77,10 @@ class ParadaDeAutorizacao(Exception):
         self.codigo = codigo
 
 
+CORTES_MAXIMOS = 4  # metade, um quarto, um oitavo, um dezesseis avos do texto (nunca menos de 200 letras)
+QUEDAS_MAXIMAS = 4  # 30 + 60 + 120 + 240 s de espera por pedido enquanto a NVIDIA está fora do ar
+
+
 class Encaminhador:
     """Repassa os textos a um modelo de embeddings da NVIDIA.
 
@@ -85,11 +89,15 @@ class Encaminhador:
     - `limitador` segura os pedidos por minuto;
     - cada vetor fica guardado em disco (`cache`, um arquivo SQLite): o mesmo texto não é pedido duas vezes;
     - cada pedido vira uma linha em `registro` (CSV);
-    - HTTP 429: espera o Retry-After mais 2 s e repete; 401, 402 ou 403: chama `ao_parar` e desiste.
+    - HTTP 429: espera o Retry-After mais 2 s e repete; 401, 402 ou 403: chama `ao_parar` e desiste;
+    - HTTP 400, 413 ou 422 (o texto recusado, como em 2026-12-07): corta os textos pela metade e repete, até
+      CORTES_MAXIMOS vezes; o vetor fica guardado com o texto original;
+    - HTTP 5xx, tempo esgotado ou sem conexão: espera 30, 60, 120 e 240 s (cerca de 7 min) e repete; depois
+      responde erro, e o RD-Agent ainda tenta o pedido de novo 10 vezes.
     Nenhuma chave é escrita no cache nem no registro.
     """
 
-    COLUNAS = ("hora", "textos", "do_cache", "pedidos", "situacao", "espera_s", "duracao_s")
+    COLUNAS = ("hora", "textos", "do_cache", "pedidos", "situacao", "espera_s", "duracao_s", "aviso")
 
     def __init__(
         self,
@@ -170,7 +178,7 @@ class Encaminhador:
         if self.truncate:
             campos["truncate"] = self.truncate
         corpo = json.dumps(campos).encode()
-        esperas = 0
+        esperas = quedas = cortes = 0
         while True:
             if self.limitador is not None:
                 self.limitador.reservar(1)
@@ -216,17 +224,54 @@ class Encaminhador:
                     )
                     self.dormir(espera)
                     continue
+                aviso = _aviso(erro)
+                compridos = any(len(t) > 200 for t in campos["input"])
+                if erro.code in (400, 413, 422) and compridos and cortes < CORTES_MAXIMOS:
+                    # a NVIDIA recusou o texto em si: tamanho é a causa provável; mais curto, ele costuma passar
+                    campos["input"] = [t[: max(200, len(t) // 2)] for t in campos["input"]]
+                    corpo = json.dumps(campos).encode()
+                    cortes += 1
+                    self._anotar(
+                        textos=len(lote),
+                        pedidos=1,
+                        situacao=f"corte_http_{erro.code}",
+                        duracao_s=f"{time.time() - inicio:.1f}",
+                        aviso=aviso,
+                    )
+                    continue
+                if erro.code >= 500 and quedas < QUEDAS_MAXIMAS:
+                    quedas = self._esperar_queda(lote, inicio, quedas, f"http_{erro.code}")
+                    continue
                 self._anotar(
                     textos=len(lote),
                     pedidos=1,
                     situacao=f"erro_http_{erro.code}",
                     duracao_s=f"{time.time() - inicio:.1f}",
+                    aviso=aviso,
                 )
+                raise
+            except (urllib.error.URLError, TimeoutError, ConnectionError) as erro:
+                # a NVIDIA fora do ar ou lenta: espera, em vez de derrubar na hora o pedido do RD-Agent
+                if quedas < QUEDAS_MAXIMAS:
+                    quedas = self._esperar_queda(lote, inicio, quedas, type(erro).__name__)
+                    continue
                 raise
             if len(dados) != len(lote):
                 raise ValueError("a NVIDIA devolveu um número de vetores diferente do pedido")
             self._anotar(textos=len(lote), pedidos=1, situacao="ok", duracao_s=f"{time.time() - inicio:.1f}")
             return [d["embedding"] for d in dados]
+
+    def _esperar_queda(self, lote, inicio, quedas, motivo):
+        espera = 30 * 2**quedas
+        self._anotar(
+            textos=len(lote),
+            pedidos=1,
+            situacao=f"espera_queda_{motivo}",
+            espera_s=f"{espera:.0f}",
+            duracao_s=f"{time.time() - inicio:.1f}",
+        )
+        self.dormir(espera)
+        return quedas + 1
 
     def vetores(self, textos):
         """Os vetores dos textos, na ordem. Só vai à NVIDIA pelo que não está no cache."""
@@ -243,6 +288,15 @@ class Encaminhador:
                 self._gravar_cache(novos)
                 guardados.update(novos)
             return [guardados[t] for t in textos]
+
+
+def _aviso(erro):
+    """O começo da resposta de erro da NVIDIA (o motivo), em uma linha. Não traz a chave: é a resposta dela."""
+    try:
+        texto = erro.read().decode("utf-8", "replace")
+    except Exception:  # noqa: BLE001 - sem corpo legível, fica sem aviso
+        return ""
+    return " ".join(texto.split())[:300]
 
 
 def modelo_da_nvidia(nome_no_rdagent):

@@ -202,6 +202,30 @@ def test_slow_factor_is_stopped(tmp_path):
         fia.run_factor(source, pv, tmp_path / "work", seconds=2)
 
 
+def test_sklearn_may_be_used_but_not_its_file_parts():
+    model = MOMENTUM.replace("import numpy as np", "import numpy as np\nfrom sklearn.linear_model import Ridge")
+    assert fia.code_problems(model) == []
+    assert fia.code_problems(MOMENTUM.replace("import numpy as np", "from sklearn import datasets")) != []
+    assert fia.code_problems(MOMENTUM.replace("import numpy as np", "import sklearn.datasets")) != []
+    assert fia.code_problems(MOMENTUM.replace("import numpy as np", "import joblib")) != []
+
+
+def test_one_refused_factor_leaves_the_others_in(tmp_path, monkeypatch):
+    pv = tmp_path / "dados" / "daily_pv.h5"
+    data = write_daily_pv(pv)
+    provider = write_calendar(
+        tmp_path / "provedor", sorted({d.date() for d in data.index.get_level_values("datetime")})
+    )
+    monkeypatch.setattr(fia, "build_daily_pv", lambda provider, folder, python=None, market="sp500": pv)
+    sources = {"IA1_bom": MOMENTUM, "IA1_ruim": MOMENTUM.replace("import numpy as np", "import os")}
+    frame, dropped = fia.compute_each(sources, provider, tmp_path / "work")
+    assert list(frame.columns) == [("feature", "IA1_bom")]
+    assert list(dropped) == ["IA1_ruim"] and "importa os" in dropped["IA1_ruim"]
+    with pytest.raises(fia.FactorError, match="IA1_ruim: código recusado"):
+        fia.compute(sources, provider, tmp_path / "work")
+    assert fia.compute_each({"IA1_ruim": sources["IA1_ruim"]}, provider, tmp_path / "work")[0] is None
+
+
 def test_refused_code_never_runs(tmp_path):
     with pytest.raises(fia.FactorError, match="código recusado: importa os"):
         fia.run_factor(MOMENTUM.replace("import numpy as np", "import os"), tmp_path / "nada.h5", tmp_path)
@@ -698,6 +722,40 @@ def test_failed_rules_and_failing_judges(bot, monkeypatch):
     assert third["status"] == "reprovado" and third["tentativas_do_juiz"] == 0 and "último dia" in third["motivo"]
 
 
+def test_the_judged_candidate_keeps_only_the_factors_that_work(bot, monkeypatch):
+    monkeypatch.setattr(pia, "Judge", FakeJudge)
+    pia.freeze([factor("bom"), factor("ruim")], dict(META))
+    out = [{"coluna": "IA1_ruim", "motivo": "código recusado: importa os"}]
+    FakeJudge.answers = {"A": {**verdict(True), "fatores_fora": out}}
+    sentences = pia.judge_waiting()
+    assert sentences[0].endswith("fora sozinhos: IA1_ruim (código recusado: importa os)")
+    assert "regra A -> em_observacao" in sentences[1]
+    judged = fia.candidates(bot / "ia")[0]
+    assert [f["coluna"] for f in judged["fatores"]] == ["IA1_bom"]
+    assert judged["fatores_fora"][0]["coluna"] == "IA1_ruim" and "importa os" in judged["fatores_fora"][0]["motivo"]
+    assert "fatores_fora" not in judged["regra_A"]
+    assert list(fia.factor_sources(bot / "ia", judged)) == ["IA1_bom"]  # rule B and the ranking use only this one
+
+
+def test_only_a_candidate_refused_without_figures_is_judged_again(bot, monkeypatch):
+    monkeypatch.setattr(pia, "Judge", FakeJudge)
+    refused = pia.freeze([factor("a")], dict(META))
+    FakeJudge.answers = {"A": fia.FactorError("IA1_a: código recusado: importa sklearn.linear_model")}
+    assert "reprovado" in pia.judge_waiting()[0]
+    FakeJudge.answers = {"A": verdict(True)}
+    assert "regra A -> em_observacao" in pia.rejudge(refused["id"])[0]
+    assert fia.candidates(bot / "ia")[0]["status"] == "em_observacao"
+    assert "não pode" in pia.rejudge(refused["id"])[0]  # not refused
+    on_figures = pia.freeze([factor("b")], dict(META))
+    FakeJudge.answers = {"A": verdict(False, failing=("K2_ganha_do_modelo_em_uso",))}
+    pia.judge_waiting()
+    FakeJudge.answers = {"A": verdict(True)}
+    assert "já tem números" in pia.rejudge(on_figures["id"])[0]
+    assert fia.candidates(bot / "ia")[1]["status"] == "reprovado"
+    assert "não encontrado" in pia.rejudge("2000-01-01_001")[0]
+    assert "rejulgar" in (bot / "ia/historico.csv").read_text()
+
+
 def test_the_ranking_gets_the_approved_factors_or_nothing(bot, monkeypatch):
     pv = bot / "fatores" / "daily_pv.h5"
     data = write_daily_pv(pv)
@@ -867,10 +925,13 @@ def test_tidy_keeps_the_newest_logs(bot):
 def test_loop_budget_counts_the_whole_windows_task(monkeypatch):
     monkeypatch.delenv("RD_IA_INICIO", raising=False)
     assert pia.loop_budget(1000.0) == min(pia.MAX_SECONDS, pia.TASK_SECONDS - pia.RESERVE_SECONDS)
-    # 4 h waiting for the 07:00 update: the loop gets 13 - 1.5 - 4 = 7.5 h, and the task ends before Windows stops it
+    assert pia.MAX_SECONDS == 48 * 3600 and pia.TASK_SECONDS == 72 * 3600
+    # 4 h waiting for the 07:00 update: the loop still gets its 48 h, within the 72 h of the task
     monkeypatch.setenv("RD_IA_INICIO", "0")
-    assert pia.loop_budget(4 * 3600.0) == 13 * 3600 - 5400 - 4 * 3600
-    assert pia.loop_budget(20 * 3600.0) == 0.0
+    assert pia.loop_budget(4 * 3600.0) == 48 * 3600
+    # started 30 h ago: the task ends before Windows stops it, with 1.5 h kept to freeze and judge
+    assert pia.loop_budget(30 * 3600.0) == 72 * 3600 - 5400 - 30 * 3600
+    assert pia.loop_budget(80 * 3600.0) == 0.0
     monkeypatch.setenv("RD_IA_INICIO", "nada")
     assert pia.loop_budget(5.0) == min(pia.MAX_SECONDS, pia.TASK_SECONDS - pia.RESERVE_SECONDS)
 

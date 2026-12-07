@@ -33,7 +33,7 @@ INPUT, OUTPUT = "daily_pv.h5", "result.h5"
 # Modules the AI's factor code may import (the first part of the name).
 ALLOWED_MODULES = frozenset(
     {"pandas", "numpy", "math", "statistics", "datetime", "typing", "warnings", "functools", "itertools"}
-    | {"collections", "scipy", "dataclasses", "enum", "decimal", "fractions", "numbers", "copy"}
+    | {"collections", "scipy", "dataclasses", "enum", "decimal", "fractions", "numbers", "copy", "sklearn"}
 )
 # Names that open the door to files, processes or other code.
 FORBIDDEN_NAMES = frozenset(
@@ -381,6 +381,18 @@ def switched_off(folder: Path) -> bool:
 
 def compute(sources: dict[str, str], provider: Path, work: Path, python: str = sys.executable):
     """Values of these factors on the provider's data, as one feature frame; raises FactorError."""
+    return _compute(sources, provider, work, python, keep_going=False)[0]
+
+
+def compute_each(sources: dict[str, str], provider: Path, work: Path, python: str = sys.executable):
+    """(feature frame of the factors that work, or None; {column: reason} of those that do not).
+
+    Each factor stands on its own: one refused or failing factor leaves the others in.
+    """
+    return _compute(sources, provider, work, python, keep_going=True)
+
+
+def _compute(sources, provider, work, python, keep_going: bool):
     import pandas as pd  # noqa: PLC0415
 
     daily_pv = build_daily_pv(provider, work, python)
@@ -389,15 +401,18 @@ def compute(sources: dict[str, str], provider: Path, work: Path, python: str = s
     day = pd.Timestamp(last_day)
     present = int(data.xs(day, level="datetime").shape[0]) if day in data.index.get_level_values(0) else 0
     del data
-    columns = {}
+    columns, dropped = {}, {}
     for column, source in sources.items():
         try:
             values = run_factor(source, daily_pv, work, python)
             check_last_day(values, present, last_day)
         except FactorError as error:
-            raise FactorError(f"{column}: {error}") from error
+            if not keep_going:
+                raise FactorError(f"{column}: {error}") from error
+            dropped[column] = str(error)
+            continue
         columns[column] = values
-    return feature_frame(columns)
+    return (feature_frame(columns) if columns else None), dropped
 
 
 def in_use(promoted: list[dict], folder: Path, provider: Path, work: Path, python: str = sys.executable):

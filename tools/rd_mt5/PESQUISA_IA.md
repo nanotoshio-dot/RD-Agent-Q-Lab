@@ -107,7 +107,7 @@ Este passo reaproveita o `atualizar.ps1` da tarefa "RD sinais" (README.md), troc
 (Get-Content "$env:LOCALAPPDATA\RD\atualizar.ps1") -replace 'auto_atualizar\.sh', 'pesquisa_ia.sh' | Set-Content -Encoding ASCII "$env:LOCALAPPDATA\RD\pesquisa_ia.ps1"
 $a = New-ScheduledTaskAction -Execute "powershell.exe" -Argument "-NoProfile -ExecutionPolicy Bypass -File `"$env:LOCALAPPDATA\RD\pesquisa_ia.ps1`""
 $t = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Saturday -At 10:00
-$s = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Hours 13)
+$s = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Hours 72)
 Register-ScheduledTask -TaskName "RD pesquisa IA" -Action $a -Trigger $t -Settings $s
 ```
 
@@ -130,6 +130,14 @@ Tudo fica em `~/.rdagent/rd_mt5`:
 | `ia/pesquisa/rodadas/` | A saída de cada rodada do RD-Agent (as 8 mais novas) |
 
 Para ver sem rodar nada: `tools/rd_mt5/pesquisa_ia.sh --simular`. Só o juiz: `tools/rd_mt5/pesquisa_ia.sh --so-juiz`.
+Julgar de novo um candidato recusado antes de ter números (código recusado ou juiz que falhou):
+`tools/rd_mt5/pesquisa_ia.sh --rejulgar 2026-12-07_003`. Um candidato recusado pelos números não é julgado de novo.
+
+Cada fator do candidato é julgado por si: o que for recusado, falhar ou ler dias depois do corte sai sozinho
+(fica em `fatores_fora` no `candidato.json`), e o juiz testa os outros.
+
+A tarefa que já existe guarda o limite antigo de 13 h. Para passar a 72 h (PowerShell):
+`Set-ScheduledTask -TaskName "RD pesquisa IA" -Settings (New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Hours 72))`
 
 ## Parar
 
@@ -148,7 +156,7 @@ falha, mudado, sem valor no último dia), o ranking sai do modelo calibrado sozi
 | Variável | Padrão | O que é |
 | --- | --- | --- |
 | `RD_IA_CICLOS` | 30 | Ciclos do RD-Agent por semana |
-| `RD_IA_TEMPO_MAXIMO_S` | 43200 (12 h) | Tempo máximo da pesquisa da semana, somando os fornecedores |
+| `RD_IA_TEMPO_MAXIMO_S` | 172800 (48 h) | Tempo máximo da pesquisa da semana, somando os fornecedores |
 | `RD_IA_TETO_USD` | 15 | Teto do custo acumulado que o RD-Agent registra, em cada fornecedor |
 | `RD_IA_TEMPO_FATOR_S` | 3600 | Tempo máximo de um fator rodando fora da pesquisa |
 | `RD_CHAVES` | `~/.rdagent/chaves` | Pasta das chaves |

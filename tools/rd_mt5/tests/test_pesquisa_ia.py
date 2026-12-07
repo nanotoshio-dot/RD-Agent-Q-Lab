@@ -10,9 +10,12 @@ candidates and the bridge to the daily ranking.
 
 import io
 import json
+import os
+import signal
 import stat
 import subprocess
 import sys
+import time
 import types
 import urllib.error
 from datetime import date, timedelta
@@ -885,3 +888,24 @@ def test_the_log_folder_is_found_without_the_log_line(tmp_path):
     assert pia._log_dir(tmp_path / "saida.log") is None
     assert pia._newest_log(tmp_path, time.time() - 60) == new
     assert pia._newest_log(tmp_path, time.time() + 60) is None
+
+
+@pytest.mark.parametrize(("sign", "code"), [(signal.SIGINT, 130), (signal.SIGTERM, 143)])
+def test_an_interrupted_research_is_not_logged_as_a_success(tmp_path, sign, code):
+    fake = tmp_path / "python"
+    fake.write_text("#!/usr/bin/env bash\nsleep 30\n")
+    fake.chmod(0o755)
+    env = {**os.environ, "RD_PYTHON": str(fake), "RD_ESTADO": str(tmp_path / "estado")}
+    script = Path(__file__).resolve().parents[1] / "pesquisa_ia.sh"
+    run = subprocess.Popen([str(script)], env=env, stdout=subprocess.PIPE, start_new_session=True)
+    log = tmp_path / "estado" / "pesquisa_ia.log"
+    for _ in range(100):
+        if "inicio" in (log.read_text() if log.exists() else ""):
+            break
+        time.sleep(0.1)
+    time.sleep(0.5)
+    os.killpg(run.pid, sign)
+    shown = run.communicate(timeout=20)[0].decode()
+    assert run.returncode == code
+    assert f"fim rc={code}" in log.read_text()
+    assert "nao deu certo" in shown

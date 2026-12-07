@@ -43,17 +43,17 @@ AI = STATE / "ia"
 DATA = Path(os.environ.get("RD_DADOS", Path.home() / ".qlib/qlib_data"))
 ACTIVE = DATA / "us_data_2026"
 LOOPS = int(os.environ.get("RD_IA_CICLOS", "30"))
-MAX_SECONDS = int(os.environ.get("RD_IA_TEMPO_MAXIMO_S", str(12 * 3600)))
+MAX_SECONDS = int(os.environ.get("RD_IA_TEMPO_MAXIMO_S", str(48 * 3600)))
 MAX_USD = float(os.environ.get("RD_IA_TETO_USD", "15"))
 MIN_PART_SECONDS = 1800  # with less time left, the next provider is not started
-# The Windows task "RD pesquisa IA" is stopped after 13 h (PESQUISA_IA.md). pesquisa_ia.sh writes its start in
+# The Windows task "RD pesquisa IA" is stopped after 72 h (PESQUISA_IA.md). pesquisa_ia.sh writes its start in
 # RD_IA_INICIO, so the loop's time also counts the wait for the 07:00 update, and keeps room to freeze and judge.
-TASK_SECONDS = int(os.environ.get("RD_IA_LIMITE_TAREFA_S", str(13 * 3600)))
+TASK_SECONDS = int(os.environ.get("RD_IA_LIMITE_TAREFA_S", str(72 * 3600)))
 RESERVE_SECONDS = 5400
 
 
 def loop_budget(now: float | None = None) -> float:
-    """Seconds the factor loop may use: the 12 h limit, or less when the task started long before."""
+    """Seconds the factor loop may use: the 48 h limit, or less when the task started long before."""
     now = time.time() if now is None else now
     try:
         start = float(os.environ.get("RD_IA_INICIO") or now)
@@ -433,21 +433,42 @@ class Judge:
         return base, new
 
     def rule_a(self, candidate: dict) -> dict:
+        """The verdict on the hidden year. A factor that is refused, fails or reads days after the cut is left out
+        on its own (listed in "fatores_fora"); the candidate is judged with the others."""
         cut = date.fromisoformat(candidate["dados_da_ia_ate"])
         sources = fia.factor_sources(AI, candidate)
-        if self.base_count + len(sources) > juiz.MAX_AI_FACTORS:
-            return {"passou": False, "motivo": f"o robô já tem {self.base_count} fatores da IA aprovados (limite)"}
-        frame = fia.compute(sources, ACTIVE, self.work / "dados")
-        # the same data, stopped at the cut: a factor that reads later days gives other values before the cut
-        cut_data = fia.truncate_daily_pv(self.work / "dados" / fia.INPUT, cut, self.work / "dados_cortados")
-        for column, source in sources.items():
-            values = fia.run_factor(source, cut_data, self.work)
-            same, share = juiz.same_before_cut(frame[("feature", column)], values, cut)
-            if not same:
-                return {"passou": False, "motivo": f"{column} lê dias depois do corte ({share:.1%} dos valores iguais)"}
+        frame, dropped = fia.compute_each(sources, ACTIVE, self.work / "dados")
+        if frame is not None:
+            # the same data, stopped at the cut: a factor that reads later days gives other values before the cut
+            cut_data = fia.truncate_daily_pv(self.work / "dados" / fia.INPUT, cut, self.work / "dados_cortados")
+            for column, source in sources.items():
+                if column in dropped:
+                    continue
+                try:
+                    values = fia.run_factor(source, cut_data, self.work)
+                except fia.FactorError as error:
+                    dropped[column] = f"com os dados cortados: {error}"
+                else:
+                    same, share = juiz.same_before_cut(frame[("feature", column)], values, cut)
+                    if not same:
+                        dropped[column] = f"lê dias depois do corte ({share:.1%} dos valores iguais)"
+                if column in dropped:
+                    frame = frame.drop(columns=[("feature", column)])
+        out = [{"coluna": column, "motivo": reason[:300]} for column, reason in dropped.items()]
+        kept = len(sources) - len(dropped)
+        if kept == 0:
+            reasons = "; ".join(f"{item['coluna']}: {item['motivo']}" for item in out)
+            return {"passou": False, "motivo": f"nenhum fator utilizável ({reasons})"[:400], "fatores_fora": out}
+        if self.base_count + kept > juiz.MAX_AI_FACTORS:
+            return {
+                "passou": False,
+                "motivo": f"o robô já tem {self.base_count} fatores da IA aprovados (limite)",
+                "fatores_fora": out,
+            }
         base, new = self._parquets(frame)
         window = juiz.holdout_window(self.days, cut)
-        return juiz.judge(PROJECT, ACTIVE, self.features, base, new, cut - timedelta(days=juiz.GAP_DAYS), window)
+        result = juiz.judge(PROJECT, ACTIVE, self.features, base, new, cut - timedelta(days=juiz.GAP_DAYS), window)
+        return {**result, "fatores_fora": out}
 
     def rule_b(self, candidate: dict) -> dict | None:
         frozen = date.fromisoformat(candidate["congelado_em_dados_ate"])
@@ -503,6 +524,18 @@ def judge_waiting(only: dict | None = None) -> list[str]:
             continue
         if result is None:
             continue
+        out = result.pop("fatores_fora", [])
+        if out:  # the judged candidate is the factors that work: the ranking and rule B use only these
+            gone = {item["coluna"] for item in out}
+            candidate["fatores_fora"] = candidate.get("fatores_fora", []) + [
+                {**factor, "motivo": next(i["motivo"] for i in out if i["coluna"] == factor["coluna"])}
+                for factor in candidate["fatores"]
+                if factor["coluna"] in gone
+            ]
+            candidate["fatores"] = [factor for factor in candidate["fatores"] if factor["coluna"] not in gone]
+            sentences.append(
+                f"{candidate['id']}: fora sozinhos: " + "; ".join(f"{i['coluna']} ({i['motivo']})" for i in out)[:600]
+            )
         candidate[f"regra_{rule}"] = result
         if not result["passou"]:
             candidate["status"] = "reprovado"
@@ -516,6 +549,26 @@ def judge_waiting(only: dict | None = None) -> list[str]:
         fia.history(AI, f"regra_{rule}", candidate["id"], f"{candidate['status']}: {_figures(result)}")
         sentences.append(f"{candidate['id']}: regra {rule} -> {candidate['status']} ({_figures(result)})")
     return sentences
+
+
+def rejudge(candidate_id: str) -> list[str]:
+    """Rule A again for a candidate refused before any figures (code refused, a factor failed, the judge failed).
+
+    A candidate refused on its figures is not judged again: trying until it passes would make the judge worthless.
+    """
+    found = [c for c in fia.candidates(AI) if c["id"] == candidate_id]
+    if not found:
+        return [f"{candidate_id}: candidato não encontrado"]
+    candidate = found[0]
+    if candidate["status"] != "reprovado" or "numeros" in candidate.get("regra_A", {}):
+        return [f"{candidate_id}: não pode ser julgado de novo (situação {candidate['status']}, já tem números)"]
+    candidate["status"] = "congelado"
+    candidate.pop("regra_A", None)
+    candidate.pop("motivo", None)
+    candidate.pop("tentativas_do_juiz", None)
+    fia.save_candidate(AI, candidate)
+    fia.history(AI, "rejulgar", candidate_id, "recusado sem números: julgado de novo")
+    return judge_waiting(only=candidate)
 
 
 def _failed_rules(result: dict) -> str:
@@ -664,6 +717,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--fornecedor", choices=("auto", "groq", "nvidia"), default="auto")
     parser.add_argument("--so-juiz", action="store_true")
     parser.add_argument("--simular", action="store_true")
+    parser.add_argument("--rejulgar", metavar="CANDIDATO", help="julga de novo um candidato recusado sem números")
     args = parser.parse_args(argv)
     if not (ACTIVE / "calendars/day.txt").is_file():
         log(f"dados em uso não encontrados em {ACTIVE}")
@@ -676,6 +730,11 @@ def main(argv: list[str] | None = None) -> int:
     os.chdir(AI / "work")  # Qlib's recorder writes ./mlruns
     if args.simular:
         return simulate(args.ciclos)
+    if args.rejulgar:
+        lines = rejudge(args.rejulgar)
+        tidy_judge()
+        write_summary(lines)
+        return 0
     lines = judge_waiting()
     if not args.so_juiz:
         observing = sum(c["status"] == "em_observacao" for c in fia.candidates(AI))

@@ -1,0 +1,81 @@
+{
+ "universe": 493,
+ "this_run": {
+  "cagr": 0.3529534629290356,
+  "sharpe": 0.8609573012604073,
+  "mdd": -0.6968035193002853,
+  "trades": 1562.0,
+  "trades_day": 0.8997695852534562,
+  "hit": 0.528809218950064,
+  "hold": 5.510243277848912,
+  "t_spy": 1.8212658870288918,
+  "t_ew": 1.6360196387426533,
+  "ic": 0.015550643267168974
+ },
+ "rdcal_china_run": {
+  "cagr": 0.30516375851608957,
+  "sharpe": 0.7913246793327643,
+  "mdd": -0.7087327494052749,
+  "trades": 1576.0,
+  "trades_day": 0.9078341013824884,
+  "hit": 0.5209390862944162,
+  "hold": 5.459390862944162,
+  "t_spy": 1.6001924798191574,
+  "t_ew": 1.4052254733013456,
+  "ic": 0.015737393484448338
+ },
+ "diff_cagr_points": 4.7789704412946055,
+ "setup": "plan model, walk-forward 2020-2026, simulate(topk=20,maxpos=5,maxdays=10,stop=0.20,cost=0.0015) from lib.py, 2020-01-02..2026-11-27",
+ "verdict": "4.8 points above +30.5%; investigated before running the expert simulation, not a code bug (same code as rdcal_china)",
+ "diagnostics": {
+  "same_code": "check.py runs rdcal_china/scripts/common.py and lib.py unchanged; only the data (Yahoo, downloaded again on 2026-11-30) and the package versions (lightgbm 4.7.0, pandas 3.0.5) can differ",
+  "china_predictions_reproduced": "primary China predictions of rdcal_china recomputed here: corr 0.9905, median abs diff 0.0049 vs std 0.086 (about 6% of the std) -> the inputs or environment differ a little from the earlier run",
+  "path_sensitivity_noise_0.1pct_std": {
+   "cagr_8_seeds": [
+    0.325,
+    0.329,
+    0.316,
+    0.293,
+    0.317,
+    0.302,
+    0.334,
+    0.359
+   ],
+   "sd": 0.019
+  },
+  "path_sensitivity_noise_6pct_std": {
+   "cagr_16_seeds": [
+    0.325,
+    0.28,
+    0.404,
+    0.323,
+    0.415,
+    0.388,
+    0.242,
+    0.441,
+    0.34,
+    0.389,
+    0.287,
+    0.337,
+    0.357,
+    0.329,
+    0.395,
+    0.329
+   ],
+   "mean": 0.349,
+   "sd": 0.052
+  },
+  "conclusion": "tiny changes in the scores move this 5-slot strategy by several points a year; +35.3% vs +30.5% is inside that spread, and the IC (0.0156 vs 0.0157), hit rate and trade count match"
+ },
+ "cross_check_ea_sim": {
+  "ea_sim_20pct_slots": {
+   "cagr": 0.3662913677588484,
+   "mdd": -0.7070997352057635,
+   "trades": 1565,
+   "hit": 0.5329073482428115
+  },
+  "lib_check_cagr": 0.35295346292903584,
+  "corr_daily_returns": 0.993753686456721,
+  "note": "ea_sim.py with notional 20% of equity, no caps, no locks, no financing, cost 0.15%; it differs from lib.simulate only in CFD accounting (fixed notional) and sizing on equity before the exits"
+ }
+}

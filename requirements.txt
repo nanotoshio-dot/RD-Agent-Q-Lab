@@ -86,4 +86,5 @@ prefect
 datasets
 
 # DuckDuckGo search
-duckduckgo-searchlightgbm
+duckduckgo-search
+lightgbm

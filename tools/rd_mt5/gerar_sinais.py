@@ -19,7 +19,7 @@ from pathlib import Path
 
 PROJECT = Path(os.environ.get("RD_PROJETO") or Path(__file__).resolve().parents[2])
 sys.path.insert(0, str(PROJECT))
-sys.path.insert(0, str(Path(__file__).resolve().parent))  # modelo.py and fatores_ia.py; -I leaves this folder out
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 os.environ["MLFLOW_ALLOW_FILE_STORE"] = "true"
 
 state = Path(os.environ.get("RD_ESTADO", Path.home() / ".rdagent/rd_mt5"))
@@ -31,7 +31,7 @@ provider = data / ("cn_data" if market == "china" else "us_data_2026")
 work = state / "work"
 work.mkdir(parents=True, exist_ok=True)
 os.environ["WORKSPACE_PATH"] = str(work / "rd_ws")
-os.chdir(work)  # Qlib's recorder writes ./mlruns
+os.chdir(work)
 
 import fatores_ia  # noqa: E402
 import modelo  # noqa: E402
@@ -42,14 +42,11 @@ from qlib.workflow import R  # noqa: E402
 
 from rdagent.utils.qlib import ALPHA20  # noqa: E402
 
-# The calibrated model (docs/research/calibration-2026-11-29.md); RD_MODELO=baseline keeps the old one.
 CALIBRATED = os.environ.get("RD_MODELO", "calibrado") != "baseline"
 FEATURES = {**ALPHA20, **modelo.EXTRA} if CALIBRATED else ALPHA20
 
 last_day = date.fromisoformat((provider / "calendars/day.txt").read_text().split()[-1])
 if CALIBRATED:
-    # the periods must not overlap: training up to a month before the last day, then a short validation
-    # window (it only reports, the tree count is fixed) whose 10-day labels are already known, then the test
     periods = [
         modelo.TRAIN_START,
         last_day - timedelta(days=31),
@@ -67,7 +64,6 @@ else:
         last_day - timedelta(days=15),
         last_day,
     ]
-# AI factors approved by the judge; any problem with them leaves the model as it was
 factors, ai_note = (None, "")
 if CALIBRATED and market == "us-sp500":
     factors, ai_note = fatores_ia.para_o_ranking(state / "ia", provider, work / "fatores_ia")
@@ -95,19 +91,32 @@ if day.date() != last_day:
     sys.exit(f"Sem previsao para o ultimo dia dos dados ({last_day}); a mais nova e de {day.date()}")
 scores = prediction.xs(day, level="datetime").dropna()
 scores = scores.sort_index().sort_values(ascending=False, kind="stable")
-top = scores.head(topk)
-# The data keeps some companies under their old ticker; the broker lists the current one.
+
+# ===== LONG-SHORT COM SIZING POR CONVICÇÃO =====
+topk_long = topk // 2
+topk_short = topk // 2
+
+longs = scores.head(topk_long)
+shorts = scores.tail(topk_short)
+
+all_picks = pd.concat([longs, shorts])
+weights = all_picks.abs() / all_picks.abs().sum()
+lados = ["compra" if v > 0 else "venda" for v in all_picks.values]
+
 plan = provider / "_sources/plan.json"
 current = {code: ticker for ticker, code in json.loads(plan.read_text())["aliases"].items()} if plan.exists() else {}
+
 rows = pd.DataFrame(
     {
         "data_sinal": day.date().isoformat(),
         "mercado": market,
-        "posicao": range(1, len(top) + 1),
-        "simbolo": [current.get(code, code) for code in top.index],
-        "nota": [f"{value:.6f}" for value in top],
-        "empatados": [int((scores == value).sum()) for value in top],
-        "total": len(top),  # the expert rejects a file with fewer rows
+        "posicao": range(1, len(all_picks) + 1),
+        "simbolo": [current.get(code, code) for code in all_picks.index],
+        "nota": [f"{value:.6f}" for value in all_picks.values],
+        "empatados": [int((scores == value).sum()) for value in all_picks.values],
+        "total": len(all_picks),
+        "lado": lados,
+        "peso": [f"{w:.6f}" for w in weights.values],
     }
 )
 temporary = output.with_name(output.name + ".tmp")
@@ -118,4 +127,5 @@ print(
     f"modelo: {'calibrado' if CALIBRATED else 'baseline'}, {trees} arvore(s), "
     f"{scores.nunique()} notas distintas para {len(scores)} acoes"
     + (f", com {fatores_ia.colunas(factors)} fator(es) da IA" if factors is not None else "")
+    + f", longs={topk_long} shorts={topk_short}"
 )

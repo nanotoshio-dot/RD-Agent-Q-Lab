@@ -1,0 +1,95 @@
+{
+ "name": "rdcal_china_adr_2026-11-30",
+ "question": "Does the calibrated RD ranking, unchanged, pick well among the US-listed Chinese shares that the broker offers?",
+ "written": "2026-11-30, before any result with these shares was computed",
+ "data": {
+  "source": "Yahoo v8 chart API, daily, adjusted as in experiments/rdcal/scripts/build.py",
+  "start": "2009-01-01",
+  "end": "2026-11-27",
+  "calendar": "SPY trading days"
+ },
+ "training_universe": "tickers in experiments/rdcal_china/dados/sp500_atual.txt with at least 750 sessions, as in build.py",
+ "china_universe": {
+  "BABA": "ALIBABA",
+  "BIDU": "BAIDU",
+  "EDU": "EDU",
+  "FUTU": "FUTU",
+  "HTHT": "HTHT",
+  "JD": "JD",
+  "LI": "LI",
+  "MOMO": "MOMO",
+  "NIO": "NIO",
+  "NTES": "NTES",
+  "PDD": "PDD",
+  "TCOM": "TCOM",
+  "TME": "TME",
+  "XPEV": "XPEV",
+  "YUMC": "YUMC"
+ },
+ "china_universe_note": "Yahoo ticker -> broker symbol. All 15 US-listed Chinese shares in the broker's symbol list of 2026-11-30. No 750-session filter.",
+ "eligibility": "a share is ranked on day t if it has a close on t and at least 252 closes up to and including t",
+ "model": {
+  "label": "close(t+11)/close(t+1)-1 on adjusted closes, z-scored by day over the training rows (label(A,U,10), norm 'z')",
+  "features": "features(A,U,extra=True) from experiments/rdcal/scripts/lib.py: Alpha20 plus the nine extras",
+  "lightgbm": {
+   "objective": "regression",
+   "learning_rate": 0.05,
+   "num_leaves": 31,
+   "min_data_in_leaf": 2000,
+   "lambda_l2": 10,
+   "feature_fraction": 0.8,
+   "bagging_fraction": 0.8,
+   "bagging_freq": 1,
+   "seed": 42,
+   "deterministic": true,
+   "num_threads": 4,
+   "verbosity": -1,
+   "force_col_wise": true
+  },
+  "rounds": 26,
+  "walk_forward": "for each year 2020..2026, train on 2010-01-01 to the last session of the previous year, purged by 1+10 sessions, and predict that year, exactly as experiments/rdcal/scripts/test.py"
+ },
+ "primary_variant": "train on the training universe only; score the China universe",
+ "informational_variant": "train on the training universe plus the China universe; score the China universe. Reported, not used for the verdict.",
+ "rules": {
+  "list_size": 5,
+  "max_positions": 3,
+  "max_buys_per_day": 3,
+  "holding_calendar_days": 10,
+  "stop": 0.20,
+  "exit_when_off_list": true,
+  "signal": "close of t",
+  "trade": "open of t+1",
+  "stop_fill": "intraday at the stop, or at the open when the open gaps below it",
+  "simulator": "simulate(scores, A, topk=5, maxpos=3, maxdays=10, stop=0.20, cost, t0, t1, maxbuys=3) from lib.py"
+ },
+ "costs_round_trip": {
+  "base": 0.0015,
+  "stress": 0.004
+ },
+ "test_period": ["2020-01-02", "2026-11-27"],
+ "benchmarks": {
+  "ew": "equal weight of the China shares eligible the day before, close-to-close adjusted returns, rebalanced daily, no cost",
+  "information_only": ["MCHI", "FXI", "SPY"]
+ },
+ "random": {
+  "runs": 100,
+  "seeds": "1000..1099",
+  "scores": "uniform random scores for the eligible shares, redrawn every 10 sessions in blocks starting at the first test day",
+  "rules_and_costs": "same as the strategy",
+  "information_only": "the daily-redraw random of test.py (rng argument of simulate)"
+ },
+ "pass_criteria_at_base_cost": [
+  "t of the daily excess return over EW >= 2.0",
+  "annual return above EW and above zero",
+  "max drawdown no worse than EW's",
+  "annual return above that of at least 95 of the 100 random runs"
+ ],
+ "verdict": "passes only if all four criteria hold",
+ "also_report": [
+  "the same table at the stress cost",
+  "daily rank IC of the scores against the raw 10-day label, days with at least 8 shares",
+  "the first date the strategy's drawdown reaches -15%, the expert's lock",
+  "a check that the S&P 500 calibrated result of experiments/rdcal is reproduced"
+ ]
+}

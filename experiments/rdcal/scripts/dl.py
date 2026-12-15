@@ -1,4 +1,11 @@
-import pandas as pd, json, time, os, urllib.request, sys
+import json
+import os
+import sys
+import time
+import urllib.request
+
+import pandas as pd
+
 d=pd.read_csv('/tmp/rdcal/sp500.csv'); tick=sorted(d[d.end_date.isna()].ticker.unique().tolist())+['SPY']
 p1=int(pd.Timestamp('2009-01-01').timestamp()); p2=int(pd.Timestamp('2026-11-28').timestamp())
 for t in tick:

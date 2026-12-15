@@ -1,5 +1,6 @@
 # Hand-made price paths for ea_sim.sim, plain asserts. Run: python test_ea_sim.py
-import numpy as np, pandas as pd
+import numpy as np
+import pandas as pd
 from ea_sim import sim
 
 dates = pd.bdate_range('2024-01-01', periods=30)   # 2024-01-01 is a Monday; session 0 is only the "previous" day

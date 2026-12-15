@@ -1,5 +1,6 @@
 import sys; sys.path.insert(0,'/tmp/rdcal/scripts')
 from lib import *
+
 A,U=load(); F=features(A,U); X=stack(F)
 X=X[A['close'][U].stack(future_stack=True).reindex(X.index).notna().values]
 y=label(A,U,1).stack(future_stack=True).reindex(X.index)

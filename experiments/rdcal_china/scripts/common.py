@@ -1,7 +1,11 @@
 # Shared pieces: the plan's model and the 2020-2026 walk-forward of experiments/rdcal/scripts/test.py
-import os, sys, json
+import json
+import os
+import sys
+
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from lib import *
+
 REPO=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PRE=json.load(open(f'{REPO}/preregistro.json'))
 M=PRE['model']; HZ=10; ROUNDS=M['rounds']

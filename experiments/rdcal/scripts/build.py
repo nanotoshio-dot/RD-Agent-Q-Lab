@@ -1,5 +1,11 @@
 # Build adjusted panels from Yahoo v8 JSON
-import json, glob, os, pandas as pd, numpy as np
+import glob
+import json
+import os
+
+import numpy as np
+import pandas as pd
+
 out={}
 for f in sorted(glob.glob('/tmp/rdcal/raw/*.json')):
     t=os.path.basename(f)[:-5]

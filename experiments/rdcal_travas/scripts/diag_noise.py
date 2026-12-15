@@ -1,6 +1,8 @@
 import sys; sys.path.insert(0,'/home/user/RD-Agent-Q-Lab/experiments/rdcal_china/scripts')
+import numpy as np
+import pandas as pd
 from lib import *
-import pandas as pd, numpy as np
+
 A=pd.read_pickle('/tmp/rdcal_travas/panels.pkl'); pw=pd.read_pickle('/tmp/rdcal_travas/pred_sp500.pkl')
 T0,T1=pd.Timestamp('2020-01-02'),pd.Timestamp('2026-11-27')
 sd=pw.std(); print('pred std',sd)

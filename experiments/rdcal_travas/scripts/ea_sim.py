@@ -1,7 +1,8 @@
 # Daily simulator of the expert's rules (plano.json -> ea_rules, accounting, scenarios).
 # CFD style: equity = cash + unrealized P&L. Notional = 8% of equity at the open, stop 20% below entry.
 # Order of events each session follows plano.json exactly (see sim()).
-import numpy as np, pandas as pd
+import numpy as np
+import pandas as pd
 
 RULES = dict(topk=20, max_positions=5, max_buys=10, hold_days=10, stop=0.20,
              risk_pct=0.02, base_pct=0.80, risk_cap=0.10, leverage=5.0, margin_cap=0.30,

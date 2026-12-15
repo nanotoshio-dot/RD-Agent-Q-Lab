@@ -1,5 +1,6 @@
 import sys, itertools, json; sys.path.insert(0,'/tmp/rdcal/scripts')
 from lib import *
+
 A,U=load()
 ms=pd.read_csv('/tmp/rdcal/model_selection.csv').sort_values('ic',ascending=False)
 best=ms.iloc[0]; print('chosen model',best.to_dict())

@@ -1,5 +1,6 @@
 import sys, json; sys.path.insert(0,'/tmp/rdcal/scripts')
 from lib import *
+
 A,U=load(); cal=A['close'].index
 pre=json.load(open('/tmp/rdcal/preregistered.json')); m=pre['model']; r=pre['rules']
 hz=int(m['hz']); nrounds=int(round((m['it_f1']+m['it_f2'])/2))

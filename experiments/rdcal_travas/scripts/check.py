@@ -1,8 +1,12 @@
 # Walk-forward S&P 500 predictions as experiments/rdcal_china/scripts/check_sp500.py, then the plan's check
-import os, sys, json
+import json
+import os
+import sys
+
 HERE=os.path.dirname(os.path.abspath(__file__)); ROOT=os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0,f'{ROOT}/rdcal_china/scripts')
-from common import *   # plan model (rdcal_china/preregistro.json), panel, walk_forward, simulate, stats
+from common import *  # plan model (rdcal_china/preregistro.json), panel, walk_forward, simulate, stats
+
 OUT=os.path.dirname(HERE)
 A=pd.read_pickle('/tmp/rdcal_travas/panels.pkl'); U=pd.read_pickle('/tmp/rdcal_travas/universe.pkl'); cal=A['close'].index
 X,y=panel(A,U)

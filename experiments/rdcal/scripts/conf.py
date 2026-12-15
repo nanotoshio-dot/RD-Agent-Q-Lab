@@ -1,6 +1,7 @@
 # Step 0: reproduce current robot
 import sys; sys.path.insert(0,'/tmp/rdcal/scripts')
 from lib import *
+
 A,U=load()
 cal=A['close'].index
 F=features(A,U); X=stack(F)

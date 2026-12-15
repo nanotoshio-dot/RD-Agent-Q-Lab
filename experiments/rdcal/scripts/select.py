@@ -1,5 +1,6 @@
 import sys, itertools, json, time; sys.path.insert(0,'/tmp/rdcal/scripts')
 from lib import *
+
 A,U=load(); cal=A['close'].index
 mask=None
 XS={}

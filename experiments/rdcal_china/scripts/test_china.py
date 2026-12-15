@@ -1,5 +1,6 @@
 # Step 3: the pre-registered China test (preregistro.json)
 from common import *
+
 A=pd.read_pickle('/tmp/rdcal_china/panels.pkl'); U=pd.read_pickle('/tmp/rdcal_china/universe.pkl'); CN=pd.read_pickle('/tmp/rdcal_china/china.pkl')
 cal=A['close'].index; R=PRE['rules']
 assert sorted(CN)==sorted(PRE['china_universe'])

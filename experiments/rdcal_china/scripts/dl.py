@@ -1,5 +1,10 @@
 # Download daily Yahoo v8 chart data (same as experiments/rdcal/scripts/dl.py), new universe and folder
-import json, time, os, urllib.request, sys
+import json
+import os
+import sys
+import time
+import urllib.request
+
 REPO=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 pre=json.load(open(f'{REPO}/preregistro.json'))
 sp=[l.strip() for l in open(f'{REPO}/dados/sp500_atual.txt') if l.strip()]

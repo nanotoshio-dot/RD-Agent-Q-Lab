@@ -1,7 +1,14 @@
 # diagnostic only: reproduce rdcal_china primary China predictions with today's S&P data and this environment
-import sys, json, glob, os, time, urllib.request
+import glob
+import json
+import os
+import sys
+import time
+import urllib.request
+
 sys.path.insert(0,'/home/user/RD-Agent-Q-Lab/experiments/rdcal_china/scripts')
 from common import *
+
 CN=sorted(PRE['china_universe'])
 p1=int(pd.Timestamp('2009-01-01').timestamp()); p2=int(pd.Timestamp('2026-11-28').timestamp())
 for t in CN:

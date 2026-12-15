@@ -1,7 +1,12 @@
 # Cross-check: ea_sim with 20% slots, no caps, no locks, no financing should land near lib.simulate (the check)
-import sys, json, os
-import numpy as np, pandas as pd
-from ea_sim import sim, metrics
+import json
+import os
+import sys
+
+import numpy as np
+import pandas as pd
+from ea_sim import metrics, sim
+
 A=pd.read_pickle('/tmp/rdcal_travas/panels.pkl'); pw=pd.read_pickle('/tmp/rdcal_travas/pred_sp500.pkl')
 dates=A['close'].index; S=pw.unstack().reindex(dates); cols=list(S.columns)
 O,H,L,C=[A[k][cols].values for k in ('open','high','low','close')]

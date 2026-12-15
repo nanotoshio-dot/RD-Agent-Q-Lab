@@ -1,5 +1,11 @@
 # Build adjusted panels from Yahoo v8 JSON exactly as experiments/rdcal_china/scripts/build.py, S&P 500 only
-import json, glob, os, pandas as pd, numpy as np
+import glob
+import json
+import os
+
+import numpy as np
+import pandas as pd
+
 HERE=os.path.dirname(os.path.abspath(__file__)); ROOT=os.path.dirname(os.path.dirname(HERE))
 sp=set(l.strip().replace('.','-') for l in open(f'{ROOT}/rdcal_china/dados/sp500_atual.txt') if l.strip())
 sp={t.replace('-','.') for t in sp}

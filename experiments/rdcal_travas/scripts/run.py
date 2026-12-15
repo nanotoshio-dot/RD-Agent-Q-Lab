@@ -1,9 +1,14 @@
 # Run scenarios A, B, C at both costs over the test period, plus the references (plano.json)
-import os, sys, json
-import numpy as np, pandas as pd
+import json
+import os
+import sys
+
+import numpy as np
+import pandas as pd
+
 HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(os.path.dirname(HERE), 'resultados')
 sys.path.insert(0, HERE)
-from ea_sim import sim, metrics, COSTS
+from ea_sim import COSTS, metrics, sim
 
 plan = json.load(open(os.path.join(os.path.dirname(HERE), 'plano.json')))
 T0, T1 = [pd.Timestamp(x) for x in plan['test_period']]

@@ -1,5 +1,11 @@
 # Build adjusted panels from Yahoo v8 JSON (as experiments/rdcal/scripts/build.py)
-import json, glob, os, pandas as pd, numpy as np
+import glob
+import json
+import os
+
+import numpy as np
+import pandas as pd
+
 REPO=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 pre=json.load(open(f'{REPO}/preregistro.json'))
 sp=set(l.strip().replace('.','-') for l in open(f'{REPO}/dados/sp500_atual.txt') if l.strip())

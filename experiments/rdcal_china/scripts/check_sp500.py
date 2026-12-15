@@ -1,5 +1,6 @@
 # Step 2: reproduce the S&P 500 calibrated result of experiments/rdcal before the China test
 from common import *
+
 A=pd.read_pickle('/tmp/rdcal_china/panels.pkl'); U=pd.read_pickle('/tmp/rdcal_china/universe.pkl'); cal=A['close'].index
 X,y=panel(A,U)
 pw=walk_forward(X,y,cal); pw.to_pickle('/tmp/rdcal_china/pred_sp500.pkl')

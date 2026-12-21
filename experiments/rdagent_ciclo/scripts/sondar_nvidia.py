@@ -25,7 +25,7 @@ import embeddings_locais as emb  # noqa: E402
 ENV_NVIDIA = AQUI.parent / "config" / "env.nvidia.exemplo"
 SAIDA = AQUI.parent / "resultados" / "sondagem_nvidia.json"
 # As ordens fixadas no acréscimo de 2026-12-04 à EMENDA_NVIDIA.md. Fica o primeiro que passar.
-CONVERSA = ("nvidia/nemotron-3-ultra-550b-a55b", "moonshotai/kimi-k3.1-pro", "mistralai/mistral-large-4-1t-a52b")
+CONVERSA = ("nvidia/nemotron-3-super-120b-a12b", "moonshotai/kimi-k3.1-pro", "mistralai/mistral-large-4-1t-a52b")
 CANDIDATOS = ("nvidia/nemotron-3.5-embed-1b", "nvidia/llama-3.2-nv-embedqa-1b-v1", "nvidia/nv-embedqa-mistral-7b-v2")
 LIMITE_DO_CODIGO_S = 120
 BLOCO = re.compile(r"```(?:python|py)?\s*\n(.*?)```", re.S)

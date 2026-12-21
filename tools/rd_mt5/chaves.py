@@ -25,7 +25,7 @@ GROQ_BASE = "https://api.groq.com/openai/v1"
 NVIDIA_BASE = "https://integrate.api.nvidia.com/v1"
 GROQ_CHAT = "openai/gpt-oss-120b"
 # The NVIDIA chat models, in the order fixed in experiments/rdagent_ciclo/EMENDA_NVIDIA.md.
-NVIDIA_CHAT = ("nvidia/nemotron-3-ultra-550b-a55b", "moonshotai/kimi-k3.1-pro", "mistralai/mistral-large-4-1t-a52b")
+NVIDIA_CHAT = ("nvidia/nemotron-3-super-120b-a12b", "moonshotai/kimi-k3.1-pro", "mistralai/mistral-large-4-1t-a52b")
 
 
 def folder() -> Path:

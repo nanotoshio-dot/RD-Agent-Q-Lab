@@ -190,7 +190,7 @@
    "motivo": "openai/gpt-oss-120b saiu do catálogo da NVIDIA (HTTP 410, fim da vida em 2026-09-03); os ensaios do Groq ficam como estudo de viabilidade, fora dos 30 ciclos; continua valendo um modelo só nos 30 ciclos",
    "conversa": {
     "ordem": [
-     "nvidia/nemotron-3-ultra-550b-a55b",
+     "nvidia/nemotron-3-super-120b-a12b",
      "moonshotai/kimi-k3.1-pro",
      "mistralai/mistral-large-4-1t-a52b"
     ],
@@ -225,7 +225,7 @@
    "data": "2026-12-04",
    "arquivo": "EMENDA_NVIDIA.md, seção 'Acréscimo de 2026-12-04: a rodada dos 30 ciclos com a NVIDIA é a que decide'",
    "quando": "depois do ensaio de 2 ciclos com a NVIDIA e antes de iniciar os 30 ciclos",
-   "rodada_que_decide": "os 30 ciclos com nvidia_nim/nvidia/nemotron-3-ultra-550b-a55b e embeddings nvidia/nemotron-3.5-embed-1b; um modelo só nos 30 ciclos",
+   "rodada_que_decide": "os 30 ciclos com nvidia_nim/nvidia/nemotron-3-super-120b-a12b e embeddings nvidia/nemotron-3.5-embed-1b; um modelo só nos 30 ciclos",
    "groq": "uma rodada com o Groq grátis, se acontecer, será exploratória e não decide nada sozinha",
    "parada_1": "cumprida: ensaio de 2 ciclos sem recusa, espera ou erro; projeção de 1 a 3 horas; o OK do usuário para seguir chegou pela sessão principal",
    "comeca_do_zero": "pasta própria ~/.rdagent/rdagent_ciclo_nvidia30; memória, cache e pastas de trabalho dos ensaios não são reaproveitados",

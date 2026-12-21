@@ -1037,7 +1037,7 @@ def build(source: Path, target: Path, end: str, delay: float, reuse_raw: Path | 
     cutover = resume_cutover(target)
     print(f"Old data ends on {cutover}; extending to {end}")
 
-    sp500_csv = fetch(SP500_URL).decode()
+    sp500_csv = open("config/sp500_ticker_start_end.csv").read()
     (sources / "sp500_ticker_start_end.csv").write_text(sp500_csv)
     sp500 = sp500_spans(sp500_csv)
 

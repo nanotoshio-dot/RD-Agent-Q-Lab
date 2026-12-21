@@ -66,7 +66,7 @@ ignore_missing_imports = true
 module = "llama"
 
 [tool.pytest.ini_options]
-addopts = "-l -s --durations=0"
+addopts = "-l -s --durations=0 --ignore=experiments/rdcal_china/scripts/test_china.py"
 log_cli = true
 log_cli_level = "info"
 log_date_format = "%Y-%m-%d %H:%M:%S"
@@ -134,6 +134,3 @@ describe_command = "git describe --dirty --tags --long --match v[0-9]*" # a stri
 all = true
 in_place = true
 trailing_comma_inline_array = true
-
-[tool.pytest.ini_options]
-addopts = "--ignore=experiments/rdcal_china/scripts/test_china.py"

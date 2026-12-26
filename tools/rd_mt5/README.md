@@ -20,7 +20,7 @@
 | `mql5/Experts/RD/RD_Sombra.mq5` | Records what it would buy; it has no order code |
 | `mql5/Experts/RD/RD_Demo.mq5` | Sends orders on a demo hedging account in USD (on by default; it refuses other accounts) |
 | `tests/teste_auto.sh` | Tests the daily job with a fake builder in a temporary folder (about 1 minute) |
-| `pesquisa_ia.sh`, `pesquisa_ia.py` | Weekly job: the bot calls the AI (Groq first, then NVIDIA) and judges what it finds ([PESQUISA_IA.md](PESQUISA_IA.md)) |
+| `pesquisa_ia.sh`, `pesquisa_ia.py` | Weekly job: the bot calls the AI (NVIDIA first, then Groq) and judges what it finds ([PESQUISA_IA.md](PESQUISA_IA.md)) |
 | `juiz.py` | The judge's fixed rules: an AI factor joins the ranking only after passing twice on days the AI never saw |
 | `fatores_ia.py` | Checks and runs the AI's factor code apart from everything else; feeds the approved factors to the ranking |
 | `corte.py` | Copies the data in use up to a day: what the AI may see |

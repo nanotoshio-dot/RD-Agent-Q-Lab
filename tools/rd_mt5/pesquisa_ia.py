@@ -7,8 +7,8 @@
 1. The judge looks at the candidates waiting: rule B once six months of new data exist, rule A for one that was
    frozen but not judged (juiz.py has the rules).
 2. With 3 candidates already in observation, there is no research this week (it would only wait in line).
-3. The provider: Groq first when its key is saved (chaves.py), otherwise NVIDIA. If Groq stops in the middle
-   (limit of the plan, credit, refused key, any failure), the loops left go to NVIDIA when its key is saved.
+3. The provider: NVIDIA first when its key is saved (chaves.py), otherwise Groq. If NVIDIA stops in the middle
+   (limit of the plan, credit, refused key, any failure), the loops left go to Groq when its key is saved.
 4. The AI sees the data up to one year before the last day (corte.py), and RD-Agent runs its factor loop there,
    with the research tools of experiments/rdagent_ciclo (pacing, waits on HTTP 429, clean stops, embeddings).
 5. The factors the loop accepted are frozen as a candidate and judged on the year the AI did not see.
@@ -698,7 +698,8 @@ def simulate(loops: int) -> int:
     periods = juiz.research_periods(days, cut)
     print("SIMULAÇÃO: nenhum fornecedor foi chamado.")
     print(
-        f"Chaves gravadas: {', '.join(chaves.NAMES[n] for n in chaves.available()) or 'nenhuma'} (ordem: Groq, NVIDIA)"
+        f"Chaves gravadas: {', '.join(chaves.NAMES[n] for n in chaves.available()) or 'nenhuma'} "
+        f"(ordem: {', '.join(chaves.NAMES[n] for n in chaves.ORDER)})"
     )
     print(f"Dados em uso: {ACTIVE} ({days[0]} a {days[-1]})")
     print(

@@ -3,8 +3,8 @@
     python -m pytest tools/rd_mt5/tests/test_pesquisa_ia.py
 
 What they cover: the check of the AI's factor code and its isolated run, the copy of the data that stops at the
-cut, the judge's dates and statistics, the keys (order Groq then NVIDIA, files only you read, no key of another
-project passed on), the hand-over from Groq to NVIDIA, a whole research part with a fake RD-Agent, the record of
+cut, the judge's dates and statistics, the keys (order NVIDIA then Groq, files only you read, no key of another
+project passed on), the hand-over from NVIDIA to Groq, a whole research part with a fake RD-Agent, the record of
 candidates and the bridge to the daily ranking.
 """
 
@@ -367,12 +367,12 @@ def refuse(code):
     return opener
 
 
-def test_keys_are_files_only_you_read_and_groq_comes_first(tmp_path, monkeypatch):
+def test_keys_are_files_only_you_read_and_nvidia_comes_first(tmp_path, monkeypatch):
     monkeypatch.setenv("RD_CHAVES", str(tmp_path / "chaves"))
     assert chaves.available() == [] and chaves.read("groq") is None
     chaves.save("nvidia", "  nv-123 \n")
     chaves.save("groq", "gsk-456")
-    assert chaves.read("nvidia") == "nv-123" and chaves.available() == ["groq", "nvidia"]
+    assert chaves.read("nvidia") == "nv-123" and chaves.available() == ["nvidia", "groq"]
     assert stat.S_IMODE((tmp_path / "chaves/groq").stat().st_mode) == 0o600
     assert stat.S_IMODE((tmp_path / "chaves").stat().st_mode) == 0o700
     (tmp_path / "chaves/groq").write_text("\n")
@@ -796,7 +796,7 @@ def test_research_without_any_key_calls_nothing(bot):
     assert lines[0].startswith("Sem chave de IA gravada") and not (bot / "ia/dados").exists()
 
 
-def test_groq_first_then_nvidia_with_the_loops_left(bot, monkeypatch):
+def test_nvidia_first_then_groq_with_the_loops_left(bot, monkeypatch):
     chaves.save("nvidia", "nv-x")
     chaves.save("groq", "gsk-x")
     monkeypatch.setattr(pia, "choose_models", lambda name, key: ("modelo-" + name, None, (), f"{name} ok"))
@@ -804,7 +804,7 @@ def test_groq_first_then_nvidia_with_the_loops_left(bot, monkeypatch):
 
     def run_part(name, values, loops, provider, root, folder, seconds):
         asked.append((name, loops, values["CHAT_MODEL"]))
-        first = name == "groq"
+        first = name == "nvidia"
         return {
             "fornecedor": name,
             "modelo": values["CHAT_MODEL"],
@@ -819,19 +819,19 @@ def test_groq_first_then_nvidia_with_the_loops_left(bot, monkeypatch):
     monkeypatch.setattr(pia, "accepted_factors", lambda logs: [factor("momentum_5")])
     monkeypatch.setattr(pia, "judge_waiting", lambda only=None: [f"juiz de {only['id']}"])
     lines = pia.research(30, "auto")
-    assert asked == [("groq", 30, "groq/modelo-groq"), ("nvidia", 18, "nvidia_nim/modelo-nvidia")]
+    assert asked == [("nvidia", 30, "nvidia_nim/modelo-nvidia"), ("groq", 18, "groq/modelo-groq")]
     candidate = fia.candidates(bot / "ia")[0]
-    assert candidate["fornecedores"] == ["groq", "nvidia"] and candidate["ciclos_feitos"] == 30
+    assert candidate["fornecedores"] == ["nvidia", "groq"] and candidate["ciclos_feitos"] == 30
     assert candidate["dados_da_ia_ate"] == "2025-11-28" and candidate["congelado_em_dados_ate"] == "2026-11-30"
     assert lines[-1] == f"juiz de {candidate['id']}"
     assert not (bot / "ia/dados/ate_2025-11-28").exists()  # tidied after the research; cut again next week
 
 
-def test_a_refused_groq_key_goes_straight_to_nvidia_and_time_ends_it(bot, monkeypatch):
+def test_a_refused_nvidia_key_goes_straight_to_groq_and_time_ends_it(bot, monkeypatch):
     chaves.save("nvidia", "nv-x")
     chaves.save("groq", "gsk-x")
     monkeypatch.setattr(
-        pia, "choose_models", lambda name, key: (None, None, (), "recusou") if name == "groq" else ("m", None, (), "")
+        pia, "choose_models", lambda name, key: (None, None, (), "recusou") if name == "nvidia" else ("m", None, (), "")
     )
     asked = []
 
@@ -841,7 +841,7 @@ def test_a_refused_groq_key_goes_straight_to_nvidia_and_time_ends_it(bot, monkey
 
     monkeypatch.setattr(pia, "run_part", run_part)
     lines = pia.research(30, "auto")
-    assert asked == [("nvidia", 30)] and lines[0] == "Groq não foi usado: recusou."
+    assert asked == [("groq", 30)] and lines[0] == "NVIDIA não foi usado: recusou."
     assert lines[-1] == "Nenhum fator foi aceito pelo ciclo: nada para o juiz."
 
 
@@ -856,7 +856,7 @@ def test_one_time_limit_for_the_whole_week(bot, monkeypatch):
 
     def run_part(name, values, loops, provider, root, folder, seconds):
         given.append((name, seconds))
-        clock[0] += 2000  # Groq stops at its daily limit after 2000 s: 1600 s left, less than half an hour
+        clock[0] += 2000  # the first provider stops at its limit after 2000 s: 1600 s left, less than half an hour
         return {
             "fornecedor": name,
             "modelo": "m",
@@ -868,7 +868,7 @@ def test_one_time_limit_for_the_whole_week(bot, monkeypatch):
 
     monkeypatch.setattr(pia, "run_part", run_part)
     lines = pia.research(30, "auto")
-    assert given == [("groq", 3600)] and "NVIDIA não foi usado: o tempo máximo da pesquisa acabou." in lines
+    assert given == [("nvidia", 3600)] and "Groq não foi usado: o tempo máximo da pesquisa acabou." in lines
 
 
 def test_pause_and_the_line_of_candidates(bot, monkeypatch):

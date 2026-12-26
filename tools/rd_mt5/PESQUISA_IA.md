@@ -16,8 +16,8 @@ A tarefa "RD pesquisa IA" do Windows roda `pesquisa_ia.sh` (sábado às 10:00, s
 1. **Juiz primeiro.** Os candidatos que estão esperando são julgados: a regra B para os que já têm seis meses de
    dados novos, a regra A para algum que tenha ficado sem julgamento.
 2. **Fila cheia, sem pesquisa.** Com 3 candidatos em observação, a semana não tem pesquisa nova.
-3. **Fornecedor.** Groq primeiro, se a chave dele estiver gravada; senão, NVIDIA. Se o Groq parar no meio (limite
-   do dia, crédito, chave recusada, qualquer falha), os ciclos que faltam vão para a NVIDIA, se a chave dela estiver
+3. **Fornecedor.** NVIDIA primeiro, se a chave dela estiver gravada; senão, Groq. Se a NVIDIA parar no meio (limite
+   do dia, crédito, chave recusada, qualquer falha), os ciclos que faltam vão para o Groq, se a chave dele estiver
    gravada. Tempo máximo e teto de custo encerram a semana: não passam para o outro fornecedor.
 4. **Dados escondidos.** A IA só vê os dados até um ano antes do último pregão (uma cópia cortada em
    `ia/dados`). Esse último ano é o teste da regra A.
@@ -172,12 +172,12 @@ falha, mudado, sem valor no último dia), o ranking sai do modelo calibrado sozi
 
   A checagem reduz o risco, mas não é uma caixa de areia completa.
 - **A chave fica no processo da pesquisa** enquanto ela roda, como em qualquer programa que chama uma API.
-- **Custo.** O plano gratuito do Groq tem limite por dia: quando ele acaba, a NVIDIA assume. A NVIDIA não cobra
-  pelos modelos marcados como grátis em build.nvidia.com. No lugar dos antigos créditos, ela limita os pedidos por
-  minuto e não publica o número (os usuários falam em cerca de 40). O bot faz no máximo 35 por minuto (20 de
-  conversa e 15 de embeddings). O acesso grátis é para protótipo, pesquisa e teste; uso em produção pede a licença
-  paga NVIDIA AI Enterprise. Se a NVIDIA recusar a chave (HTTP 402 ou 403), a pesquisa para e o resumo diz isso.
-  Na rodada de teste com a NVIDIA, cada ciclo fez de 2 a 24 pedidos.
+- **Custo.** A NVIDIA não cobra pelos modelos marcados como grátis em build.nvidia.com. No lugar dos antigos
+  créditos, ela limita os pedidos por minuto e não publica o número (os usuários falam em cerca de 40). O bot faz
+  no máximo 35 por minuto (20 de conversa e 15 de embeddings). O acesso grátis é para protótipo, pesquisa e teste;
+  uso em produção pede a licença paga NVIDIA AI Enterprise. Se a NVIDIA recusar a chave (HTTP 402 ou 403), a
+  pesquisa passa para o Groq, se a chave dele estiver gravada; sem Groq, ela para e o resumo diz isso. O plano
+  gratuito do Groq tem limite por dia. Na rodada de teste com a NVIDIA, cada ciclo fez de 2 a 24 pedidos.
 - **O ano escondido não é perfeitamente cego.** Os preços ajustados (dividendos e desdobramentos) de antes do corte
   usam ajustes conhecidos depois dele. A regra B, em dias que ainda não existiam, não tem esse problema.
 - **Disco.** A cópia cortada dos dados, as pastas de trabalho do RD-Agent e as cópias do juiz são apagadas no

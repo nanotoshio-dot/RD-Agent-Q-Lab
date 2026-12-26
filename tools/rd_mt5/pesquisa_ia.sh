@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Pesquisa da IA do bot, uma vez por semana, pelo Agendador de Tarefas do Windows (veja PESQUISA_IA.md).
-# O bot chama a IA sozinho (Groq se houver chave; senao, ou se o Groq parar, NVIDIA), congela os fatores que o
+# O bot chama a IA sozinho (NVIDIA se houver chave; senao, ou se a NVIDIA parar, Groq), congela os fatores que o
 # RD-Agent aceitar e o juiz decide se entram no ranking das 07:00. Registro: $RD_ESTADO/pesquisa_ia.log
 # Uso: tools/rd_mt5/pesquisa_ia.sh [--simular | --so-juiz | --ciclos N]
 set -euo pipefail

@@ -5,8 +5,8 @@
     python -I chaves.py apagar groq
     python -I chaves.py ver               which keys are saved (never the key itself)
 
-Each key is one file in ~/.rdagent/chaves (RD_CHAVES), readable only by you. The research uses Groq first when
-its key is there, and NVIDIA otherwise, or when Groq stops in the middle (limit of the plan, credit, refused key).
+Each key is one file in ~/.rdagent/chaves (RD_CHAVES), readable only by you. The research uses NVIDIA first when
+its key is there, and Groq otherwise, or when NVIDIA stops in the middle (limit of the plan, credit, refused key).
 """
 
 from __future__ import annotations
@@ -19,7 +19,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-ORDER = ("groq", "nvidia")
+ORDER = ("nvidia", "groq")
 NAMES = {"groq": "Groq", "nvidia": "NVIDIA"}
 GROQ_BASE = "https://api.groq.com/openai/v1"
 NVIDIA_BASE = "https://integrate.api.nvidia.com/v1"

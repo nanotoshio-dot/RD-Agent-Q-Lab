@@ -210,7 +210,7 @@ wsl.exe -d __DISTRO__ -u __USUARIO__ -e __PROJETO__/tools/rd_mt5/auto_atualizar.
 exit $LASTEXITCODE
 __FECHA__ | Set-Content -Encoding ASCII "$env:LOCALAPPDATA\RD\atualizar.ps1"
 $a = New-ScheduledTaskAction -Execute "powershell.exe" -Argument "-NoProfile -ExecutionPolicy Bypass -File `"$env:LOCALAPPDATA\RD\atualizar.ps1`""
-$t = New-ScheduledTaskTrigger -Daily -At 07:00
+$t = New-ScheduledTaskTrigger -Daily -At 10:00
 $s = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Hours 4)
 Register-ScheduledTask -TaskName "RD sinais" -Action $a -Trigger $t -Settings $s
 '@

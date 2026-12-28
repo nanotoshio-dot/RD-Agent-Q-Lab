@@ -15,6 +15,7 @@ import shlex
 import signal
 import subprocess
 import sys
+import threading
 import time
 from datetime import datetime
 from pathlib import Path
@@ -43,6 +44,14 @@ ARQUIVO_AUTORIZACAO = "parada_autorizacao.json"
 ARQUIVO_CSV = "chamadas.csv"
 # Variáveis que desviariam os embeddings ou a conversa do caminho descrito na emenda; não seguem para o ciclo.
 NAO_PASSAM = ("USE_LITELLM_PROXY", "LITELLM_EMBEDDING_MODEL", "USE_EMBEDDING_CACHE", "DUMP_EMBEDDING_CACHE")
+# Native thread caps for the child: the WSL VM is small, so default to 2 threads.
+THREAD_VARS = (
+    "OMP_NUM_THREADS",
+    "OPENBLAS_NUM_THREADS",
+    "MKL_NUM_THREADS",
+    "NUMEXPR_NUM_THREADS",
+    "VECLIB_MAXIMUM_THREADS",
+)
 CUSTO = re.compile(r"Accumulated Cost: \$([0-9.]+)")
 # Variáveis da configuração que seguem para o RD-Agent. As RDCICLO_* viram argumentos do lançador.
 PASSAM = (
@@ -132,10 +141,17 @@ def encaminhador_da_nvidia(valores, raiz, pasta, ao_parar=None):
 
 def acrescimos_da_rodada(env, pasta, base_dos_embeddings=None):
     """O que só a rodada de verdade põe no ambiente do ciclo: a pasta do registro de chamadas, o caminho do
-    backend deste diretório e, com embeddings locais, o endereço do servidor (fora de qualquer proxy)."""
+    backend deste diretório, os tetos de threads e, com embeddings locais, o endereço do servidor (fora de
+    qualquer proxy)."""
     env = dict(env)
     env["RDCICLO_PASTA_DA_RODADA"] = str(pasta)
     env["PYTHONPATH"] = os.pathsep.join(x for x in (str(AQUI), env.get("PYTHONPATH", "")) if x)
+    threads = str(env.get("RD_MARKET_THREADS") or "2").strip()
+    if not threads.isdigit() or int(threads) < 1:
+        threads = "2"
+    env["RD_MARKET_THREADS"] = threads
+    for nome in THREAD_VARS:
+        env[nome] = threads
     if base_dos_embeddings:
         env["LITELLM_PROXY_API_BASE"] = base_dos_embeddings
         env["LITELLM_PROXY_API_KEY"] = emb.CHAVE_LOCAL
@@ -201,37 +217,84 @@ def fora_do_plano(valores):
     return diferencas
 
 
-def acompanhar(processo, registro, teto_usd, tempo_maximo_s, eco=sys.stdout):
+INTERVALO_MEMORIA = 5.0
+
+
+def acompanhar(processo, registro, teto_usd, tempo_maximo_s, eco=sys.stdout, memoria=None):
     """Copia a saída para a tela e para o registro; encerra o processo se o custo ou o tempo passarem do teto.
 
+    memoria: função opcional que devolve None ou o motivo para encerrar (a falta de memória, por exemplo);
+    é consultada antes de começar e a cada INTERVALO_MEMORIA segundos, mesmo sem saída no processo.
     Devolve (código de saída, último custo acumulado visto, motivo do encerramento ou None).
     """
     inicio, custo, motivo = time.time(), 0.0, None
-    with open(registro, "a", buffering=1) as arquivo:
-        for linha in processo.stdout:
-            eco.write(linha)
-            arquivo.write(linha)
-            achado = CUSTO.search(linha)
-            if achado:
-                custo = float(achado.group(1))
-            if MARCA_413 in linha:
-                motivo = (
-                    linha.split(MARCA_413 + ":", 1)[-1].strip() or "um pedido passou do limite de tokens por minuto"
-                )
-            elif MARCA_TPD in linha:
-                motivo = linha.split(MARCA_TPD + ":", 1)[-1].strip() or "o limite de tokens por dia foi atingido"
-            elif MARCA_AUTORIZACAO in linha:
-                motivo = linha.split(MARCA_AUTORIZACAO + ":", 1)[-1].strip() or "o fornecedor recusou a chave"
-            elif custo > teto_usd:
-                motivo = f"o custo acumulado (US$ {custo:.2f}) passou do teto de US$ {teto_usd:.2f}"
-            elif time.time() - inicio > tempo_maximo_s:
-                motivo = f"a rodada passou do tempo máximo de {tempo_maximo_s} segundos"
-            if motivo:
-                try:
-                    os.killpg(processo.pid, signal.SIGTERM)
-                except (ProcessLookupError, PermissionError):
-                    processo.terminate()
+    parar_vigia = threading.Event()
+
+    def encerrar(texto):
+        nonlocal motivo
+        if motivo is None:
+            motivo = texto
+        try:
+            os.killpg(processo.pid, signal.SIGTERM)
+        except (ProcessLookupError, PermissionError):
+            processo.terminate()
+
+    def vigiar():
+        while not parar_vigia.wait(INTERVALO_MEMORIA):
+            if processo.poll() is not None:
                 break
+            try:
+                problema = memoria()
+            except Exception:  # noqa: BLE001 - a guarda nunca pode derrubar a rodada
+                problema = None
+            if problema:
+                encerrar(problema)
+                break
+
+    if memoria is not None:
+        try:
+            problema = memoria()
+        except Exception:  # noqa: BLE001
+            problema = None
+        if problema:
+            encerrar(problema)
+        else:
+            threading.Thread(target=vigiar, daemon=True).start()
+    try:
+        with open(registro, "a", buffering=1) as arquivo:
+            if motivo is None:
+                for linha in processo.stdout:
+                    eco.write(linha)
+                    arquivo.write(linha)
+                    achado = CUSTO.search(linha)
+                    if achado:
+                        custo = float(achado.group(1))
+                    if MARCA_413 in linha:
+                        motivo = (
+                            linha.split(MARCA_413 + ":", 1)[-1].strip()
+                            or "um pedido passou do limite de tokens por minuto"
+                        )
+                    elif MARCA_TPD in linha:
+                        motivo = (
+                            linha.split(MARCA_TPD + ":", 1)[-1].strip() or "o limite de tokens por dia foi atingido"
+                        )
+                    elif MARCA_AUTORIZACAO in linha:
+                        motivo = (
+                            linha.split(MARCA_AUTORIZACAO + ":", 1)[-1].strip() or "o fornecedor recusou a chave"
+                        )
+                    elif custo > teto_usd:
+                        motivo = f"o custo acumulado (US$ {custo:.2f}) passou do teto de US$ {teto_usd:.2f}"
+                    elif time.time() - inicio > tempo_maximo_s:
+                        motivo = f"a rodada passou do tempo máximo de {tempo_maximo_s} segundos"
+                    if motivo:
+                        encerrar(motivo)
+                        break
+            else:
+                # já encerrado antes de ler a saída (guarda de memória): fecha o cano para o filho não travar
+                if processo.stdout is not None:
+                    processo.stdout.close()
+    finally:
+        parar_vigia.set()
     return processo.wait(), custo, motivo
 
 

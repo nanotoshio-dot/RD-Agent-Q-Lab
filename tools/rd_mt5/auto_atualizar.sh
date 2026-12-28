@@ -5,6 +5,8 @@
 # So troca os dados em uso quando a construcao termina e a auditoria passa. A versao anterior fica em
 # us_data_2026_anterior. So apaga pastas que este script criou: tentativas us_data_2026_auto_<dia> listadas
 # em auto_tentativas.txt e versoes antigas marcadas com .criado_pelo_atualizador.
+# Enquanto a pesquisa semanal da IA (pesquisa_ia.py) roda, os dados nao sao construidos nem trocados; os sinais
+# do dia continuam sendo gerados e copiados para o MetaTrader. A pesquisa espera esta atualizacao terminar.
 set -euo pipefail
 D=$(dirname "$(readlink -f "$0")")
 . "$D/comum.sh"
@@ -30,7 +32,7 @@ ocupado() {  # algo que le ou constroi os dados esta rodando. A pesquisa semanal
     return 1
 }
 
-pesquisa_da_ia() {  # a pesquisa semanal da IA le os dados em uso durante horas: a troca espera ela terminar
+pesquisa_da_ia() {  # a pesquisa semanal da IA le os dados em uso durante horas: nao constroi nem troca agora
     pgrep -f "[p]ython[^ ]* (.*[ /])?pesquisa_ia\.py" > /dev/null
 }
 
@@ -186,7 +188,9 @@ rm -rf -- "$ANTERIOR.apagar" "$Q"/us_data_2026_auto_????-??-??.apagar
 FIM=$(cd "$P" && "$PY" -c "from datetime import date, timedelta; from rdagent.app.us_market_data import last_business_day; print(last_business_day((date.today() - timedelta(days=1)).isoformat()))" | tail -n 1)
 [[ "$FIM" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || { aviso "nao consegui calcular o ultimo pregao"; exit 1; }
 FALHA=0
-if [[ "$(ultimo_dia "$ATIVO")" < "$FIM" ]]; then
+if pesquisa_da_ia; then
+    aviso "ha pesquisa da IA rodando: os dados nao foram atualizados agora; os sinais continuam"
+elif [[ "$(ultimo_dia "$ATIVO")" < "$FIM" ]]; then
     set +e
     (set -e; atualizar_dados)
     FALHA=$?

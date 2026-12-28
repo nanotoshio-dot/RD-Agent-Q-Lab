@@ -1,10 +1,10 @@
 //+------------------------------------------------------------------+
 //| RD_Sombra.mq5                                                    |
-//| Le os sinais do RD-Agent e registra o que faria.                 |
+//| Le os sinais do RD-Agent e registra o que faria (compra/venda).  |
 //| NAO TEM CODIGO DE ORDEM: nao compra, nao vende, nao altera nada. |
 //+------------------------------------------------------------------+
 #property copyright "RD-Agent-Q-Lab"
-#property version   "1.00"
+#property version   "1.01"
 
 input string InpArquivoSinais = "RD\\rd_sinais.csv"; // Arquivo de sinais (pasta comum)
 input string InpArquivoDiario = "RD\\rd_diario.csv"; // Diario (pasta comum)
@@ -70,32 +70,52 @@ void Processar()
      }
    FileSeek(diario, 0, SEEK_END);
    if(FileTell(diario) == 0)
-      FileWriteString(diario, "hora,data_sinal,posicao,simbolo,na_corretora,preco_venda,spread_pontos,empatados,acao\r\n");
+      FileWriteString(diario, "hora,data_sinal,posicao,simbolo,na_corretora,preco,spread_pontos,empatados,acao,lado,peso\r\n");
 
    int disponiveis = 0;
    string data = "";
    for(int i = 1; i < total; i++) // a linha 0 e o cabecalho
      {
       string campo[];
-      if(StringSplit(linhas[i], ',', campo) < 6)
+      int ncampos = StringSplit(linhas[i], ',', campo);
+      if(ncampos < 6)
          continue;
       data = campo[0];
       string ticker = campo[3];
+      string lado = "compra";
+      bool lado_ok = true;
+      if(ncampos >= 8 && StringLen(campo[7]) > 0)
+        {
+         lado = campo[7];
+         StringToLower(lado);
+         if(lado != "compra" && lado != "venda")
+            lado_ok = false;
+        }
+      double peso = total > 1 ? 1.0 / (total - 1) : 0.0;
+      if(ncampos >= 9 && StringLen(campo[8]) > 0)
+        {
+         double lido = StringToDouble(campo[8]);
+         if(MathIsValidNumber(lido) && lido > 0.0)
+            peso = lido;
+        }
+      bool venda = lado == "venda";
       string nome = AcharSimbolo(ticker);
       double preco = 0.0;
       long spread = 0;
       string acao = "ATIVO_INDISPONIVEL";
-      if(nome != "")
+      if(!lado_ok)
+         acao = "LADO_INVALIDO";
+      else if(nome != "")
         {
          SymbolSelect(nome, true); // so mostra o ativo na Observacao do Mercado
-         preco = SymbolInfoDouble(nome, SYMBOL_ASK);
+         preco = SymbolInfoDouble(nome, venda ? SYMBOL_BID : SYMBOL_ASK);
          spread = SymbolInfoInteger(nome, SYMBOL_SPREAD);
-         acao = "SOMBRA_COMPRARIA";
+         acao = venda ? "SOMBRA_VENDERIA" : "SOMBRA_COMPRARIA";
          disponiveis++;
         }
-      string registro = StringFormat("%s,%s,%s,%s,%s,%.5f,%I64d,%s,%s",
+      string registro = StringFormat("%s,%s,%s,%s,%s,%.5f,%I64d,%s,%s,%s,%.6f",
                                      TimeToString(TimeLocal(), TIME_DATE | TIME_SECONDS), data, campo[2], ticker,
-                                     nome == "" ? "-" : nome, preco, spread, campo[5], acao);
+                                     nome == "" ? "-" : nome, preco, spread, campo[5], acao, lado, peso);
       FileWriteString(diario, registro + "\r\n");
       Print("RD SOMBRA ", registro);
      }

@@ -42,7 +42,7 @@ powershell -ExecutionPolicy Bypass -File "$env:TEMP\rd_backup.ps1" -Destino E:\
   trabalho com esses nomes) ou `-Extras "C:\pasta1;C:\arquivo2"`. O comando usado fica anotado em
   `INFORMACOES_DESTE_PC.txt`.
 - O Ubuntu é fechado durante a cópia: feche antes o Claude Code e as janelas do Ubuntu. Evite começar perto das
-  07:00, quando roda a atualização diária.
+  10:00, quando roda a atualização diária.
 - Reserve cerca de 1 hora, com o computador na tomada e a tampa aberta, e não retire o pendrive. No fim, retire-o
   pelo ícone “Remover hardware com segurança”.
 - Cópias antigas nunca são apagadas. Se faltar espaço, apague você mesmo uma pasta antiga em `RD_backup`.
@@ -165,7 +165,8 @@ tarefa com o bloco de `tools/rd_mt5/README.md`.
 ### 5.1 Robôs no MetaTrader (conta demo)
 
 1. Abra o MetaTrader na conta demo e coloque o **RD_Demo** em um gráfico qualquer (ou o **RD_Sombra**, que só anota
-   o que faria e não tem código de ordem).
+   o que faria e não tem código de ordem). O robô multirregra principal é o **RD_Multi_v2** (veja
+   `tools/mt5_multi/LEIA-ME.md`); ele também fica bloqueado em conta real por padrão (`InpPermitirReal=false`).
 2. Para o RD_Demo enviar ordens: nas propriedades (F7), **Enviar ordens** = `true`, marque a permissão de
    negociação por algoritmo e deixe o botão **Algo Trading** verde. Esse botão vale para **todos** os robôs:
    desligue-o antes de entrar em outra conta.
@@ -186,15 +187,16 @@ Na tabela do painel, cada ação mostra a situação: `aguardando` (pode comprar
 `mercado fechado`, `indisponivel` (a corretora não tem), `spread alto`, `caro demais` ou `limite de valor` (passa
 dos limites), entre outras.
 
-**Regras do RD_Demo:** lote mínimo, stop de 10%, no máximo 5 posições e 10 compras por dia, até 50% do patrimônio
-(*equity*: saldo mais lucros e perdas abertos) por posição e 100% no total; fecha após 10 dias ou quando a ação sai
-do ranking. Diário em `Common\Files\RD\rd_ordens.csv`. Para parar tudo, crie o arquivo `Common\Files\RD\PARAR`: ele
-impede **qualquer** ordem, inclusive fechamentos; as posições ficam só com os stops já colocados. Os dois robôs RD
-recusam contas reais; **outros robôs podem não recusar**. Rode o RD_Demo em um computador só.
+**Regras do RD_Demo:** lote mínimo, stop de 20%, no máximo 5 posições e até 10 entradas por dia de cada lado
+(compras e vendas; `InpVender=true`), até 50% do patrimônio (*equity*: saldo mais lucros e perdas abertos) por
+posição e 100% no total; fecha após 10 dias ou quando a ação sai do ranking naquele lado. Diário em
+`Common\Files\RD\rd_ordens.csv`. Para parar tudo, crie o arquivo `Common\Files\RD\PARAR`: ele impede **qualquer**
+ordem, inclusive fechamentos; as posições ficam só com os stops já colocados. O RD_Demo recusa contas reais e o
+RD_Multi_v2 bloqueia a conta real por padrão; **outros robôs podem não recusar**. Rode o RD_Demo em um computador só.
 
 ### 5.2 Atualização automática e ranking
 
-- A tarefa do Windows **RD sinais** roda todo dia às 07:00: atualiza os dados dos EUA, confere, troca e publica o
+- A tarefa do Windows **RD sinais** roda todo dia às 10:00: atualiza os dados dos EUA, confere, troca e publica o
   ranking. Em dia sem pregão novo termina em segundos; com dados novos leva 1 a 2 horas e abre uma janela (pode
   minimizar, não feche). O computador precisa estar ligado, com o usuário logado e a tampa aberta.
 - Conferir: `tail -n 8 ~/.rdagent/rd_mt5/auto_atualizar.log` (no Ubuntu). Deve terminar com `fim rc=0`. Erros da
@@ -225,7 +227,8 @@ Ou diretamente (sem `--execute` só valida a configuração):
 ```
 
 Mercados: `china`, `us-sp500`, `us-nasdaq100`. Neste computador um ciclo levou de 23 a 59 minutos. O relatório fica
-em `~/.rdagent/markets/<mercado>/reports/`. Não rode pesquisa durante a atualização das 07:00.
+em `~/.rdagent/markets/<mercado>/reports/`. Evite rodar pesquisa durante a atualização das 10:00 (o
+`pesquisa_ia.sh` espera a atualização diária terminar).
 
 ## 6. Problemas comuns
 

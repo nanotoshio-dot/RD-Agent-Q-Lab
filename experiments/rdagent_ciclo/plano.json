@@ -1,7 +1,7 @@
 {
  "nome": "rdagent_ciclo_2026-12-03",
  "escrito": "2026-12-03, antes de montar os dados e antes de qualquer rodada do ciclo",
- "so_pesquisa": "nada no robô, no ramo main nem na tarefa das 07:00 muda por causa desta pesquisa",
+ "so_pesquisa": "nada no robô, no ramo main nem na tarefa das 10:00 muda por causa desta pesquisa",
  "pergunta": "O ciclo de fatores do RD-Agent, com um modelo de linguagem capaz, acha fatores que ganham do ranking atual, de rankings sorteados e de segurar o índice, depois dos custos, em dados que ele nunca viu?",
  "ciclo": {
   "tipo": "só fatores (fin_factor); o ciclo de modelos pede placa de vídeo e fica fora",

@@ -7,6 +7,7 @@ gerar_sinais.py, so that the judge tests exactly the model the ranking uses.
 Nothing heavy is imported at module level: the callers set RD-Agent's environment variables first.
 """
 
+import math
 import os
 from datetime import date
 from pathlib import Path
@@ -25,6 +26,34 @@ EXTRA = {
 LABEL = "Ref($close, -11)/Ref($close, -1) - 1"  # 10 trading days from the close of t+1
 TREES = 26
 TRAIN_START = date(2010, 1, 1)
+THREAD_VARS = (
+    "OMP_NUM_THREADS",
+    "OPENBLAS_NUM_THREADS",
+    "MKL_NUM_THREADS",
+    "NUMEXPR_NUM_THREADS",
+    "VECLIB_MAXIMUM_THREADS",
+)
+
+
+def market_threads(default: int = 2) -> int:
+    """Thread cap for Qlib, LightGBM and NumPy: RD_MARKET_THREADS, or 2 on this small WSL machine."""
+    try:
+        value = int(str(os.environ.get("RD_MARKET_THREADS", "")).strip() or default)
+    except ValueError:
+        value = default
+    return max(1, value)
+
+
+def thread_env(base=None) -> dict:
+    """A copy of base (or os.environ) with every native thread cap set to RD_MARKET_THREADS."""
+    env = dict(os.environ if base is None else base)
+    threads = str(market_threads())
+    env["RD_MARKET_THREADS"] = threads
+    for name in THREAD_VARS:
+        env[name] = threads
+    return env
+
+
 # LightGBM trained directly, with no validation set: with one, early stopping would cut the model at the
 # "best" tree of a short window, and the model would no longer be the one that was tested
 PARAMS = {
@@ -39,7 +68,7 @@ PARAMS = {
     "seed": 42,
     "deterministic": True,
     "force_row_wise": True,
-    "num_threads": os.cpu_count() or 1,
+    "num_threads": market_threads(),
     "verbosity": -1,
 }
 PERIOD_NAMES = ("train_start", "train_end", "valid_start", "valid_end", "test_start", "test_end")
@@ -61,7 +90,8 @@ def qlib_config(project, market, provider, periods, features, label=None, factor
         build_market_context,
     )
 
-    env = build_child_environment(build_market_context(market, provider, *periods), base_env={})
+    env = build_child_environment(build_market_context(market, provider, *periods), base_env=os.environ)
+    env = thread_env(env)
     env.update({name: value.isoformat() for name, value in zip(PERIOD_NAMES, periods, strict=True)})
     env.update(feature_names=str(list(features)), feature_expressions=str(list(features.values())))
     text = (Path(project) / "rdagent/scenarios/qlib/experiment/factor_template/conf_baseline.yaml").read_text()
@@ -82,8 +112,9 @@ def train(dataset):
     from qlib.data.dataset.handler import DataHandlerLP  # noqa: PLC0415
 
     data = dataset.prepare("train", col_set=["feature", "label"], data_key=DataHandlerLP.DK_L)
+    params = {**PARAMS, "num_threads": market_threads()}
     return lgb.train(
-        PARAMS, lgb.Dataset(data["feature"].values, label=data["label"].values.ravel()), num_boost_round=TREES
+        params, lgb.Dataset(data["feature"].values, label=data["label"].values.ravel()), num_boost_round=TREES
     )
 
 
@@ -94,3 +125,37 @@ def predict(booster, dataset, segment="test"):
 
     features = dataset.prepare(segment, col_set="feature", data_key=DataHandlerLP.DK_I)
     return pd.Series(booster.predict(features.values), index=features.index)
+
+
+def long_short(scores, topk: int):
+    """Disjoint long/short ranking of one day: (picks, sides, weights), in output order.
+
+    Longs are the top names (side "compra") and shorts the bottom names (side "venda"); the sides do not come
+    from the sign of the score. The two lists never overlap; with fewer names than topk all names enter once,
+    split as evenly as possible. Weights are |score| normalised to one, or equal when the sum is zero/invalid.
+    """
+    import pandas as pd  # noqa: PLC0415
+
+    scores = scores.sort_index().sort_values(ascending=False, kind="stable")
+    available = len(scores)
+    topk = max(0, int(topk))
+    want_long = (topk + 1) // 2
+    want_short = topk - want_long
+    if available >= topk:
+        n_long, n_short = want_long, want_short
+    else:
+        n_long = min(want_long, (available + 1) // 2)
+        n_short = min(want_short, available - n_long)
+        if n_long + n_short < available:
+            n_long = min(want_long, available - n_short)
+    longs = scores.head(n_long)
+    shorts = scores.tail(n_short) if n_short else scores.iloc[0:0]
+    picks = pd.concat([longs, shorts])
+    sides = ["compra"] * len(longs) + ["venda"] * len(shorts)
+    magnitude = picks.abs().astype("float64")
+    total = float(magnitude.sum())
+    if len(picks) and (not math.isfinite(total) or total <= 0):
+        weights = pd.Series(1.0 / len(picks), index=picks.index, dtype="float64")
+    else:
+        weights = magnitude / total if len(picks) else magnitude
+    return picks, sides, weights

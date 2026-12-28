@@ -214,10 +214,13 @@ wait
 ver "ciclo da pesquisa da IA nao impede a atualizacao" tem us_data_2026 2026-12-21
 ver "sinais de 21" sinal 2026-12-21
 wait
+printf 'data_sinal,mercado\n2020-01-01,us-sp500\n' > "$SINAIS"
+N=$(wc -l < "$FAKE_CALLS")
 (export RD_PESQUISA_IA=1; exec -a "python3 -I $S/rd/pesquisa_ia.py" sleep 8) & sleep 0.5; rodar 2026-12-22 ok
-ver "pesquisa da IA rodando: a troca espera" grep -q "troca dos dados fica para a proxima" "$S/janela"
+ver "pesquisa da IA rodando: nao constroi" chamadas "$N"
+ver "pesquisa da IA rodando: avisa" grep -q "pesquisa da IA rodando" "$S/janela"
 ver "ativo ainda ate 21" tem us_data_2026 2026-12-21
-ver "os sinais saem mesmo assim" grep -q "sinais ja sao de 2026-12-21" "$S/janela"
+ver "os sinais saem mesmo assim" sinal 2026-12-21
 wait
 rodar 2026-12-22 ok
 ver "pesquisa da IA terminou: a troca entra" tem us_data_2026 2026-12-22

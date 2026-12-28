@@ -173,7 +173,7 @@ def test_configuracao_da_nvidia_bate_com_o_plano_e_pede_a_chave_certa(tmp_path):
     base = amb.ler_arquivo_env(ENV_NVIDIA)
     assert amb.variaveis_que_faltam(base) == [] and ciclo.fora_do_plano(base) == []
     assert (
-        base["CHAT_MODEL"] == "nvidia_nim/nvidia/nemotron-3-ultra-550b-a55b"
+        base["CHAT_MODEL"] == "nvidia_nim/nvidia/nemotron-3-super-120b-a12b"
         and base["EMBEDDING_MODEL"] == emb.PREFIXO_NVIDIA + MODELO
     )
     assert amb.variaveis_da_chave(base) == ["NVIDIA_NIM_API_KEY"] and amb.parece_de_mentira(base["NVIDIA_NIM_API_KEY"])
@@ -220,7 +220,7 @@ def test_configuracao_da_nvidia_bate_com_o_plano_e_pede_a_chave_certa(tmp_path):
 
     def abrir(pedido, timeout):
         pedidos.append(pedido.full_url)
-        return Resposta(json.dumps({"data": [{"id": "nvidia/nemotron-3-ultra-550b-a55b"}, {"id": MODELO}]}).encode())
+        return Resposta(json.dumps({"data": [{"id": "nvidia/nemotron-3-super-120b-a12b"}, {"id": MODELO}]}).encode())
 
     assert amb.lista_de_modelos_responde(dict(base, NVIDIA_NIM_API_KEY="k"), abrir)[0] is True
     assert pedidos == ["https://integrate.api.nvidia.com/v1/models"]
@@ -237,7 +237,7 @@ def test_simulacao_com_a_nvidia(tmp_path):
     assert codigo == 0, saida
     for trecho in (
         "Provedor do modelo: NVIDIA",
-        "Modelo: nvidia_nim/nvidia/nemotron-3-ultra-550b-a55b",
+        "Modelo: nvidia_nim/nvidia/nemotron-3-super-120b-a12b",
         "repassa à NVIDIA",
         "falta a chave",
     ):
@@ -308,18 +308,20 @@ def test_ritmo_de_pedidos_de_conversa_e_ficha_do_modelo(backend, monkeypatch):
         backend._lite.input_token_limit(litellm.get_model_info("nvidia_nim/nvidia/outro"), fallback=1) == 32768 - 8192
     )
     assert conservadora["supports_response_schema"] is True
+    origem = litellm.model_cost[backend.FICHA_DE_ORIGEM]
     ficha = backend.copiar_ficha_para_a_nvidia(modelo, modo_json=True)
-    assert (ficha["max_input_tokens"], ficha["max_output_tokens"]) == (131072, 65536) and ficha[
-        "input_cost_per_token"
-    ] == 0
+    assert (ficha["max_input_tokens"], ficha["max_output_tokens"]) == (
+        origem["max_input_tokens"],
+        origem["max_output_tokens"],
+    ) and ficha["input_cost_per_token"] == 0
     assert (
         litellm.supports_response_schema(model=modelo)
         is True
         == litellm.supports_response_schema(model="groq/openai/gpt-oss-120b")
     )
-    assert (
-        backend._lite.input_token_limit(litellm.get_model_info(modelo), fallback=1) == 65536
-    )  # a mesma janela do Groq
+    assert backend._lite.input_token_limit(litellm.get_model_info(modelo), fallback=1) == int(
+        origem["max_input_tokens"]
+    ) - int(origem["max_output_tokens"])  # a mesma janela do Groq
     backend.copiar_ficha_para_a_nvidia(modelo, modo_json=False)
     assert litellm.supports_response_schema(model=modelo) is False
 
@@ -406,7 +408,7 @@ def test_leitura_da_sondagem():
     assert sonda.classificar(429)[1] == sonda.LIMITE and sonda.classificar(500)[0] is False
     # a regra da emenda: testa na ordem e para no primeiro que passa
     assert (
-        sonda.CONVERSA[0] == "nvidia/nemotron-3-ultra-550b-a55b"
+        sonda.CONVERSA[0] == "nvidia/nemotron-3-super-120b-a12b"
         and sonda.CANDIDATOS[0] == "nvidia/nemotron-3.5-embed-1b"
     )
     testados = []

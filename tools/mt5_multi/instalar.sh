@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Instala ou atualiza o RD_Multi no MetaTrader 5 deste computador (WSL2, MetaTrader no Windows).
-# Copia o RD_Multi.mq5 para MQL5\Experts\RD dos terminais onde o RD_Demo ja esta instalado e compila
+# Instala ou atualiza o RD_Multi_v2 no MetaTrader 5 deste computador (WSL2, MetaTrader no Windows).
+# Copia o RD_Multi_v2.mq5 para MQL5\Experts\RD dos terminais onde o RD_Demo ja esta instalado e compila
 # com o MetaEditor do proprio terminal. Nao mexe na pasta do projeto nem nos parametros do robo.
 #
 # Uso, em um comando e sem trocar de branch:
@@ -25,23 +25,23 @@ texto_utf16() { # le um arquivo do MetaTrader (UTF-16 com BOM ou texto comum)
 
 principal() {
     local REF=${1:-}
-    local EA_REL=tools/mt5_multi/mql5/Experts/RD/RD_Multi.mq5
+    local EA_REL=tools/mt5_multi/mql5/Experts/RD/RD_Multi_v2.mq5
     TMP=$(mktemp -d)
     trap 'rm -rf "$TMP"' EXIT
 
     # 1. o codigo do robo: da branch pedida, ou da pasta deste script
     if [ -n "$REF" ]; then
-        git show "$REF:$EA_REL" > "$TMP/RD_Multi.mq5" 2>/dev/null ||
+        git show "$REF:$EA_REL" > "$TMP/RD_Multi_v2.mq5" 2>/dev/null ||
             { echo "FALHOU: nao achei $EA_REL em $REF. Rode dentro da pasta do projeto, depois do git fetch."; exit 1; }
     else
         local D
         D=$(dirname "$(readlink -f "$0")")
-        cp "$D/mql5/Experts/RD/RD_Multi.mq5" "$TMP/RD_Multi.mq5"
+        cp "$D/mql5/Experts/RD/RD_Multi_v2.mq5" "$TMP/RD_Multi_v2.mq5"
     fi
-    grep -q 'OnInit' "$TMP/RD_Multi.mq5" || { echo "FALHOU: o arquivo do robo veio vazio ou incompleto"; exit 1; }
+    grep -q 'OnInit' "$TMP/RD_Multi_v2.mq5" || { echo "FALHOU: o arquivo do robo veio vazio ou incompleto"; exit 1; }
     local VERSAO
-    VERSAO=$(grep -m1 -oE '#property version +"[0-9.]+"' "$TMP/RD_Multi.mq5" | grep -oE '[0-9.]+' || echo "?")
-    echo "RD_Multi $VERSAO: procurando o MetaTrader 5..."
+    VERSAO=$(grep -m1 -oE '#property version +"[0-9.]+"' "$TMP/RD_Multi_v2.mq5" | grep -oE '[0-9.]+' || echo "?")
+    echo "RD_Multi_v2 $VERSAO: procurando o MetaTrader 5..."
 
     # 2. as pastas de dados dos terminais
     local BASE APPDATA_WIN
@@ -60,7 +60,7 @@ principal() {
     for d in "$BASE"/*/; do
         d=${d%/}
         [ -d "$d/MQL5/Experts" ] || continue
-        if compgen -G "$d/MQL5/Experts/RD/RD_Demo.*" > /dev/null || [ -e "$d/MQL5/Experts/RD/RD_Multi.mq5" ]; then
+        if compgen -G "$d/MQL5/Experts/RD/RD_Demo.*" > /dev/null || [ -e "$d/MQL5/Experts/RD/RD_Multi_v2.mq5" ]; then
             ALVOS+=("$d")
         fi
     done
@@ -83,11 +83,11 @@ principal() {
         fi
         pasta="$d/MQL5/Experts/RD"
         mkdir -p "$pasta"
-        if [ -f "$pasta/RD_Multi.mq5" ] && ! cmp -s "$pasta/RD_Multi.mq5" "$TMP/RD_Multi.mq5"; then
-            cp -p "$pasta/RD_Multi.mq5" "$pasta/RD_Multi.mq5.anterior"
+        if [ -f "$pasta/RD_Multi_v2.mq5" ] && ! cmp -s "$pasta/RD_Multi_v2.mq5" "$TMP/RD_Multi_v2.mq5"; then
+            cp -p "$pasta/RD_Multi_v2.mq5" "$pasta/RD_Multi_v2.mq5.anterior"
         fi
-        cp "$TMP/RD_Multi.mq5" "$pasta/RD_Multi.mq5"
-        echo "RD_Multi $VERSAO copiado para o terminal: $nome"
+        cp "$TMP/RD_Multi_v2.mq5" "$pasta/RD_Multi_v2.mq5"
+        echo "RD_Multi_v2 $VERSAO copiado para o terminal: $nome"
         [ -z "${RD_SEM_COMPILAR:-}" ] || continue
         editor=""
         if [ -n "$origem" ]; then
@@ -95,12 +95,12 @@ principal() {
             [ -f "$cand" ] && editor=$cand
         fi
         if [ -z "$editor" ]; then
-            echo "  Compile no MetaEditor (F4, abra o RD_Multi.mq5, F7): nao achei o metaeditor64.exe deste terminal."
+            echo "  Compile no MetaEditor (F4, abra o RD_Multi_v2.mq5, F7): nao achei o metaeditor64.exe deste terminal."
             continue
         fi
-        log="$pasta/RD_Multi.log"
+        log="$pasta/RD_Multi_v2.log"
         rm -f "$log"
-        "$editor" /compile:"$(wslpath -w "$pasta/RD_Multi.mq5")" /log:"$(wslpath -w "$log")" < /dev/null > /dev/null 2>&1 || true
+        "$editor" /compile:"$(wslpath -w "$pasta/RD_Multi_v2.mq5")" /log:"$(wslpath -w "$log")" < /dev/null > /dev/null 2>&1 || true
         resultado=""
         [ -f "$log" ] && resultado=$(texto_utf16 "$log" | grep -iE 'result' | tail -n 1 || true)
         if [ -z "$resultado" ]; then

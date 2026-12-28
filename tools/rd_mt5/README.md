@@ -13,12 +13,13 @@
 
 | File | Purpose |
 | --- | --- |
-| `gerar_sinais.py` | Trains the calibrated model on the data in use and writes the top 20 of the last day |
+| `gerar_sinais.py` | Trains the calibrated model on the data in use and writes the top 20 of the last day (up to 10 `compra` longs and 10 `venda` shorts, disjoint, with a normalised `lado`/`peso`) |
 | `atualizar_sinais.sh` | Runs it and copies the file to MetaTrader's common folder (`Common\Files\RD`) |
+| `mql5/Experts/RD/RD_Sombra.mq5`, `RD_Demo.mq5` | Experts in this folder; the main multirule expert `RD_Multi_v2.mq5` lives in `tools/mt5_multi/` |
 | `auto_atualizar.sh` | Daily job: rebuilds the US data, audits it, swaps it in, publishes the ranking |
 | `auditar_dados.py` | The gate that decides whether rebuilt data may replace the data in use |
-| `mql5/Experts/RD/RD_Sombra.mq5` | Records what it would buy; it has no order code |
-| `mql5/Experts/RD/RD_Demo.mq5` | Sends orders on a demo hedging account in USD (on by default; it refuses other accounts) |
+| `mql5/Experts/RD/RD_Sombra.mq5` | Records what it would buy or sell (side and weight from the ranking); it has no order code |
+| `mql5/Experts/RD/RD_Demo.mq5` | Sends orders on a demo hedging account in USD, both sides of the ranking (on by default; it refuses other accounts) |
 | `tests/teste_auto.sh` | Tests the daily job with a fake builder in a temporary folder (about 1 minute) |
 | `pesquisa_ia.sh`, `pesquisa_ia.py` | Weekly job: the bot calls the AI (NVIDIA first, then Groq) and judges what it finds ([PESQUISA_IA.md](PESQUISA_IA.md)) |
 | `juiz.py` | The judge's fixed rules: an AI factor joins the ranking only after passing twice on days the AI never saw |
@@ -44,14 +45,16 @@ Runs in WSL2 with MetaTrader 5 on Windows. Messages are in Portuguese.
    in MetaEditor.
 3. Publish a ranking: `tools/rd_mt5/atualizar_sinais.sh`.
 4. Attach one expert to any chart of a **demo** account.
-   - `RD_Sombra` only writes `Common\Files\RD\rd_diario.csv`.
+   - `RD_Sombra` only writes `Common\Files\RD\rd_diario.csv`, with the side and weight of each signal.
    - `RD_Demo` shows a panel. It sends orders with *Enviar ordens* (`InpOperarDemo`, true by default) and algo
-     trading allowed. Defaults: minimum lot, 20% stop (the calibration's choice; it was 10%), at most 5 positions and
-     10 buys a day, each position at most
-     50% and all positions at most 100% of equity, close a position after 10 days or when its ticker leaves the
-     ranking (so a daily update can change positions every day), ignore rankings older than 7 days. It only manages
-     its own positions and records orders in `Common\Files\RD\rd_ordens.csv`. Run it on one computer only.
-     MetaTrader's *Algo Trading* button enables every expert: turn it off before logging into another account.
+     trading allowed, buying or selling according to the ranking's `lado` and `peso` (`InpVender=true` enables
+     shorts; `false` leaves only buys). Defaults: minimum lot, 20% stop against the entry (below a buy, above a
+     sell), at most 5 positions, up to 10 entries a day per side, each position at most 50% and all positions at
+     most 100% of equity, close a position after 10 days or when its ticker leaves the ranking on that side (so a
+     daily update can change positions every day), ignore rankings older than 7 days. It only manages its own
+     positions and records orders in `Common\Files\RD\rd_ordens.csv`. Files with 7 columns (old format) still
+     work: they are read as `compra` with equal weights. Run it on one computer only. MetaTrader's *Algo Trading*
+     button enables every expert: turn it off before logging into another account.
    - A file `Common\Files\RD\PARAR` stops **all** order activity of `RD_Demo`, closes and stop placement
      included; open positions keep only the stops already set at the broker.
 
@@ -59,8 +62,10 @@ Runs in WSL2 with MetaTrader 5 on Windows. Messages are in Portuguese.
 
 `auto_atualizar.sh` asks for data up to the last NYSE trading day before today. It builds a new provider (1 to 2
 hours, mostly Yahoo downloads), keeps the data in use unless the build finishes and passes the audit, keeps the
-previous version as `us_data_2026_anterior`, postpones the swap while research or another reader is running, and
-deletes only folders it created. It needs 6 GB free. Logs are in `~/.rdagent/rd_mt5`.
+previous version as `us_data_2026_anterior`, postpones the swap while another reader is running, and deletes only
+folders it created. It needs 6 GB free. Logs are in `~/.rdagent/rd_mt5`. While the weekly AI research is active
+(`pesquisa_ia.py`), the daily job does not build or swap the data in use, but it still generates and publishes the
+ranking; the research job waits for the daily job to finish before it starts.
 
 Schedule it from PowerShell (replace `<distro>`, `<user>` and `<path>`), at a time before the US market opens.
 A running task does not keep Windows awake, so the task runs a small script that asks Windows not to sleep while
@@ -76,7 +81,7 @@ wsl.exe -d <distro> -u <user> -e <path>/tools/rd_mt5/auto_atualizar.sh
 exit $LASTEXITCODE
 '@ | Set-Content -Encoding ASCII "$env:LOCALAPPDATA\RD\atualizar.ps1"
 $a = New-ScheduledTaskAction -Execute "powershell.exe" -Argument "-NoProfile -ExecutionPolicy Bypass -File `"$env:LOCALAPPDATA\RD\atualizar.ps1`""
-$t = New-ScheduledTaskTrigger -Daily -At 07:00
+$t = New-ScheduledTaskTrigger -Daily -At 10:00
 $s = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Hours 4)
 Register-ScheduledTask -TaskName "RD sinais" -Action $a -Trigger $t -Settings $s
 Start-ScheduledTask -TaskName "RD sinais"   # first run now
@@ -95,8 +100,8 @@ Once a week the bot calls the AI by itself: RD-Agent proposes and codes new fact
 before the last trading day, and a judge with fixed rules decides whether they may join the ranking. A factor must
 pass on that hidden year and again on the six months after it was frozen. With nothing approved, the ranking stays
 the calibrated model alone. Set up (update, save a key, schedule), rules, kill switches and limits:
-[PESQUISA_IA.md](PESQUISA_IA.md) (in Portuguese). The daily update publishes the ranking even while the research
-runs; only the swap of the data in use waits for it.
+[PESQUISA_IA.md](PESQUISA_IA.md) (in Portuguese). The daily update keeps publishing the ranking while the research
+runs (it skips building and swapping data); the research waits for the daily update to end.
 
 **Known limit:** the data builder stops when more than a few current index members (1% of those it needs, at least
 2) get no data from Yahoo. Three members already get none (KVUE, PSKY, WBD on 2026-11-26), so a few more would
@@ -111,3 +116,6 @@ stop the daily updates until the membership list changes. The window and `auto_b
 | `RD_DADOS` | `~/.qlib/qlib_data` | Qlib data folder |
 | `RD_ESTADO` | `~/.rdagent/rd_mt5` | Logs, lock, list of builds, last ranking |
 | `RD_MT5_COMUM` | `%APPDATA%\MetaQuotes\Terminal\Common\Files\RD` | Folder the experts read. Found through `cmd.exe`, or, when WSL cannot run Windows programs (after a hibernation), on the Windows disk if only one user has it |
+| `RD_MARKET_THREADS` | `2` | Maximum native threads for Qlib, LightGBM and NumPy in the daily ranking, judge and research (also exported as `OMP`, `OPENBLAS`, `MKL`, `NUMEXPR` and `VECLIB` limits) |
+| `RD_IA_MEM_MIN_MB` | `512` | Minimum `MemAvailable` (MB) required before and during each research part; below it the research stops cleanly, without falling back to another provider or judging |
+| `RD_IA_SWAP_MIN_MB` | `128` | Minimum `SwapFree` (MB) for the same memory guard |

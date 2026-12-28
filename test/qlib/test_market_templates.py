@@ -79,6 +79,15 @@ def test_china_profile_renders_byte_for_byte_like_a_plain_run(path):
 
 
 @pytest.mark.parametrize("path", TEMPLATES, ids=lambda path: path.name)
+def test_templates_limit_native_threads_without_breaking_china(path):
+    kwargs = yaml.safe_load(render(path, {}))["task"]["model"]["kwargs"]
+    assert kwargs.get("num_threads", kwargs.get("n_jobs")) == 2
+    env = {**market_env("us-sp500", Path("/data/us_data")), "RD_MARKET_THREADS": "3"}
+    kwargs = yaml.safe_load(render(path, env))["task"]["model"]["kwargs"]
+    assert kwargs.get("num_threads", kwargs.get("n_jobs")) == 3
+
+
+@pytest.mark.parametrize("path", TEMPLATES, ids=lambda path: path.name)
 @pytest.mark.parametrize(("market_id", "topk", "n_drop"), [("us-sp500", 50, 5), ("us-nasdaq100", 20, 2)])
 def test_us_markets_render_their_own_data_and_rules(path, market_id, topk, n_drop):
     rendered = render(path, market_env(market_id, Path("/data/us_data")))

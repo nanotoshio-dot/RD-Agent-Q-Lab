@@ -74,7 +74,7 @@ O `openai/gpt-oss-120b` saiu do catálogo da NVIDIA (HTTP 410, fim da vida em 20
 
 A escolha é só por disponibilidade e formato. Nenhum resultado de ciclo entra nela.
 
-1. `nvidia/nemotron-3-ultra-550b-a55b` (da própria NVIDIA, com menos risco de sair do catálogo no meio da rodada)
+1. `nvidia/nemotron-3-super-120b-a12b` (na ordem original da emenda era o `nemotron-3-ultra-550b-a55b`; a troca veio do commit de 2026-12-21, `ee7912e4`, antes de qualquer pedido a ele)
 2. `moonshotai/kimi-k3.1-pro`
 3. `mistralai/mistral-large-4-1t-a52b`
 
@@ -105,7 +105,7 @@ Ritmo, paradas e todo o resto desta emenda e do plano.
 ## Resultado da segunda sondagem (2026-12-04), registrado antes do ensaio
 
 - **A chave funciona nesta sessão.**
-- **Conversa: `nvidia/nemotron-3-ultra-550b-a55b`**, o primeiro da ordem. Passou nos quatro testes: respondeu; devolveu JSON válido no modo JSON, com o raciocínio num campo separado; devolveu Python que compila, com `finish_reason` igual a `stop`; e o pedido de código levou 5,1 segundos. Os outros dois candidatos não foram testados.
+- **Conversa: `nvidia/nemotron-3-super-120b-a12b`** (na sondagem original de 2026-12-04 foi o `nemotron-3-ultra-550b-a55b`, depois trocado pelo commit `ee7912e4`). Passou nos quatro testes: respondeu; devolveu JSON válido no modo JSON, com o raciocínio num campo separado; devolveu Python que compila, com `finish_reason` igual a `stop`; e o pedido de código levou 5,1 segundos. Os outros dois candidatos não foram testados.
 - **Embeddings: `nvidia/nemotron-3.5-embed-1b`**, o primeiro da ordem. Devolveu vetores de 2.048 números para os 2 textos, aceitando `input_type=passage` e `truncate=END`. Os outros dois não foram testados.
 - **Limite de saída:** o padrão da NVIDIA não cortou a resposta de código, então nenhum limite de saída é pedido.
 - **Cabeçalhos de limite:** a NVIDIA não devolveu nenhum.
@@ -116,7 +116,7 @@ Ritmo, paradas e todo o resto desta emenda e do plano.
 
 Escrito depois do ensaio de 2 ciclos com a NVIDIA e **antes de iniciar os 30 ciclos**.
 
-- **Esta é a rodada que decide:** os 30 ciclos do plano, com `nvidia/nemotron-3-ultra-550b-a55b` e os embeddings `nvidia/nemotron-3.5-embed-1b`. Um modelo só nos 30 ciclos.
+- **Esta é a rodada que decide:** os 30 ciclos do plano, com `nvidia/nemotron-3-super-120b-a12b` (na emenda original, `nemotron-3-ultra-550b-a55b`; trocado pelo commit `ee7912e4` antes de qualquer pedido ao modelo novo) e os embeddings `nvidia/nemotron-3.5-embed-1b`. Um modelo só nos 30 ciclos.
 - **Uma rodada com o Groq grátis, se acontecer, será exploratória** e não decide nada sozinha.
 - **A Parada 1 foi cumprida:** o ensaio de 2 ciclos passou sem recusa, espera ou erro, e a projeção cabe nas 48 horas do lançador (de 1 a 3 horas). O OK do usuário para seguir aos 30 ciclos nessas condições me chegou pela sessão principal.
 - **A rodada começa do zero,** em pasta própria (`~/.rdagent/rdagent_ciclo_nvidia30`): a memória do programador de fatores, o cache e as pastas de trabalho dos ensaios não são reaproveitados.

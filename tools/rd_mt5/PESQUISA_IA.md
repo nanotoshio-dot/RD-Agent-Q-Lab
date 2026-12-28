@@ -6,7 +6,7 @@
 
 Uma vez por semana o bot chama a IA sozinho, sem ninguém olhando. A IA (o RD-Agent, com um modelo do Groq ou da
 NVIDIA) propõe fatores novos, escreve o código deles e testa. O que o RD-Agent aceitar fica guardado e vai para o
-juiz. O ranking das 07:00 só passa a usar um fator depois que o juiz o aprova duas vezes. Se nada for aprovado, o
+juiz. O ranking das 10:00 só passa a usar um fator depois que o juiz o aprova duas vezes. Se nada for aprovado, o
 ranking continua exatamente como hoje.
 
 ## O que acontece toda semana
@@ -28,8 +28,14 @@ A tarefa "RD pesquisa IA" do Windows roda `pesquisa_ia.sh` (sábado às 10:00, s
 7. **Regra A** no ano escondido, logo em seguida.
 8. **Resumo.** `ia/resumo.txt` diz o que aconteceu, em português simples.
 
-A atualização das 07:00 gera os sinais mesmo com a pesquisa rodando. Só a troca dos dados em uso espera a
-pesquisa terminar, porque o juiz lê esses dados.
+A atualização das 10:00 gera os sinais mesmo com a pesquisa rodando; enquanto a pesquisa está ativa, ela não
+constrói nem troca os dados em uso. A pesquisa espera a atualização diária terminar antes de começar, porque o
+juiz lê esses dados.
+
+**Memória:** antes de iniciar cada parte e a cada 5 segundos durante a pesquisa, uma guarda confere a memória
+livre (`MemAvailable` e `SwapFree`). Se faltar memória, a pesquisa para de forma limpa em `parada_memoria.json`,
+sem passar para o outro fornecedor e sem congelar nem julgar o candidato. Os tetos de threads
+(`RD_MARKET_THREADS`, padrão 2) também valem para a pesquisa e para o juiz.
 
 ## As regras do juiz (versão 1, escritas antes de qualquer candidato)
 
@@ -126,7 +132,7 @@ Tudo fica em `~/.rdagent/rd_mt5`:
 | `pesquisa_ia.log` | O registro completo |
 | `ia/historico.csv` | Uma linha por evento: pesquisa, congelamento, cada regra, cada falha do juiz |
 | `ia/candidatos/<id>/` | O código congelado de cada candidato e o `candidato.json` (situação e números do juiz) |
-| `ia/aprovados.json` | Os candidatos aprovados: os fatores deles entram no ranking das 07:00 |
+| `ia/aprovados.json` | Os candidatos aprovados: os fatores deles entram no ranking das 10:00 |
 | `ia/pesquisa/rodadas/` | A saída de cada rodada do RD-Agent (as 8 mais novas) |
 
 Para ver sem rodar nada: `tools/rd_mt5/pesquisa_ia.sh --simular`. Só o juiz: `tools/rd_mt5/pesquisa_ia.sh --so-juiz`.
@@ -159,6 +165,9 @@ falha, mudado, sem valor no último dia), o ranking sai do modelo calibrado sozi
 | `RD_IA_TEMPO_MAXIMO_S` | 172800 (48 h) | Tempo máximo da pesquisa da semana, somando os fornecedores |
 | `RD_IA_TETO_USD` | 15 | Teto do custo acumulado que o RD-Agent registra, em cada fornecedor |
 | `RD_IA_TEMPO_FATOR_S` | 3600 | Tempo máximo de um fator rodando fora da pesquisa |
+| `RD_MARKET_THREADS` | 2 | Limite de threads nativas do Qlib, LightGBM e NumPy (ranking, juiz e pesquisa) |
+| `RD_IA_MEM_MIN_MB` | 512 | Memória livre mínima (`MemAvailable`, em MB) para iniciar e manter cada parte; abaixo disso para por memória |
+| `RD_IA_SWAP_MIN_MB` | 128 | Swap livre mínimo (`SwapFree`, em MB) para a mesma guarda |
 | `RD_CHAVES` | `~/.rdagent/chaves` | Pasta das chaves |
 
 ## Limites e riscos

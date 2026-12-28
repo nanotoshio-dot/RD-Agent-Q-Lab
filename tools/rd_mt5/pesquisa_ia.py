@@ -19,6 +19,7 @@ Nothing here touches MetaTrader or the data in use: the ranking only changes thr
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import re
 import shutil
@@ -47,9 +48,14 @@ MAX_SECONDS = int(os.environ.get("RD_IA_TEMPO_MAXIMO_S", str(48 * 3600)))
 MAX_USD = float(os.environ.get("RD_IA_TETO_USD", "15"))
 MIN_PART_SECONDS = 1800  # with less time left, the next provider is not started
 # The Windows task "RD pesquisa IA" is stopped after 72 h (PESQUISA_IA.md). pesquisa_ia.sh writes its start in
-# RD_IA_INICIO, so the loop's time also counts the wait for the 07:00 update, and keeps room to freeze and judge.
+# RD_IA_INICIO, so the loop's time also counts the wait for the 10:00 update, and keeps room to freeze and judge.
 TASK_SECONDS = int(os.environ.get("RD_IA_LIMITE_TAREFA_S", str(72 * 3600)))
 RESERVE_SECONDS = 5400
+# Free RAM/swap floors: the WSL VM is small and two Qlib runs were killed by the kernel for lack of memory.
+# A run below these floors stops cleanly and leaves parada_memoria.json; the next provider is not tried.
+MEMORY_MARKER = "parada_memoria.json"
+MEMORY_MIN_MB = int(os.environ.get("RD_IA_MEM_MIN_MB", "512"))
+SWAP_MIN_MB = int(os.environ.get("RD_IA_SWAP_MIN_MB", "128"))
 
 
 def loop_budget(now: float | None = None) -> float:
@@ -64,8 +70,8 @@ def loop_budget(now: float | None = None) -> float:
 
 KEEP_RUN_LOGS = 4
 JUDGE_ATTEMPTS = 3
-# Stops after which the loops left go to the next provider; time, cost and a hand stop end the research.
-NO_FALLBACK = ("tempo", "custo", "interrompida")
+# Stops after which the loops left go to the next provider; time, cost, memory and a hand stop end the research.
+NO_FALLBACK = ("tempo", "custo", "interrompida", "memoria")
 
 
 def log(message: str) -> None:
@@ -226,6 +232,50 @@ class _Quiet:
         return None
 
 
+def read_meminfo(path: str = "/proc/meminfo") -> dict[str, int]:
+    """MemAvailable and SwapFree in MiB from /proc/meminfo; {} where it is not available."""
+    try:
+        lines = Path(path).read_text().splitlines()
+    except OSError:
+        return {}
+    values: dict[str, int] = {}
+    for line in lines:
+        key, sep, rest = line.partition(":")
+        if not sep or key not in ("MemAvailable", "SwapFree"):
+            continue
+        parts = rest.split()
+        if parts and parts[0].isdigit():
+            values[key] = int(parts[0]) // 1024
+    return values
+
+
+def memory_problem(values: dict[str, int] | None = None) -> str | None:
+    """The reason to stop when free RAM or swap is below its floor, or None when there is room."""
+    if values is None:
+        values = read_meminfo()
+    if not values:
+        return None
+    available = values.get("MemAvailable")
+    swap = values.get("SwapFree")
+    if available is not None and available < MEMORY_MIN_MB:
+        return f"memória livre baixa: {available} MB (mínimo {MEMORY_MIN_MB} MB)"
+    if swap is not None and swap < SWAP_MIN_MB:
+        return f"swap livre baixo: {swap} MB (mínimo {SWAP_MIN_MB} MB)"
+    return None
+
+
+def _memory_stop(folder: Path, problem: str) -> str:
+    reason = f"a pesquisa parou por falta de memória: {problem}"
+    try:
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / MEMORY_MARKER).write_text(
+            json.dumps({"motivo": reason, "memoria_mb": read_meminfo()}, ensure_ascii=False) + "\n"
+        )
+    except OSError:
+        pass
+    return reason
+
+
 def run_part(
     name: str, values: dict, loops: int, provider: Path, root: Path, folder: Path, seconds: float = MAX_SECONDS
 ) -> dict:
@@ -234,6 +284,30 @@ def run_part(
     import embeddings_locais as emb  # noqa: PLC0415
 
     folder.mkdir(parents=True, exist_ok=True)
+    problem = memory_problem()
+    if problem:
+        reason = _memory_stop(folder, problem)
+        return {
+            "fornecedor": name,
+            "modelo": values.get("CHAT_MODEL"),
+            "codigo": None,
+            "tipo": "memoria",
+            "motivo": reason,
+            "custo_usd": None,
+            "minutos": 0,
+            "ciclos": 0,
+            "log": None,
+            "pasta": str(folder),
+        }
+    memory_state = {"motivo": None}
+
+    def check_memory() -> str | None:
+        if memory_state["motivo"] is None:
+            problema = memory_problem()
+            if problema:
+                memory_state["motivo"] = _memory_stop(folder, problema)
+        return memory_state["motivo"]
+
     arguments = ciclo.argumentos_do_lancador(values, loops, provider, root)
     # SPY with dividends as the benchmark, as in the research, only when its prices reach the test's last day:
     # the daily update refreshes ^GSPC, not SPY, and a benchmark with no prices fails every backtest
@@ -281,7 +355,9 @@ def run_part(
             start_new_session=True,
         )
         stop["process"] = process
-        code, cost, reason = ciclo.acompanhar(process, record, MAX_USD, int(seconds), eco=_Quiet())
+        code, cost, reason = ciclo.acompanhar(
+            process, record, MAX_USD, int(seconds), eco=_Quiet(), memoria=check_memory
+        )
     finally:
         if server is not None:
             emb.parar(server)
@@ -315,6 +391,8 @@ def _newest_log(root: Path, since: float) -> Path | None:
 
 
 def _stop_kind(folder: Path, code: int, reason: str | None) -> str:
+    if (folder / MEMORY_MARKER).is_file():
+        return "memoria"
     if (folder / "parada_413.json").is_file():
         return "413"
     if (folder / "parada_autorizacao.json").is_file():
@@ -617,9 +695,9 @@ def write_summary(lines: list[str]) -> None:
     text = [f"Pesquisa da IA, {datetime.now():%Y-%m-%d %H:%M}", *lines, ""]
     if promoted:
         names = [f["coluna"] for c in promoted for f in c["fatores"]]
-        text.append(f"O ranking das 07:00 usa {len(names)} fator(es) da IA: {', '.join(names)}.")
+        text.append(f"O ranking das 10:00 usa {len(names)} fator(es) da IA: {', '.join(names)}.")
     else:
-        text.append("O ranking das 07:00 não usa nenhum fator da IA (nenhum foi aprovado ainda).")
+        text.append("O ranking das 10:00 não usa nenhum fator da IA (nenhum foi aprovado ainda).")
     for candidate in observing:
         text.append(f"Em observação: {candidate['id']}, congelado com dados até {candidate['congelado_em_dados_ate']}.")
     AI.mkdir(parents=True, exist_ok=True)
@@ -669,9 +747,13 @@ def research(loops: int, choice: str) -> list[str]:
         if next_step(part, loops, done) == "fim":
             break
     logs = [Path(p["log"]) for p in parts if p.get("log")]
-    factors = accepted_factors(logs) if logs else []
+    memory_stop = any(p.get("tipo") == "memoria" for p in parts)
+    factors = [] if memory_stop else (accepted_factors(logs) if logs else [])
     fia.history(AI, "pesquisa", "", f"{done} ciclo(s); {len(factors)} fator(es) aceito(s); " + " | ".join(lines))
     tidy(root)
+    if memory_stop:
+        lines.append("A pesquisa parou por falta de memória: nada foi congelado nem julgado nesta semana.")
+        return lines
     if not factors:
         lines.append("Nenhum fator foi aceito pelo ciclo: nada para o juiz.")
         return lines
@@ -724,10 +806,22 @@ def main(argv: list[str] | None = None) -> int:
         log(f"dados em uso não encontrados em {ACTIVE}")
         return 1
     (AI / "work").mkdir(parents=True, exist_ok=True)
-    # marks every process of the research: the 07:00 update does not wait for them (auto_atualizar.sh)
+    # marks every process of the research: the daily update does not build or swap data while it runs
     os.environ["RD_PESQUISA_IA"] = "1"
     os.environ["MLFLOW_ALLOW_FILE_STORE"] = "true"
     os.environ["WORKSPACE_PATH"] = str(AI / "work" / "rd_ws")
+    threads = str(os.environ.get("RD_MARKET_THREADS") or "2").strip()
+    if not threads.isdigit() or int(threads) < 1:
+        threads = "2"
+    os.environ["RD_MARKET_THREADS"] = threads
+    for name in (
+        "OMP_NUM_THREADS",
+        "OPENBLAS_NUM_THREADS",
+        "MKL_NUM_THREADS",
+        "NUMEXPR_NUM_THREADS",
+        "VECLIB_MAXIMUM_THREADS",
+    ):
+        os.environ[name] = threads
     os.chdir(AI / "work")  # Qlib's recorder writes ./mlruns
     if args.simular:
         return simulate(args.ciclos)

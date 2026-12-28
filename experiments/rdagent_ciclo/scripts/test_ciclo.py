@@ -198,6 +198,28 @@ def test_teto_de_custo_encerra_a_rodada(tmp_path):
     assert ciclo.acompanhar(p, tmp_path / "b.log", 50.0, 600, eco=io.StringIO()) == (0, 3.2, None)
 
 
+def test_guarda_de_memoria_encerra_a_rodada_mesmo_sem_saida(tmp_path, monkeypatch):
+    p = subprocess.Popen(
+        [sys.executable, "-c", "import time\ntime.sleep(60)\n"],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+        start_new_session=True,
+    )
+    monkeypatch.setattr(ciclo, "INTERVALO_MEMORIA", 0.05)
+    chamadas = []
+
+    def memoria():
+        chamadas.append(1)
+        return None if len(chamadas) < 2 else "a pesquisa parou por falta de memória: memória livre baixa"
+
+    codigo, custo, motivo = ciclo.acompanhar(
+        p, tmp_path / "saida.log", teto_usd=50.0, tempo_maximo_s=600, eco=io.StringIO(), memoria=memoria
+    )
+    assert codigo != 0 and custo == 0.0 and "falta de memória" in motivo
+    assert len(chamadas) >= 2
+
+
 def test_consulta_da_chave_nao_chama_modelo():
     pedidos = []
 

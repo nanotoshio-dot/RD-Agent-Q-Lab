@@ -2,11 +2,13 @@
 
 **Estado em 2026-12-04:** a rodada principal de 30 ciclos com a NVIDIA está em andamento. Ainda não há resultado.
 
-- **Rodada principal (a que decide):** NVIDIA, plano grátis, com `nvidia/nemotron-3-ultra-550b-a55b` na conversa e `nvidia/nemotron-3.5-embed-1b` nos embeddings. O progresso, uma linha por ciclo, está em [`resultados/progresso_nvidia_30ciclos.csv`](resultados/progresso_nvidia_30ciclos.csv).
+> **Nota de 2026-12-21:** o modelo de conversa foi trocado para `nvidia/nemotron-3-super-120b-a12b` na configuração atual (`config/env.nvidia.exemplo`, `plano.json`). Os ensaios e a rodada de 2026-12-04 descritos abaixo foram feitos com o `nemotron-3-ultra-550b-a55b` e ficam registrados como aconteceram.
+
+- **Rodada principal (a que decide):** NVIDIA, plano grátis, com `nvidia/nemotron-3-super-120b-a12b` na conversa e `nvidia/nemotron-3.5-embed-1b` nos embeddings. O progresso, uma linha por ciclo, está em [`resultados/progresso_nvidia_30ciclos.csv`](resultados/progresso_nvidia_30ciclos.csv).
 - **Depois dela:** duas rodadas exploratórias com a NVIDIA, com `moonshotai/kimi-k3.1-pro` e com `mistralai/mistral-large-4-1t-a52b`. Elas não decidem nada.
 - **Groq:** fica de reserva. No plano grátis os 30 ciclos não cabem (veja a Parada 1 do Groq, abaixo).
 
-**Nada no robô (`tools/mt5_multi`) nem na tarefa das 07:00 mudou.** A pesquisa roda na nuvem, e tudo o que é dela fica em `experiments/rdagent_ciclo/`.
+**Nada no robô (`tools/mt5_multi`) nem na tarefa diária das 10:00 muda por causa desta pesquisa.** A pesquisa roda na nuvem, e tudo o que é dela fica em `experiments/rdagent_ciclo/`.
 
 ## Como usar
 
@@ -97,7 +99,7 @@ Comando: `scripts/rodar_ciclo.sh --ciclos 2 --env experiments/rdagent_ciclo/conf
 
 - **A primeira sondagem não passou:** a NVIDIA retirou o `openai/gpt-oss-120b` do catálogo em 2026-09-03 (HTTP 410). A comparação direta com os ensaios do Groq se perdeu.
 - **A troca seguiu uma ordem fixada na emenda antes de qualquer pedido**, decidida só por disponibilidade e formato. A ordem veio da sessão principal, dentro do seu pedido de fazer o possível para iniciar os testes.
-- **Conversa: `nvidia/nemotron-3-ultra-550b-a55b`**, o primeiro da ordem. Passou nos quatro testes: respondeu com a chave, devolveu JSON válido no modo JSON, devolveu Python que compila e levou 5,1 segundos no pedido de código. Os outros dois candidatos não foram testados.
+- **Conversa: `nvidia/nemotron-3-super-120b-a12b`** (na Parada 1 de 2026-12-04 foi o `nemotron-3-ultra-550b-a55b`, trocado depois pelo commit `ee7912e4`), o primeiro da ordem. Passou nos quatro testes: respondeu com a chave, devolveu JSON válido no modo JSON, devolveu Python que compila e levou 5,1 segundos no pedido de código. Os outros dois candidatos não foram testados.
 - **Embeddings: `nvidia/nemotron-3.5-embed-1b`**, o primeiro da ordem, com `input_type=passage` e `truncate=END`. A busca passa a ser por sentido, e não por escrita.
 - **Janela do modelo usada pelo RD-Agent:** 262.144 tokens, com 16.384 reservados para a saída. A documentação da NVIDIA fala em até 1 milhão; fiquei com os menores valores que achei documentados.
 
@@ -139,7 +141,7 @@ A rodada principal com a NVIDIA já começou, com o seu OK. O comando dela:
 RDCICLO_CHAVE_NO_PROXY=sim experiments/rdagent_ciclo/scripts/rodar_ciclo.sh --ciclos 30 --env experiments/rdagent_ciclo/config/env.nvidia.exemplo
 ```
 
-O plano exige um modelo só nos 30 ciclos; com a NVIDIA, seria o `nemotron-3-ultra`. Para o Groq, as saídas possíveis continuam sendo:
+O plano exige um modelo só nos 30 ciclos; com a NVIDIA, seria o `nemotron-3-super` (na época da decisão, o `nemotron-3-ultra`; veja a nota no início). Para o Groq, as saídas possíveis continuam sendo:
 
 1. **Um plano do Groq com limites maiores, por minuto e por dia.** Nada muda no código: troque a chave e rode a sonda de novo.
 2. **Outro provedor**, como a OpenAI do plano original. A configuração está comentada em `config/env.exemplo`.

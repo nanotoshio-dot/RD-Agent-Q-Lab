@@ -17,6 +17,19 @@ import sys
 from datetime import date, timedelta
 from pathlib import Path
 
+# Native libraries read these before they start: keep the WSL VM within its RAM/CPU limits.
+_THREADS = str(os.environ.get("RD_MARKET_THREADS") or "2").strip()
+_THREADS = _THREADS if _THREADS.isdigit() and int(_THREADS) > 0 else "2"
+os.environ["RD_MARKET_THREADS"] = _THREADS
+for _NAME in (
+    "OMP_NUM_THREADS",
+    "OPENBLAS_NUM_THREADS",
+    "MKL_NUM_THREADS",
+    "NUMEXPR_NUM_THREADS",
+    "VECLIB_MAXIMUM_THREADS",
+):
+    os.environ[_NAME] = _THREADS
+
 PROJECT = Path(os.environ.get("RD_PROJETO") or Path(__file__).resolve().parents[2])
 sys.path.insert(0, str(PROJECT))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -93,15 +106,9 @@ scores = prediction.xs(day, level="datetime").dropna()
 scores = scores.sort_index().sort_values(ascending=False, kind="stable")
 
 # ===== LONG-SHORT COM SIZING POR CONVICÇÃO =====
-topk_long = topk // 2
-topk_short = topk // 2
-
-longs = scores.head(topk_long)
-shorts = scores.tail(topk_short)
-
-all_picks = pd.concat([longs, shorts])
-weights = all_picks.abs() / all_picks.abs().sum()
-lados = ["compra" if v > 0 else "venda" for v in all_picks.values]
+all_picks, lados, weights = modelo.long_short(scores, topk)
+n_long = lados.count("compra")
+n_short = lados.count("venda")
 
 plan = provider / "_sources/plan.json"
 current = {code: ticker for ticker, code in json.loads(plan.read_text())["aliases"].items()} if plan.exists() else {}
@@ -127,5 +134,5 @@ print(
     f"modelo: {'calibrado' if CALIBRATED else 'baseline'}, {trees} arvore(s), "
     f"{scores.nunique()} notas distintas para {len(scores)} acoes"
     + (f", com {fatores_ia.colunas(factors)} fator(es) da IA" if factors is not None else "")
-    + f", longs={topk_long} shorts={topk_short}"
+    + f", longs={n_long} shorts={n_short}"
 )

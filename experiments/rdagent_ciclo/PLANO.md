@@ -1,6 +1,6 @@
 # Plano: o ciclo de fatores do RD-Agent no S&P 500
 
-Escrito em 2026-12-03, antes de montar os dados e antes de qualquer rodada. É só pesquisa: nada no robô, no ramo `main` nem na tarefa das 07:00 muda por causa dela. A versão para máquina é `plano.json`.
+Escrito em 2026-12-03, antes de montar os dados e antes de qualquer rodada. É só pesquisa: nada no robô, no ramo `main` nem na tarefa das 10:00 muda por causa dela. A versão para máquina é `plano.json`.
 
 ## Pergunta
 

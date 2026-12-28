@@ -63,6 +63,29 @@ FILE_CALLS = {"read_hdf": INPUT, "to_hdf": OUTPUT}
 FILE_CALL_KEYWORDS = frozenset({"key", "mode", "format", "path_or_buf", "path", "columns", "complevel", "complib"})
 RUN_SECONDS = int(os.environ.get("RD_IA_TEMPO_FATOR_S", "3600"))
 MIN_LAST_DAY_SHARE = 0.5  # share of the last day's instruments that must have a value
+THREAD_VARS = (
+    "OMP_NUM_THREADS",
+    "OPENBLAS_NUM_THREADS",
+    "MKL_NUM_THREADS",
+    "NUMEXPR_NUM_THREADS",
+    "VECLIB_MAXIMUM_THREADS",
+)
+
+
+def _market_threads(default: int = 2) -> int:
+    try:
+        value = int(str(os.environ.get("RD_MARKET_THREADS", "")).strip() or default)
+    except ValueError:
+        value = default
+    return max(1, value)
+
+
+def _apply_thread_limits(env: dict) -> dict:
+    threads = str(_market_threads())
+    env["RD_MARKET_THREADS"] = threads
+    for name in THREAD_VARS:
+        env[name] = threads
+    return env
 
 
 class FactorError(Exception):
@@ -172,16 +195,15 @@ def run_factor(source: str, daily_pv: Path, folder: Path, python: str = sys.exec
     try:
         (work / "factor.py").write_text(source)
         (work / INPUT).symlink_to(Path(daily_pv).resolve())
-        env = {
-            "PATH": os.environ.get("PATH", "/usr/bin:/bin"),
-            "HOME": str(work),
-            "LANG": "C.UTF-8",
-            "TMPDIR": str(work),
-            "OMP_NUM_THREADS": "2",
-            "OPENBLAS_NUM_THREADS": "2",
-            "MKL_NUM_THREADS": "2",
-            "PYTHONHASHSEED": "0",
-        }
+        env = _apply_thread_limits(
+            {
+                "PATH": os.environ.get("PATH", "/usr/bin:/bin"),
+                "HOME": str(work),
+                "LANG": "C.UTF-8",
+                "TMPDIR": str(work),
+                "PYTHONHASHSEED": "0",
+            }
+        )
         command = [*_no_network_prefix(), python, "-I", "factor.py"]
         try:
             done = subprocess.run(
@@ -228,22 +250,74 @@ def check_last_day(values, daily_pv_instruments_last_day: int, last_day) -> None
         )
 
 
+def _file_hash(path: Path) -> str:
+    try:
+        return hashlib.sha256(path.read_bytes()).hexdigest()
+    except OSError:
+        return "ausente"
+
+
+def _provider_state(provider: Path, market: str) -> str:
+    """Cheap fingerprint of what changes the factors' input: generator, market, calendar, members, build and data."""
+    root = Path(provider).resolve()
+    digest = hashlib.sha256()
+    digest.update(json.dumps({"v": 2, "provider": str(root), "market": market}, sort_keys=True).encode())
+    digest.update(b"\0generator\0" + _file_hash(GENERATE).encode())
+    for folder in ("calendars", "instruments"):
+        base = root / folder
+        names = sorted(entry.name for entry in base.iterdir()) if base.is_dir() else []
+        for name in names:
+            path = base / name
+            if path.is_file():
+                digest.update(f"\0{folder}/{name}\0".encode())
+                digest.update(_file_hash(path).encode())
+    for name in ("build_id.txt", "cutover.txt", "earlier_cutovers.txt", "plan.json"):
+        path = root / "_sources" / name
+        digest.update(f"\0_sources/{name}\0".encode())
+        digest.update(_file_hash(path).encode())
+    features = root / "features"
+    digest.update(b"\0features\0")
+    try:
+        with os.scandir(features) as iterator:
+            entries = sorted(iterator, key=lambda entry: entry.name)
+    except OSError:
+        entries = []
+    for entry in entries:
+        if not entry.is_dir():
+            continue
+        digest.update(entry.name.encode())
+        try:
+            with os.scandir(entry.path) as files:
+                for item in sorted(files, key=lambda item: item.name):
+                    stat_value = item.stat()
+                    digest.update(f"{item.name}:{stat_value.st_size}:{stat_value.st_mtime_ns}\n".encode())
+        except OSError:
+            continue
+    return digest.hexdigest()
+
+
 def build_daily_pv(provider: Path, folder: Path, python: str = sys.executable, market: str = "sp500") -> Path:
     """The factors' input (daily_pv.h5) for a Qlib provider, made by RD-Agent's own generator.
 
-    It is kept in the folder with a stamp and reused while the provider's last day and path stay the same.
+    It is kept in the folder with a stamp of provider, market, last day, generator code, calendar, members,
+    build record and data state; it is reused only while all of them stay the same.
     """
     folder.mkdir(parents=True, exist_ok=True)
     target, stamp = folder / INPUT, folder / "daily_pv.carimbo"
     last_day = (Path(provider) / "calendars/day.txt").read_text().split()[-1]
-    expected = f"{Path(provider).resolve()} {last_day}"
-    if target.is_file() and stamp.is_file() and stamp.read_text().strip() == expected:
-        return target
+    if target.is_file() and stamp.is_file():
+        expected = json.dumps({"last_day": last_day, "state": _provider_state(provider, market)}, sort_keys=True)
+        try:
+            if stamp.read_text().strip() == expected:
+                return target
+        except OSError:
+            pass
     for name in (INPUT, "daily_pv_all.h5", "daily_pv_debug.h5", stamp.name):
         (folder / name).unlink(missing_ok=True)
+    expected = json.dumps({"last_day": last_day, "state": _provider_state(provider, market)}, sort_keys=True)
     import chaves  # noqa: PLC0415
 
-    env = chaves.without_keys(os.environ)
+    env = _apply_thread_limits(chaves.without_keys(os.environ))
     env.update(
         RD_MARKET_PROVIDER_URI=str(Path(provider).resolve()), RD_MARKET_REGION="us", RD_MARKET_QLIB_MARKET=market
     )

@@ -1,6 +1,6 @@
-# RD_Multi: robô para MetaTrader 5
+# RD_Multi_v2: robô para MetaTrader 5
 
-Versão 1.11. Segura o S&P 500. Se você ligar as entradas, também abre posições pela regra escolhida.
+Versão 2.0 (`RD_Multi_v2.mq5`). Long-short: por padrão segura o S&P 500; com as entradas ligadas, também abre compras e vendas pela regra escolhida, usando `lado` e `peso` do ranking.
 
 ## Estratégia padrão: segurar o S&P 500
 Nos testes corrigidos, nenhuma estratégia ganhou de simplesmente segurar o índice. Por isso, o padrão agora é este:
@@ -35,20 +35,21 @@ O custo por noite do ativo escolhido aparece no painel. Não há garantia: em 20
 **Travas:** a perda do dia e a queda desde o topo impedem compras novas, também as do índice. Elas nunca vendem nada. A venda do filtro acontece mesmo com o robô travado. Com o filtro ligado, a trava da queda desde o topo não impede a recompra do filtro: no teste, ele volta a comprar quando o fechamento passa da média.
 
 ## Entradas pela regra (desligadas no padrão)
-Com "Abrir posições pela regra de entrada" desligado, o robô não abre posições novas pelas regras. As posições que já estão abertas continuam com stop e saem pelas regras delas. Na regra do ranking, saem depois de 10 dias ou quando a ação sai do ranking. O índice compra quando sobra espaço na conta. Para começar na hora, feche as ações à mão.
+Com "Abrir posições pela regra de entrada" desligado, o robô não abre posições novas pelas regras. As posições que já estão abertas continuam com stop e saem pelas regras delas. Na regra do ranking, saem depois de 5 dias ou quando a ação sai do ranking naquele lado. O índice compra quando sobra espaço na conta. Para começar na hora, feche as ações à mão.
 
-### Regra Sinais do RD (ranking das ações)
-O robô lê o ranking que o Linux grava todo dia às 07:00, em `Common\Files\RD\rd_sinais.csv`:
-- compra as ações na ordem da lista, até 5 posições e 10 compras por dia;
-- compra só nas 4 primeiras horas do pregão;
-- stop de 20% abaixo da compra, sem alvo;
-- fecha depois de 10 dias ou quando a ação sai do ranking;
-- não recompra uma ação no mesmo ranking depois de um stop;
-- não compra as versões 24/7 da corretora, porque o horário delas não é o da bolsa. Quando a ação normal existe com outro nome, como NVIDIA no lugar de NVDA, usa a normal.
+### Regra Sinais do RD (ranking long-short das ações)
+O robô lê o ranking que o Linux grava todo dia às 10:00, em `Common\Files\RD\rd_sinais.csv`. Cada linha traz o `lado` (`compra` ou `venda`) e o `peso` normalizado do sinal; arquivos antigos de 7 colunas, sem essas duas colunas, são lidos como `compra` com peso igual para todos.
+- no máximo 20 posições, somando compras e vendas;
+- até 10 entradas por dia de cada lado (10 compras e 10 vendas), com `InpVender=true`; com `InpVender=false`, o lado venda fica desligado;
+- compra pelo ask e vende pelo bid, nas 4 primeiras horas a partir da primeira negociação do dia;
+- stop de 20% contra a entrada (abaixo da compra, acima da venda), sem alvo por padrão (`InpRkAlvoR=0`);
+- fecha depois de 5 dias ou quando a ação sai do ranking naquele lado;
+- não reabre o mesmo ativo no mesmo lado depois de um stop no mesmo ranking;
+- não usa as versões 24/7 da corretora, porque o horário delas não é o da bolsa. Quando a ação normal existe com outro nome, como NVIDIA no lugar de NVDA, usa a normal.
 
-O lote é calculado para arriscar 2% de 80% do patrimônio. O robô também fecha, pelas mesmas regras, as posições antigas do RD_Demo.
+O lote é calculado pelo risco e ponderado pelo peso: no máximo 2% de 80% do patrimônio por entrada e 10% da base somados entre as posições das regras; o peso do sinal reparte o risco total. O robô também fecha, pelas mesmas regras, as posições antigas do RD_Demo (identificador 7720271).
 
-No teste corrigido, que usa a lista do índice de cada dia, essa regra ficou perto de 0% ao ano de 2020 a 2026, com queda máxima de -31%. O resultado antigo, de +30% ao ano, vinha de testar só as ações que estão hoje no S&P 500.
+No teste corrigido, que usa a lista do índice de cada dia, essa regra ficou perto de 0% ao ano de 2020 a 2026, com queda máxima de -31%. O resultado antigo, de +30% ao ano, vinha de testar só as ações que estão hoje no S&P 500. O lado venda e o peso por convicção da versão 2.0 ainda não passaram por teste próprio: use só na demo.
 
 ### Outras regras (não passaram no teste)
 - **Leitura do sinal:** a cada barra diária nova, lê o sinal de cada ativo das listas, pela regra de tendência ou pela de reversão.
@@ -65,20 +66,20 @@ No teste corrigido, que usa a lista do índice de cada dia, essa regra ficou per
 ## Travas e conta real
 - Se perder 4% no dia, não compra nada até o dia seguinte, mesmo que o resultado melhore.
 - Se cair 15% desde o topo, trava, e a trava fica gravada em arquivo. Para destravar, troque "Destravar" por um número novo.
-- Conta real precisa do interruptor "Permitir conta REAL" ligado e do número da conta digitado nos parâmetros. Na demo, opera direto.
+- Conta real precisa do interruptor "Permitir conta REAL" ligado e do número da conta digitado nos parâmetros. O padrão é `InpPermitirReal=false` (conta real bloqueada). Na demo, opera direto.
 
 ## Instalar (uma vez)
-1. Baixe o `RD_Multi.mq5`.
+1. Baixe o `RD_Multi_v2.mq5` (em `tools/mt5_multi/mql5/Experts/RD/`).
 2. No MT5, vá em **Arquivo → Abrir pasta de dados → MQL5 → Experts → RD** e cole o arquivo ali.
-3. Abra o MetaEditor (F4), abra o `RD_Multi.mq5` e aperte **F7** para compilar. O resultado deve ser `0 errors`.
-4. No Navegador do MT5 (Ctrl+N), em **Experts → RD**, arraste o **RD_Multi** para qualquer gráfico da conta demo.
+3. Abra o MetaEditor (F4), abra o `RD_Multi_v2.mq5` e aperte **F7** para compilar. O resultado deve ser `0 errors`.
+4. No Navegador do MT5 (Ctrl+N), em **Experts → RD**, arraste o **RD_Multi_v2** para qualquer gráfico da conta demo.
 5. Na janela que abrir, na aba **Comum**, marque **Permitir Algo Trading** e clique em OK. Deixe o botão **Algo Trading** verde.
 
 ## Atualizar (um comando no Ubuntu)
 O comando abaixo faz três coisas:
 - baixa a versão mais nova do GitHub;
-- copia o robô para o MT5 onde o RD_Demo ou o RD_Multi já está e compila;
-- guarda a versão anterior como `RD_Multi.mq5.anterior`.
+- copia o robô para o MT5 onde o RD_Demo ou o RD_Multi_v2 já está e compila;
+- guarda a versão anterior como `RD_Multi_v2.mq5.anterior`.
 
 Ele não mexe na sua pasta do projeto nem nos parâmetros do robô.
 
@@ -93,11 +94,11 @@ Ele termina com `PRONTO` e o número da versão. Depois, tire o robô do gráfic
 - **Entradas:** se as entradas pela regra estão ligadas. Quando estão paradas, mostra o motivo.
 - **Capital e travas:** patrimônio, margem usada, resultado do dia e queda desde o topo, com os limites das travas.
 - **Posições:** cada posição do robô, das regras e do índice, com o lado, o lote e o resultado.
-- **Ranking:** aparece com as entradas ligadas ou enquanto houver ações abertas.
+- **Ranking:** aparece com as entradas ligadas ou enquanto houver ações abertas; mostra posição, ação, lado, peso, corretora e situação.
 
 ## Parar
 - Desligue o botão **Algo Trading**, ou
-- crie um arquivo chamado `PARAR` na pasta comum do MetaTrader, em `Common\Files\RD`. Ele para este robô e o RD_Demo de uma vez. O arquivo `PARAR_MULTI` para só este robô.
+- crie um arquivo chamado `PARAR` na pasta comum do MetaTrader, em `Common\Files\RD`. Ele para este robô e o RD_Demo de uma vez. O arquivo `PARAR_MULTI_v2` (padrão de `InpArquivoParar`) para só este robô.
 
 Nos dois casos, o robô não envia ordens novas. As posições abertas continuam com os stops que já têm, e o índice continua comprado.
 
@@ -114,6 +115,12 @@ Nos dois casos, o robô não envia ordens novas. As posições abertas continuam
 | Horário do índice | 16:35 às 22:45 | Hora do servidor |
 | Abrir posições pela regra | não | Liga as entradas pela regra de entrada |
 | Regra de entrada | Sinais do RD | As outras opções são tendência e reversão |
+| Permitir vendas | sim | Habilita o lado venda do ranking e das regras |
+| Máximo de posições (ranking) | 20 | Compras e vendas somadas |
+| Entradas por dia (ranking) | 10 | Por lado (até 10 compras e 10 vendas por dia) |
+| Stop do ranking | 20% | A favor da entrada: abaixo da compra, acima da venda |
+| Dias no ranking | 5 | Fecha a posição depois de N dias |
+| Sair da lista | sim | Fecha quando a ação sai do ranking naquele lado |
 | Base | 80% | Parte do patrimônio usada no cálculo do risco das regras |
 | Risco por operação | 2% | Percentual da base |
 | Risco somado | 10% | Percentual da base, somando as posições abertas das regras |
@@ -123,7 +130,7 @@ Nos dois casos, o robô não envia ordens novas. As posições abertas continuam
 | Destravar | 0 | Para destravar, troque por um número novo (1, depois 2...). Cada número novo vale uma vez |
 
 ## Diário
-Cada ordem, descarte e trava vai para `Common\Files\RD\rd_multi_ordens.csv`. As ordens do índice aparecem com o grupo `indice`. O arquivo abre no Excel.
+Cada ordem, descarte e trava vai para `Common\Files\RD\rd_multi_v2_ordens.csv`. As compras e vendas do ranking aparecem como `COMPRAR`/`VENDER` (ou `SOMBRA_COMPRA`/`SOMBRA_VENDA` com as ordens desligadas), com lado e peso; as ordens do índice aparecem com o grupo `indice`. O arquivo abre no Excel.
 
 ## Aviso
-Segurar o índice foi o melhor resultado nos testes, mas o índice pode cair muito e ficar anos abaixo do topo. Pelo CFD à vista, o financiamento come boa parte do retorno. Teste na demo antes de pensar em conta real, e compare antes com um ETF do índice.
+Segurar o índice foi o melhor resultado nos testes, mas o índice pode cair muito e ficar anos abaixo do topo. Pelo CFD à vista, o financiamento come boa parte do retorno. A versão 2.0 é long-short e reparte o risco pelo peso do ranking; teste na demo antes de pensar em conta real, e compare antes com um ETF do índice.

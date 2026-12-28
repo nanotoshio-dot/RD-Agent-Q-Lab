@@ -31,6 +31,7 @@ import chaves  # noqa: E402
 import corte  # noqa: E402
 import fatores_ia as fia  # noqa: E402
 import juiz  # noqa: E402
+import modelo  # noqa: E402
 import pesquisa_ia as pia  # noqa: E402
 
 pytestmark = pytest.mark.offline
@@ -55,6 +56,8 @@ if __name__ == "__main__":
 
 # reads five days ahead: the values before the cut change when the data stops at the cut
 LOOKAHEAD = MOMENTUM.replace("close / close.shift(5) - 1", "close.shift(-5) / close - 1")
+# reads one day ahead: only the cut day itself changes when the data stops at the cut
+LOOKAHEAD_1 = MOMENTUM.replace("close / close.shift(5) - 1", "close.shift(-1) / close - 1")
 
 
 def write_daily_pv(path, days=120, names=25, start="2020-01-01"):
@@ -210,6 +213,68 @@ def test_sklearn_may_be_used_but_not_its_file_parts():
     assert fia.code_problems(MOMENTUM.replace("import numpy as np", "import joblib")) != []
 
 
+FAKE_GENERATE = r"""
+import json, os
+from pathlib import Path
+Path(os.environ["FAKE_CONTADOR"]).open("a").write("x\n")
+Path("daily_pv_all.h5").write_bytes(b"h5")
+Path("daily_pv_debug.h5").write_bytes(b"debug")
+names = ("RD_MARKET_PROVIDER_URI", "RD_MARKET_REGION", "RD_MARKET_QLIB_MARKET", "RD_MARKET_THREADS",
+         "OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS",
+         "VECLIB_MAXIMUM_THREADS", "GROQ_API_KEY")
+Path("ambiente.json").write_text(json.dumps({name: os.environ.get(name) for name in names}))
+"""
+
+
+def test_daily_pv_stamp_tracks_the_generator_market_and_provider_state(tmp_path, monkeypatch):
+    provider = tmp_path / "provedor"
+    write_calendar(provider, business_days("2020-01-01", "2020-01-03"))
+    (provider / "features/AAA").mkdir(parents=True)
+    close = provider / "features/AAA/close.day.bin"
+    close.write_bytes(b"\x00\x00\x00\x00")
+    (provider / "instruments").mkdir()
+    members = provider / "instruments/sp500.txt"
+    members.write_text("AAA\t2020-01-01\t2020-01-03\n")
+    (provider / "_sources").mkdir()
+    build_id = provider / "_sources/build_id.txt"
+    build_id.write_text("id1\n")
+    generator = tmp_path / "generate.py"
+    generator.write_text(FAKE_GENERATE)
+    monkeypatch.setattr(fia, "GENERATE", generator)
+    counter = tmp_path / "execucoes"
+    monkeypatch.setenv("FAKE_CONTADOR", str(counter))
+    monkeypatch.setenv("GROQ_API_KEY", "gsk-de-fora")
+    monkeypatch.setenv("RD_MARKET_THREADS", "3")
+    folder = tmp_path / "fatores"
+
+    def builds() -> int:
+        return len(counter.read_text().splitlines()) if counter.exists() else 0
+
+    target = fia.build_daily_pv(provider, folder, python=sys.executable, market="sp500")
+    assert target.is_file() and builds() == 1
+    env = json.loads((folder / "ambiente.json").read_text())
+    assert env["RD_MARKET_THREADS"] == env["OMP_NUM_THREADS"] == env["NUMEXPR_NUM_THREADS"] == "3"
+    assert env["VECLIB_MAXIMUM_THREADS"] == "3" and env["GROQ_API_KEY"] is None
+    assert fia.build_daily_pv(provider, folder, python=sys.executable, market="sp500") == target and builds() == 1
+    fia.build_daily_pv(provider, folder, python=sys.executable, market="nasdaq100")
+    assert builds() == 2  # another market
+    write_calendar(provider, business_days("2020-01-01", "2020-01-06"))
+    fia.build_daily_pv(provider, folder, python=sys.executable, market="nasdaq100")
+    assert builds() == 3  # the calendar changed
+    members.write_text("AAA\t2020-01-01\t2020-01-06\nBBB\t2020-01-02\t2020-01-06\n")
+    fia.build_daily_pv(provider, folder, python=sys.executable, market="nasdaq100")
+    assert builds() == 4  # the members changed
+    build_id.write_text("id2\n")
+    fia.build_daily_pv(provider, folder, python=sys.executable, market="nasdaq100")
+    assert builds() == 5  # the build changed
+    close.write_bytes(b"\x00\x00\x00\x00\x00\x00")
+    fia.build_daily_pv(provider, folder, python=sys.executable, market="nasdaq100")
+    assert builds() == 6  # the data changed
+    generator.write_text(FAKE_GENERATE + "\n# nova versao\n")
+    fia.build_daily_pv(provider, folder, python=sys.executable, market="nasdaq100")
+    assert builds() == 7  # the generator changed
+
+
 def test_one_refused_factor_leaves_the_others_in(tmp_path, monkeypatch):
     pv = tmp_path / "dados" / "daily_pv.h5"
     data = write_daily_pv(pv)
@@ -239,7 +304,7 @@ def test_factor_that_reads_the_future_is_caught(tmp_path):
     stopped = fia.truncate_daily_pv(pv, cut, tmp_path / "cortado")
     assert pd.read_hdf(stopped).index.get_level_values("datetime").max().date() == cut
     assert not stat.S_IMODE(stopped.stat().st_mode) & 0o222  # read only
-    for source, same in ((MOMENTUM, True), (LOOKAHEAD, False)):
+    for source, same in ((MOMENTUM, True), (LOOKAHEAD, False), (LOOKAHEAD_1, False)):
         full = fia.run_factor(source, pv, tmp_path / "work")
         before = fia.run_factor(source, stopped, tmp_path / "work")
         ok, share = juiz.same_before_cut(full, before, cut)
@@ -248,6 +313,64 @@ def test_factor_that_reads_the_future_is_caught(tmp_path):
     values = fia.run_factor(LOOKAHEAD, pv, tmp_path / "work")
     with pytest.raises(fia.FactorError, match="têm valor no último dia"):
         fia.check_last_day(values, 25, days[-1])
+
+
+def test_same_before_cut_includes_the_cut_day():
+    """A factor that looks one day ahead only differs on the cut day itself; the window must include it."""
+    days = pd.bdate_range("2025-01-01", periods=40)
+    index = pd.MultiIndex.from_product([days, ["A", "B"]], names=["datetime", "instrument"])
+    full = pd.Series(np.arange(len(index), dtype="float64"), index=index)
+    cut = days[-10].date()
+    altered = full.copy()
+    altered.loc[full.index.get_level_values("datetime") == days[-10]] += 1.0
+    ok, share = juiz.same_before_cut(full, altered, cut)
+    assert not ok and share < juiz.LOOKAHEAD_SHARE
+    assert juiz.same_before_cut(full, full, cut)[0]
+
+
+def test_ranking_long_short_is_disjoint_and_weights_are_valid():
+    scores = pd.Series([-0.1, -0.5, -0.2, -0.4, -0.3], index=list("ABCDE"))
+    picks, sides, weights = modelo.long_short(scores, 5)
+    assert list(picks.index) == ["A", "C", "E", "D", "B"]
+    assert sides == ["compra", "compra", "compra", "venda", "venda"]  # not the sign of the score
+    assert len(set(picks.index)) == 5 and len(picks) == 5
+    assert float(weights.sum()) == pytest.approx(1.0) and (weights >= 0).all()
+    picks, sides, weights = modelo.long_short(scores, 4)
+    assert len(picks) == 4 and sides.count("compra") == 2 and sides.count("venda") == 2
+    assert not set(picks.index[:2]) & set(picks.index[2:])
+    # fewer names than topk: no duplicates and no missing names
+    few = scores.iloc[:3]
+    picks, sides, weights = modelo.long_short(few, 20)
+    assert sorted(picks.index) == ["A", "B", "C"] and len(picks) == 3
+    assert sides.count("compra") == 2 and sides.count("venda") == 1
+    # a zero score sum falls back to equal, finite weights
+    zero = pd.Series([0.0, 0.0, 0.0], index=list("XYZ"))
+    picks, sides, weights = modelo.long_short(zero, 4)
+    assert np.isfinite(weights).all() and weights.tolist() == pytest.approx([1 / 3] * 3)
+
+
+def test_modelo_qlib_config_keeps_external_env_and_limits_threads(tmp_path, monkeypatch):
+    provider = write_calendar(tmp_path / "provedor", business_days("2020-01-01", "2020-01-10"))
+    project = Path(__file__).resolve().parents[3]
+    monkeypatch.setenv("RD_MARKET_THREADS", "3")
+    monkeypatch.setenv("ALGUMA_EXTERNA", "sim")
+    monkeypatch.setenv("RD_MARKET_TOPK", "999")
+    periods = [
+        date(2010, 1, 1),
+        date(2018, 12, 31),
+        date(2019, 1, 1),
+        date(2019, 6, 30),
+        date(2019, 7, 1),
+        date(2020, 1, 10),
+    ]
+    env, config = modelo.qlib_config(project, "us-sp500", provider, periods, {"RET5": "$close/Ref($close, 5) - 1"})
+    assert env["RD_MARKET_THREADS"] == "3" and env["ALGUMA_EXTERNA"] == "sim"
+    assert env["RD_MARKET_TOPK"] == "50"  # the market rules replace values from the parent (999)
+    for name in modelo.THREAD_VARS:
+        assert env[name] == "3"
+    assert config["task"]["model"]["kwargs"]["num_threads"] == 3
+    monkeypatch.delenv("RD_MARKET_THREADS")
+    assert modelo.market_threads() == 2
 
 
 # ---------- the copy of the data up to the cut ----------
@@ -537,6 +660,7 @@ def test_probe_note():
         ("tempo", 5, "fim"),
         ("custo", 5, "fim"),
         ("interrompida", 5, "fim"),
+        ("memoria", 5, "fim"),
     ],
 )
 def test_what_comes_after_a_provider_stops(kind, done, step):
@@ -553,6 +677,10 @@ def test_stop_kinds(tmp_path):
         assert pia._stop_kind(tmp_path, -15, "x") == kind
     (tmp_path / "parada_413.json").write_text("{}")
     assert pia._stop_kind(tmp_path, -15, "x") == "413"
+    memory_dir = tmp_path / "memoria"
+    memory_dir.mkdir()
+    (memory_dir / pia.MEMORY_MARKER).write_text("{}")
+    assert pia._stop_kind(memory_dir, -15, "x") == "memoria"
 
 
 FAKE_RDAGENT = r"""
@@ -574,8 +702,58 @@ def fake_rdagent(monkeypatch):
     def popen(command, **kwargs):
         return real([sys.executable, "-c", FAKE_RDAGENT, *command[2:]], **kwargs)
 
+    monkeypatch.setattr(pia, "memory_problem", lambda values=None: None)
     monkeypatch.setattr(pia.subprocess, "Popen", popen)
     monkeypatch.setattr(pia, "finished_loops", lambda log_dir: 3 if log_dir else 0)
+
+
+def test_memory_guard_reads_meminfo_and_keeps_a_floor(tmp_path):
+    meminfo = tmp_path / "meminfo"
+    meminfo.write_text("MemTotal: 4000000 kB\nMemAvailable: 2048000 kB\nSwapFree: 524288 kB\n")
+    assert pia.read_meminfo(str(meminfo)) == {"MemAvailable": 2000, "SwapFree": 512}
+    assert pia.read_meminfo(str(tmp_path / "nao_existe")) == {}
+    assert pia.memory_problem({"MemAvailable": 2000, "SwapFree": 512}) is None
+    assert "memória" in pia.memory_problem({"MemAvailable": 100, "SwapFree": 512})
+    assert "swap" in pia.memory_problem({"MemAvailable": 2000, "SwapFree": 10})
+    assert pia.memory_problem({}) is None
+
+
+def test_memory_precheck_stops_the_part_before_starting_rdagent(tmp_path, monkeypatch):
+    started = []
+    monkeypatch.setattr(pia, "memory_problem", lambda values=None: "memória livre baixa: 50 MB (mínimo 512 MB)")
+    monkeypatch.setattr(pia.subprocess, "Popen", lambda *a, **k: started.append(a) or pytest.fail("iniciou"))
+    folder = tmp_path / "rodada"
+    part = pia.run_part("groq", {"CHAT_MODEL": "groq/x"}, 7, tmp_path / "dados", tmp_path / "raiz", folder)
+    assert part["tipo"] == "memoria" and "memória" in part["motivo"] and started == []
+    marker = json.loads((folder / pia.MEMORY_MARKER).read_text())
+    assert "memória" in marker["motivo"] and "memoria_mb" in marker
+
+
+def test_memory_watch_stops_a_silent_run_and_leaves_the_marker(tmp_path, monkeypatch):
+    import ciclo
+
+    calls = []
+
+    def low_at_second_check(values=None):
+        calls.append(1)
+        if len(calls) >= 2:
+            return "memória livre baixa: 50 MB (mínimo 512 MB)"
+        return None
+
+    monkeypatch.setattr(pia, "memory_problem", low_at_second_check)
+    monkeypatch.setattr(ciclo, "INTERVALO_MEMORIA", 0.05)
+    real = subprocess.Popen
+
+    def silent(command, **kwargs):
+        return real([sys.executable, "-c", "import time; time.sleep(30)"], **kwargs)
+
+    monkeypatch.setattr(pia.subprocess, "Popen", silent)
+    values = pia.provider_values("groq", "gsk-x", PERIODS, chaves.GROQ_CHAT, None)
+    values["EMBEDDING_MODEL"] = "sem-embeddings"  # no local server in this test
+    folder = tmp_path / "rodada"
+    part = pia.run_part("groq", values, 7, tmp_path / "dados", tmp_path / "raiz", folder)
+    assert part["tipo"] == "memoria" and "memória" in part["motivo"] and part["codigo"] != 0
+    assert (folder / pia.MEMORY_MARKER).is_file()
 
 
 def test_a_research_part_with_a_fake_rdagent(tmp_path, monkeypatch):
@@ -845,6 +1023,31 @@ def test_a_refused_nvidia_key_goes_straight_to_groq_and_time_ends_it(bot, monkey
     assert lines[-1] == "Nenhum fator foi aceito pelo ciclo: nada para o juiz."
 
 
+def test_a_memory_stop_ends_the_week_without_another_provider_or_the_judge(bot, monkeypatch):
+    chaves.save("nvidia", "nv-x")
+    chaves.save("groq", "gsk-x")
+    monkeypatch.setattr(pia, "choose_models", lambda name, key: ("m", None, (), ""))
+    asked = []
+
+    def run_part(name, values, loops, provider, root, folder, seconds):
+        asked.append(name)
+        return {
+            "fornecedor": name,
+            "modelo": "m",
+            "tipo": "memoria",
+            "motivo": "a pesquisa parou por falta de memória: memória livre baixa",
+            "ciclos": 0,
+            "minutos": 0,
+            "log": None,
+        }
+
+    monkeypatch.setattr(pia, "run_part", run_part)
+    monkeypatch.setattr(pia, "judge_waiting", lambda only=None: pytest.fail("nao devia julgar"))
+    lines = pia.research(30, "auto")
+    assert asked == ["nvidia"] and any("falta de memória" in line for line in lines)
+    assert lines[-1] == "A pesquisa parou por falta de memória: nada foi congelado nem julgado nesta semana."
+
+
 def test_one_time_limit_for_the_whole_week(bot, monkeypatch):
     chaves.save("nvidia", "nv-x")
     chaves.save("groq", "gsk-x")
@@ -926,7 +1129,7 @@ def test_loop_budget_counts_the_whole_windows_task(monkeypatch):
     monkeypatch.delenv("RD_IA_INICIO", raising=False)
     assert pia.loop_budget(1000.0) == min(pia.MAX_SECONDS, pia.TASK_SECONDS - pia.RESERVE_SECONDS)
     assert pia.MAX_SECONDS == 48 * 3600 and pia.TASK_SECONDS == 72 * 3600
-    # 4 h waiting for the 07:00 update: the loop still gets its 48 h, within the 72 h of the task
+    # 4 h waiting for the 10:00 update: the loop still gets its 48 h, within the 72 h of the task
     monkeypatch.setenv("RD_IA_INICIO", "0")
     assert pia.loop_budget(4 * 3600.0) == 48 * 3600
     # started 30 h ago: the task ends before Windows stops it, with 1.5 h kept to freeze and judge
